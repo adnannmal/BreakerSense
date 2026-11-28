@@ -172,3 +172,16 @@ test("live window keeps only the load running now", () => {
   // steady load: no step, keep everything
   assert.equal(recentEventWindow(mk([60, 60.2, 59.9, 60.1, 60, 60.1])).step, null);
 });
+
+test("live window baseline never mixes in an older, different load", () => {
+  const { recentEventWindow } = require("../ml/features");
+  const t = (i) => new Date(Date.UTC(2026, 0, 1) + i * 3000).toISOString();
+  const mk = (powers) => powers.map((power, i) => ({ recorded_at: t(i), voltage: 120, current: power / 120, power }));
+  // kettle -> lamp -> 330 W load: baseline must be the lamp level only
+  const w = recentEventWindow(mk([1452, 1453, 1452, 1453, 60, 60.2, 60, 60.2, 330, 331, 330, 331, 330, 331]));
+  assert.equal(w.step, "up");
+  assert.ok(w.rows.every((r) => r.power < 400), JSON.stringify(w.rows.map((r) => r.power)));
+  const ev = extractApplianceEvent(w.rows);
+  assert.equal(ev.ok, true);
+  assert.ok(Math.abs(ev.features.power_w - 270.5) < 2, `added ${ev.features.power_w}`);
+});
