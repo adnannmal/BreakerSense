@@ -8,9 +8,9 @@ const { pool } = require("../db");
 const { requireAuth } = require("../middleware/auth");
 const { normalizeLabel, parseTime, checkWindow, serializeSession, finalizeSession } = require("../ml/sessions");
 const { runTraining, TrainingDataError, TARGET_SESSIONS_PER_LABEL, MIN_SESSIONS_PER_LABEL } = require("../ml/train");
-const { extractApplianceEvent, recentEventWindow, toVector, DEFAULTS: FEATURE_DEFAULTS, FEATURE_VERSION } = require("../ml/features");
-const { predictKnn, MODEL_TYPE } = require("../ml/classifier");
-const { median } = require("../ml/stats");
+const { DEFAULTS: FEATURE_DEFAULTS, FEATURE_VERSION } = require("../ml/features");
+const { MODEL_TYPE } = require("../ml/classifier");
+const { CONFIDENCE_METHOD, liveConfig, classifyRecent, savePrediction, latestSavedGuess, isFresh, latestModel: latestModelFor } = require("../ml/live");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -412,7 +412,7 @@ router.get("/model-status", async (req, res) => {
 
 // ---------------------------------------------------------------------------
 // GET /api/ml/breakers/:breaker_id/prediction?minutes=3   (alias: /api/ml/devices/:device_id/prediction)
-// Guesses the appliance in the breaker's recent readings.
+// Classifies the breaker's recent readings right now and saves the guess (source = on_demand).
 // status: OK | LEARNING (no model) | NO_RECENT_DATA | INSUFFICIENT_DATA | NO_LOAD
 // ---------------------------------------------------------------------------
 async function predictionHandler(req, res) {
@@ -426,66 +426,32 @@ async function predictionHandler(req, res) {
     if (!(await ownsBreaker(req.userId, breakerId))) return fail(res, 404, "BREAKER_NOT_FOUND", "Breaker not found");
 
     const empty = { breaker_id: breakerId, appliance_label: null, is_unknown: null, confidence: null, model_version: null };
-    const m = await latestModel(req.userId);
-    if (!m) return res.json({ ...empty, status: "LEARNING", message: "No appliance model has been trained yet" });
-
-    const r = await pool.query(
-      `SELECT created_at, voltage, current, power, power_factor FROM readings_log
-       WHERE breaker_id = $1 AND created_at >= NOW() - make_interval(mins => $2::int)
-       ORDER BY created_at`,
-      [breakerId, minutes]
-    );
-    const rows = r.rows;
-    const last = rows[rows.length - 1];
-    const base = { ...empty, model_version: m.model_version };
-    if (!last || Date.now() - new Date(last.created_at).getTime() > STALE_AFTER_MS) {
+    const result = await classifyRecent(pool, { userId: req.userId, breakerId, minutes });
+    if (result.status === "LEARNING") return res.json({ ...empty, status: "LEARNING", message: "No appliance model has been trained yet" });
+    const base = { ...empty, model_version: result.model.model_version };
+    if (result.status === "NO_RECENT_DATA") {
       return res.json({ ...base, status: "NO_RECENT_DATA", message: "The breaker has not reported in the last 30 seconds" });
     }
+    if (result.status !== "OK") return res.json({ ...base, status: result.status, reason: result.reason, window: result.window });
 
-    // Only look at what is running NOW: readings since the last power step.
-    const recent = recentEventWindow(rows);
-    const ev = extractApplianceEvent(recent.rows);
-    const window = {
-      from: recent.rows.length ? new Date(recent.rows[0].t).toISOString() : null,
-      to: new Date(last.created_at).toISOString(),
-      samples: recent.rows.length,
-      last_step: recent.step,
-      last_step_at: recent.step_at,
-    };
-    if (!ev.ok) {
-      const idle = median(rows.slice(-2).map((x) => Number(x.power))) < FEATURE_DEFAULTS.noLoadW;
-      if (ev.reason === "NO_LOAD_DETECTED" || idle) return res.json({ ...base, status: "NO_LOAD", reason: ev.reason, window });
-      return res.json({ ...base, status: "INSUFFICIENT_DATA", reason: recent.step ? "LOAD_JUST_CHANGED" : ev.reason, window });
-    }
-    // The appliance found in the window must still be running now.
-    const nowPower = median(rows.slice(-2).map((x) => Number(x.power)));
-    if (nowPower - ev.baseline_power_w < FEATURE_DEFAULTS.noLoadW) {
-      return res.json({ ...base, status: "NO_LOAD", reason: "APPLIANCE_TURNED_OFF", window });
-    }
-
-    const p = predictKnn(m.artifact, toVector(ev.features));
-    const saved = await pool.query(
-      `INSERT INTO ml_predictions (user_id, breaker_id, model_id, appliance_label, confidence, is_unknown, unknown_reason, features, window_from, window_to)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10) RETURNING id, predicted_at`,
-      [req.userId, breakerId, m.id, p.label, p.confidence, p.is_unknown, p.reason, JSON.stringify(ev.features), window.from, window.to]
-    );
-
+    const p = result.prediction;
+    const saved = await savePrediction(pool, { userId: req.userId, breakerId, result, source: "on_demand" });
     return res.json({
       status: "OK",
-      prediction_id: String(saved.rows[0].id),
+      prediction_id: String(saved.id),
       breaker_id: breakerId,
       appliance_label: p.is_unknown ? "Unknown" : p.label,
       is_unknown: p.is_unknown,
       unknown_reason: p.reason,
       closest_match: p.candidate,
       confidence: p.confidence,
-      confidence_method: "knn_vote_share (heuristic agreement of the nearest recordings, not a probability)",
-      model_version: m.model_version,
-      predicted_at: new Date(saved.rows[0].predicted_at).toISOString(),
+      confidence_method: CONFIDENCE_METHOD,
+      model_version: result.model.model_version,
+      predicted_at: new Date(saved.predicted_at).toISOString(),
       basis: "likely appliance from added power, power factor, power variation and startup spike",
-      onset_detected: ev.onset_detected,
-      features: ev.features,
-      window,
+      onset_detected: result.onset_detected,
+      features: result.features,
+      window: result.window,
     });
   } catch (err) {
     console.error("Appliance prediction error:", err.message);
@@ -494,5 +460,96 @@ async function predictionHandler(req, res) {
 }
 router.get("/breakers/:breaker_id/prediction", predictionHandler);
 router.get("/devices/:device_id/prediction", predictionHandler);
+
+function serializeGuess(g) {
+  return {
+    prediction_id: String(g.id),
+    appliance_label: g.is_unknown ? "Unknown" : g.appliance_label,
+    is_unknown: g.is_unknown,
+    unknown_reason: g.unknown_reason,
+    confidence: g.confidence,
+    confidence_method: CONFIDENCE_METHOD,
+    source: g.source || "on_demand",
+    model_version: g.model_version || null,
+    power_w: g.power_w,
+    measured_at: g.measured_at ? new Date(g.measured_at).toISOString() : null,
+    predicted_at: new Date(g.predicted_at).toISOString(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// GET /api/ml/breakers/:breaker_id/current-guess
+// The latest live guess, checked against the breaker's latest reading. Cheap: no classification.
+// status: PREDICTED | UNKNOWN | NO_LOAD | WAITING | NO_RECENT_DATA | LEARNING
+// ---------------------------------------------------------------------------
+router.get("/breakers/:breaker_id/current-guess", async (req, res) => {
+  const breakerId = req.params.breaker_id;
+  try {
+    if (!(await ownsBreaker(req.userId, breakerId))) return fail(res, 404, "BREAKER_NOT_FOUND", "Breaker not found");
+    const { maxGuessAgeSeconds } = liveConfig();
+    const base = {
+      breaker_id: breakerId,
+      appliance_label: null,
+      is_unknown: null,
+      confidence: null,
+      confidence_method: CONFIDENCE_METHOD,
+      model_version: null,
+      guess: null,
+      max_guess_age_seconds: maxGuessAgeSeconds,
+    };
+
+    const m = await latestModelFor(pool, req.userId);
+    if (!m) return res.json({ ...base, status: "LEARNING", message: "No appliance model has been trained yet" });
+    base.model_version = m.model_version;
+
+    const latest = (await pool.query(`SELECT power, measured_at FROM breaker_latest WHERE breaker_id = $1`, [breakerId])).rows[0];
+    const reading = latest ? { power_w: latest.power, measured_at: new Date(latest.measured_at).toISOString() } : null;
+    if (!latest || Date.now() - new Date(latest.measured_at).getTime() > STALE_AFTER_MS) {
+      return res.json({ ...base, status: "NO_RECENT_DATA", reading, message: "The breaker has not reported in the last 30 seconds" });
+    }
+    if (latest.power === null || latest.power < FEATURE_DEFAULTS.noLoadW) {
+      return res.json({ ...base, status: "NO_LOAD", reading });
+    }
+
+    const g = await latestSavedGuess(pool, breakerId);
+    if (!g || !isFresh(g, maxGuessAgeSeconds)) {
+      return res.json({ ...base, status: "WAITING", reading, message: "Load detected; no guess yet (needs a few readings)" });
+    }
+    const guess = serializeGuess(g);
+    return res.json({
+      ...base,
+      status: g.is_unknown ? "UNKNOWN" : "PREDICTED",
+      appliance_label: guess.appliance_label,
+      is_unknown: g.is_unknown,
+      confidence: g.confidence,
+      model_version: guess.model_version || m.model_version,
+      age_seconds: Math.round((Date.now() - new Date(g.predicted_at).getTime()) / 1000),
+      reading,
+      guess,
+    });
+  } catch (err) {
+    console.error("Current guess error:", err.message);
+    return fail(res, 500, "INTERNAL_ERROR", "Could not load current guess");
+  }
+});
+
+// GET /api/ml/breakers/:breaker_id/predictions?limit=50 — saved guesses, newest first
+router.get("/breakers/:breaker_id/predictions", async (req, res) => {
+  const breakerId = req.params.breaker_id;
+  const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500) return fail(res, 400, "VALIDATION_ERROR", "limit must be 1-500", { field: "limit" });
+  try {
+    if (!(await ownsBreaker(req.userId, breakerId))) return fail(res, 404, "BREAKER_NOT_FOUND", "Breaker not found");
+    const r = await pool.query(
+      `SELECT p.*, m.model_version FROM ml_predictions p LEFT JOIN ml_models m ON m.id = p.model_id
+       WHERE p.breaker_id = $1 AND p.user_id = $2 ORDER BY p.predicted_at DESC, p.id DESC LIMIT $3`,
+      [breakerId, req.userId, limit]
+    );
+    return res.json({ breaker_id: breakerId, predictions: r.rows.map(serializeGuess) });
+  } catch (err) {
+    console.error("List predictions error:", err.message);
+    return fail(res, 500, "INTERNAL_ERROR", "Could not load predictions");
+  }
+});
 
 module.exports = router;

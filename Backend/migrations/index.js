@@ -15,6 +15,7 @@ const MIGRATIONS = [
   require("./003_controllers_breakers"),
   require("./004_commands"),
   require("./005_ml_appliance"),
+  require("./006_live_guesses_power_alerts"),
 ];
 
 const LOCK_KEY = 4815162342;

@@ -9,8 +9,10 @@
 //   table and devices.status in sync so the existing dashboard keeps working.
 
 const { hasMeasurement } = require("../validation/readings");
+const { classifyLive, liveConfig, isFresh } = require("../ml/live");
 
-// Which metrics raise threshold alerts. Power alerts stay disabled (as before).
+// Which metrics raise simple threshold alerts. Power has its own rule below (hysteresis,
+// cooldown and the appliance guess in the message).
 const ALERT_METRICS = [
   { key: "current", label: "Current", unit: "A", thresholdCol: "current_threshold" },
   { key: "voltage", label: "Voltage", unit: "V", thresholdCol: "voltage_threshold" },
@@ -104,7 +106,11 @@ async function recordReport(db, report) {
     legacyRow = r.rows[0];
   }
 
+  // Live appliance guess (throttled, saved to ml_predictions). Never blocks storing the reading.
+  const guess = await classifyLive(db, breaker, v.power);
+
   await evaluateAlerts(db, breaker, v);
+  await evaluatePowerAlert(db, breaker, v.power, guess);
 
   return {
     stored: true,
@@ -150,4 +156,100 @@ async function evaluateAlerts(db, breaker, values) {
   }
 }
 
-module.exports = { recordReport, isAlias };
+// ---------------------------------------------------------------------------
+// High-power alert
+//   opens   when power > power_threshold for POWER_ALERT_MIN_SAMPLES readings in a row (default 3,
+//           about 9 s), so one noisy sample or a startup surge doesn't alert
+//   stays   open (one row, last_seen_at updated) while power stays above the reset level
+//   resolves when power < power_threshold * (1 - POWER_ALERT_HYSTERESIS)   (default 5% below)
+//   reopens the SAME row if it trips again within POWER_ALERT_COOLDOWN_SECONDS (default 300)
+// A partial unique index guarantees at most one open power alert per breaker.
+// ---------------------------------------------------------------------------
+function powerAlertConfig() {
+  const num = (name, fallback) => {
+    const n = Number(process.env[name]);
+    return process.env[name] !== undefined && process.env[name] !== "" && Number.isFinite(n) ? n : fallback;
+  };
+  return {
+    hysteresis: num("POWER_ALERT_HYSTERESIS", 0.05),
+    cooldownSeconds: num("POWER_ALERT_COOLDOWN_SECONDS", 300),
+    minSamples: Math.max(1, num("POWER_ALERT_MIN_SAMPLES", 3)),
+  };
+}
+
+const fmtW = (w) => `${Math.round(w).toLocaleString("en-US")} W`;
+
+// "Likely space heater (87% match) is drawing 1,450 W, over the 1,200 W limit."
+// The percentage is the classifier's match agreement, not a probability.
+function powerAlertText(breaker, value, limit, guess) {
+  const where = breaker.name || breaker.breaker_id;
+  if (guess && !guess.is_unknown && guess.appliance_label) {
+    const pct = Math.round(Number(guess.confidence) * 100);
+    return `Likely ${guess.appliance_label} (${pct}% match) is drawing ${fmtW(value)} on ${where}, over the ${fmtW(limit)} limit.`;
+  }
+  return `${where} is drawing ${fmtW(value)}, over the ${fmtW(limit)} limit (appliance not recognized).`;
+}
+
+async function evaluatePowerAlert(db, breaker, value, guess) {
+  const limit = breaker.power_threshold;
+  if (value === null || value === undefined || limit === null || limit === undefined) return;
+  const { hysteresis, cooldownSeconds, minSamples } = powerAlertConfig();
+  // Only describe the appliance if the guess is recent and was made on a similar load.
+  const usable =
+    guess && isFresh(guess, liveConfig().maxGuessAgeSeconds) &&
+    (guess.power_w === null || Math.abs(Number(guess.power_w) - value) <= 0.25 * Math.max(value, Number(guess.power_w)))
+      ? guess
+      : null;
+
+  if (value > limit) {
+    const message = powerAlertText(breaker, value, limit, usable);
+    const severity = value >= limit * 1.2 ? "High" : "Medium";
+    const label = usable && !usable.is_unknown ? usable.appliance_label : null;
+    const conf = usable && !usable.is_unknown ? usable.confidence : null;
+
+    // Already alerting: keep the one row, and name the appliance once a guess is available.
+    const open = await db.query(
+      `UPDATE alerts SET last_seen_at = NOW(), observed_value = GREATEST(observed_value, $2),
+              message = CASE WHEN appliance_label IS NULL AND $3::text IS NOT NULL THEN $4 ELSE message END,
+              appliance_confidence = CASE WHEN appliance_label IS NULL AND $3::text IS NOT NULL THEN $5 ELSE appliance_confidence END,
+              appliance_label = COALESCE(appliance_label, $3::text)
+       WHERE breaker_id = $1 AND metric = 'power' AND resolved = FALSE RETURNING id`,
+      [breaker.breaker_id, value, label, message, conf]
+    );
+    if (open.rows.length) return;
+
+    // Sustained? (the current reading is already stored in readings_log)
+    const recent = await db.query(
+      `SELECT power FROM readings_log WHERE breaker_id = $1 AND power IS NOT NULL ORDER BY id DESC LIMIT $2`,
+      [breaker.breaker_id, minSamples]
+    );
+    if (recent.rows.length < minSamples || recent.rows.some((r) => !(Number(r.power) > limit))) return;
+
+    const reopened = await db.query(
+      `UPDATE alerts SET resolved = FALSE, resolved_at = NULL, last_seen_at = NOW(), message = $2, severity = $3,
+              observed_value = $4, threshold_value = $5, appliance_label = $6, appliance_confidence = $7
+       WHERE id = (SELECT id FROM alerts WHERE breaker_id = $1 AND metric = 'power' AND resolved = TRUE
+                     AND resolved_at > NOW() - make_interval(secs => $8::int)
+                   ORDER BY resolved_at DESC LIMIT 1)
+       RETURNING id`,
+      [breaker.breaker_id, message, severity, value, limit, label, conf, cooldownSeconds]
+    );
+    if (reopened.rows.length) return; // flapping around the limit: same alert, not a new one
+
+    await db.query(
+      `INSERT INTO alerts (device_id, breaker_id, metric, title, message, severity, observed_value, threshold_value,
+                           appliance_label, appliance_confidence, last_seen_at)
+       VALUES ($1, $2, 'power', 'Power above threshold', $3, $4, $5, $6, $7, $8, NOW())
+       ON CONFLICT (breaker_id) WHERE metric = 'power' AND resolved = FALSE DO NOTHING`,
+      [breaker.controller_id, breaker.breaker_id, message, severity, value, limit, label, conf]
+    );
+  } else if (value < limit * (1 - hysteresis)) {
+    await db.query(
+      `UPDATE alerts SET resolved = TRUE, resolved_at = NOW()
+       WHERE breaker_id = $1 AND metric = 'power' AND resolved = FALSE`,
+      [breaker.breaker_id]
+    );
+  }
+}
+
+module.exports = { recordReport, isAlias, evaluatePowerAlert, powerAlertText };

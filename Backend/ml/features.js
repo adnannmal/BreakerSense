@@ -184,8 +184,17 @@ function recentEventWindow(readings, options = {}) {
     const before = median(p.slice(i - 3, i));
     const threshold = Math.max(opts.onsetMinDeltaW, 0.15 * Math.max(after, before));
     if (Math.abs(after - before) >= threshold) {
-      const from = after > before ? Math.max(0, i - 10) : i;
-      return { rows: rows.slice(from), step: after > before ? "up" : "down", step_at: iso(rows[i].t) };
+      // Step up: keep up to 10 samples before it as the baseline, but only those at the same
+      // level as just before the step (an older, different load must not leak into the baseline).
+      const tol = Math.max(opts.onsetMinDeltaW, 0.15 * Math.max(before, 1));
+      // The backward scan can detect the step a sample late: walk back to the first new-level sample.
+      let start = i;
+      while (start > 0 && i - start < 2 && Math.abs(p[start - 1] - before) > tol) start--;
+      let from = start;
+      if (after > before) {
+        while (from > 0 && start - from < 10 && Math.abs(p[from - 1] - before) <= tol) from--;
+      }
+      return { rows: rows.slice(from), step: after > before ? "up" : "down", step_at: iso(rows[start].t) };
     }
   }
   return { rows, step: null, step_at: null };
