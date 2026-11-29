@@ -4,3 +4,10 @@
 .vscode/launch.json
 .vscode/ipch
 include/secrets.h
+test/*.exe
+test/*.pdb
+test/*.o
+test/*.obj
+test/protocol_fixtures.json
+test/*.log
+test/*-summary.json

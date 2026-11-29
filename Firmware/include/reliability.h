@@ -1,0 +1,266 @@
+#pragma once
+
+// Hardware-independent controller policy. All methods run on the control task.
+#include <stdint.h>
+#include <stddef.h>
+#include <string.h>
+#include <math.h>
+
+namespace reliability {
+constexpr uint32_t SAMPLE_MS = 3000;
+constexpr uint32_t SENSOR_STALE_MS = 6500;
+constexpr uint32_t SERVER_STALE_MS = 15000;
+constexpr uint64_t MAX_SEQUENCE = 9007199254740991ULL; // JSON safe integer
+constexpr unsigned HISTORY_SIZE = 16;
+constexpr uint32_t JOURNAL_MAGIC = 0x42535232;
+
+inline bool elapsed(uint32_t now, uint32_t then, uint32_t interval) {
+    return static_cast<uint32_t>(now - then) >= interval;
+}
+struct Reading {
+    float voltage = NAN, current = NAN, power = NAN, energy = NAN;
+    float frequency = NAN, powerFactor = NAN;
+};
+inline bool validReading(const Reading &r) {
+    return isfinite(r.voltage) && r.voltage >= 0 && r.voltage <= 300 &&
+        isfinite(r.current) && r.current >= 0 && r.current <= 100 &&
+        isfinite(r.power) && r.power >= 0 && r.power <= 30000 &&
+        isfinite(r.energy) && r.energy >= 0 && r.energy <= 100000 &&
+        isfinite(r.frequency) && r.frequency >= 40 && r.frequency <= 70 &&
+        isfinite(r.powerFactor) && r.powerFactor >= 0 && r.powerFactor <= 1;
+}
+inline bool uuid(const char *s) {
+    if (!s || strlen(s) != 36) return false;
+    for (unsigned i = 0; i < 36; ++i) {
+        if (i == 8 || i == 13 || i == 18 || i == 23) {
+            if (s[i] != '-') return false;
+        } else if (!((s[i] >= '0' && s[i] <= '9') ||
+                     (s[i] >= 'a' && s[i] <= 'f') ||
+                     (s[i] >= 'A' && s[i] <= 'F'))) return false;
+    }
+    return true;
+}
+inline bool leap(int y) { return y % 4 == 0 && (y % 100 != 0 || y % 400 == 0); }
+// Strict V1 UTC timestamp. Discard fractional seconds conservatively.
+inline uint32_t deadline(const char *s) {
+    if (!s || strlen(s) != 24) return 0;
+    for (unsigned i = 0; i < 24; ++i) {
+        char literal = i == 4 || i == 7 ? '-' : i == 10 ? 'T' :
+            i == 13 || i == 16 ? ':' : i == 19 ? '.' : i == 23 ? 'Z' : 0;
+        if (literal ? s[i] != literal : s[i] < '0' || s[i] > '9') return 0;
+    }
+    auto pair = [s](int i) { return (s[i] - '0') * 10 + s[i + 1] - '0'; };
+    int y = pair(0) * 100 + pair(2), m = pair(5), d = pair(8);
+    int h = pair(11), min = pair(14), sec = pair(17);
+    const int md[] = {31,28,31,30,31,30,31,31,30,31,30,31};
+    if (y < 2023 || y > 2099 || m < 1 || m > 12 || d < 1 ||
+        d > md[m - 1] + (m == 2 && leap(y)) || h > 23 || min > 59 || sec > 59) return 0;
+    uint32_t days = 0;
+    for (int year = 1970; year < y; ++year) days += leap(year) ? 366 : 365;
+    for (int month = 1; month < m; ++month) days += md[month - 1] + (month == 2 && leap(y));
+    days += d - 1;
+    return days * 86400UL + h * 3600UL + min * 60UL + sec;
+}
+enum class Result : uint8_t { Rejected, Applied, Failed };
+enum class Reason : uint8_t {
+    None, Interrupted, Disabled, Channel, Deadline, Action, Sensor, Network,
+    Clock, Server, Latched, Storage, Full, Gpio, Initialization
+};
+inline const char *reasonText(Reason r) {
+    switch (r) {
+    case Reason::None: return "";
+    case Reason::Interrupted: return "Restart interrupted command; not replayed";
+    case Reason::Disabled: return "GPIO ON disabled in firmware";
+    case Reason::Channel: return "Unsupported channel";
+    case Reason::Deadline: return "Expired or invalid deadline";
+    case Reason::Action: return "Unsupported action";
+    case Reason::Sensor: return "Sensor unavailable or stale";
+    case Reason::Network: return "Wi-Fi unavailable";
+    case Reason::Clock: return "Clock unavailable";
+    case Reason::Server: return "Backend heartbeat or poll stale";
+    case Reason::Latched: return "Fault latched; local RESET required";
+    case Reason::Storage: return "Persistent storage unavailable";
+    case Reason::Full: return "Command journal full";
+    case Reason::Gpio: return "GPIO readback mismatch";
+    case Reason::Initialization: return "Controller initialization incomplete";
+    }
+    return "Unknown fault";
+}
+inline const char *resultText(Result r) {
+    return r == Result::Applied ? "APPLIED" : r == Result::Failed ? "FAILED" : "REJECTED";
+}
+struct Command {
+    char id[37] = {};
+    char expires[25] = {};
+    char action[9] = {};
+    int channel = 0;
+};
+struct Ack {
+    char id[37] = {};
+    uint32_t retainUntil = 0;
+    Result result = Result::Rejected;
+    Reason reason = Reason::Interrupted;
+    uint8_t reportedOn = 0;
+    uint8_t knownChannel = 0;
+    uint8_t pending = 0;
+};
+struct Journal {
+    uint32_t magic = JOURNAL_MAGIC;
+    uint32_t version = 1;
+    uint64_t sequenceLimit = 0;
+    Ack history[HISTORY_SIZE] = {};
+    uint32_t checksum = 0;
+};
+inline uint32_t checksum(const Journal &j) {
+    const auto *p = reinterpret_cast<const uint8_t *>(&j);
+    uint32_t hash = 2166136261UL;
+    for (size_t i = 0; i < offsetof(Journal, checksum); ++i) hash = (hash ^ p[i]) * 16777619UL;
+    return hash;
+}
+struct Hardware {
+    virtual ~Hardware() = default;
+    virtual bool save(const Journal &) = 0;
+    virtual bool output(bool on) = 0; // set GPIO and verify its output latch only
+};
+class Controller {
+public:
+    Journal journal{};
+    bool storageOk = false, on = false, latched = false;
+    bool runtimeReady = true;
+    bool wifi = false, clock = false, meterOk = false;
+    bool telemetrySeen = false, pollSeen = false;
+    uint32_t sensorAt = 0, telemetryAt = 0, pollAt = 0;
+    Reason fault = Reason::None;
+    explicit Controller(Hardware &h, bool enableOn) : hw(h), enabled(enableOn) {}
+    bool begin(const Journal &loaded, bool valid) {
+        if (!hw.output(false)) { fault = Reason::Gpio; latched = true; return false; }
+        if (!valid || loaded.magic != JOURNAL_MAGIC || loaded.version != 1 ||
+            loaded.checksum != checksum(loaded) || loaded.sequenceLimit > MAX_SEQUENCE - 1024) {
+            fault = Reason::Storage; latched = true; return false;
+        }
+        journal = loaded;
+        next = journal.sequenceLimit + 1;
+        journal.sequenceLimit += 1024;
+        return persist();
+    }
+    uint64_t sequence() {
+        if (!storageOk) return 0;
+        if (next > journal.sequenceLimit) {
+            if (journal.sequenceLimit > MAX_SEQUENCE - 1024) { storageFailure(); return 0; }
+            journal.sequenceLimit += 1024;
+            if (!persist()) return 0;
+        }
+        return next++;
+    }
+    Reason health(uint32_t now) const {
+        if (!runtimeReady) return Reason::Initialization;
+        if (!storageOk) return Reason::Storage;
+        if (!wifi) return Reason::Network;
+        if (!clock) return Reason::Clock;
+        if (!meterOk || elapsed(now, sensorAt, SENSOR_STALE_MS)) return Reason::Sensor;
+        if (!telemetrySeen || !pollSeen || elapsed(now, telemetryAt, SERVER_STALE_MS) ||
+            elapsed(now, pollAt, SERVER_STALE_MS)) return Reason::Server;
+        return Reason::None;
+    }
+    bool stop(Reason why = Reason::None) {
+        const bool wasOn = on;
+        const bool verified = hw.output(false);
+        on = false;
+        if (wasOn && why != Reason::None) { latched = true; fault = why; }
+        if (!verified) { latched = true; fault = Reason::Gpio; }
+        return verified;
+    }
+    void enforce(uint32_t now) { if (on && health(now) != Reason::None) stop(health(now)); }
+    bool reset(uint32_t now) {
+        if (on || health(now) != Reason::None) return false;
+        if (!hw.output(false)) { fault = Reason::Gpio; latched = true; return false; }
+        latched = false; fault = Reason::None; return true;
+    }
+    Reason turnOn(uint32_t now) {
+        if (!enabled) return Reason::Disabled;
+        if (latched) return Reason::Latched;
+        const Reason why = health(now);
+        if (why != Reason::None) return why;
+        if (!hw.output(true)) { stop(); latched = true; fault = Reason::Gpio; return Reason::Gpio; }
+        on = true; return Reason::None;
+    }
+    int find(const char *id) const {
+        for (unsigned i = 0; i < HISTORY_SIZE; ++i)
+            if (strcmp(journal.history[i].id, id) == 0) return static_cast<int>(i);
+        return -1;
+    }
+    Ack execute(const Command &cmd, uint32_t now, uint32_t epoch) {
+        int slot = find(cmd.id);
+        if (slot >= 0) { // Never drive GPIO when a command is delivered again.
+            journal.history[slot].pending = 1;
+            if (!persist()) {
+                journal.history[slot].result = Result::Failed;
+                journal.history[slot].reason = Reason::Storage;
+                journal.history[slot].reportedOn = on;
+            }
+            return journal.history[slot];
+        }
+        Ack a{};
+        memcpy(a.id, cmd.id, sizeof(a.id));
+        a.knownChannel = cmd.channel == 1;
+        a.pending = 1;
+        const uint32_t expiry = deadline(cmd.expires);
+        const bool current = clock && expiry > epoch && expiry - epoch <= 300;
+        a.retainUntil = current ? expiry + 60 : epoch + 60;
+        a.reportedOn = on;
+        a.reason = !a.knownChannel ? Reason::Channel : !current ? Reason::Deadline :
+            strcmp(cmd.action, "OFF") == 0 ? Reason::None :
+            strcmp(cmd.action, "ON") != 0 ? Reason::Action :
+            !enabled ? Reason::Disabled : latched ? Reason::Latched : health(now);
+        slot = -1;
+        for (unsigned i = 0; i < HISTORY_SIZE; ++i) {
+            if (!journal.history[i].id[0] || (clock && epoch > journal.history[i].retainUntil &&
+                                            !journal.history[i].pending)) { slot = i; break; }
+        }
+        if (slot < 0 || !storageOk) {
+            // OFF remains available even if persistence is broken or saturated.
+            if (a.knownChannel && current && strcmp(cmd.action, "OFF") == 0) stop();
+            a.reason = !storageOk ? Reason::Storage : Reason::Full;
+            a.reportedOn = on; return a;
+        }
+        // Write-ahead record prevents replay after a reset between actuation and acknowledgment.
+        Ack reserved = a;
+        if (a.reason == Reason::None) reserved.reason = Reason::Interrupted;
+        journal.history[slot] = reserved;
+        if (!persist()) {
+            stop(Reason::Storage); a.reason = Reason::Storage; a.reportedOn = on;
+            journal.history[slot] = a;
+            return a;
+        }
+        if (a.reason == Reason::None) {
+            if (strcmp(cmd.action, "OFF") == 0) {
+                if (!stop()) a.reason = Reason::Gpio;
+            }
+            else a.reason = turnOn(now);
+            a.result = a.reason == Reason::None ? Result::Applied : Result::Failed;
+        }
+        a.reportedOn = on;
+        journal.history[slot] = a;
+        if (!persist()) {
+            stop(Reason::Storage); a.result = Result::Failed; a.reason = Reason::Storage; a.reportedOn = on;
+            journal.history[slot] = a;
+        }
+        return a;
+    }
+    void acknowledged(const char *id) {
+        const int i = find(id);
+        if (i >= 0 && journal.history[i].pending) { journal.history[i].pending = 0; persist(); }
+    }
+private:
+    Hardware &hw;
+    bool enabled;
+    uint64_t next = 1;
+    bool persist() {
+        journal.checksum = checksum(journal);
+        storageOk = hw.save(journal);
+        if (!storageOk) storageFailure();
+        return storageOk;
+    }
+    void storageFailure() { storageOk = false; stop(Reason::Storage); latched = true; fault = Reason::Storage; }
+};
+} // namespace reliability
