@@ -1,266 +1,323 @@
-// BreakerSense - single-channel recovery firmware
-// Based on the clean PZEM/remote-control revision 8d0104438520.
-// This is a recovery baseline, not the proposed Sprint 3 multi-channel API.
-
+// BreakerSense V1: control-task-owned hardware, asynchronous HTTPS worker.
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <PZEM004Tv30.h>
+#include <Preferences.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
+#include <freertos/task.h>
+#include <esp_task_wdt.h>
 #include <time.h>
-#include <math.h>
 #include <cstring>
+#include "reliability.h"
+#include "device_protocol.h"
+#include "secrets.h"
+#include "railway_cert.h"
+#ifndef BREAKER_ENABLE_OLED
+#define BREAKER_ENABLE_OLED 1
+#endif
+#if BREAKER_ENABLE_OLED
+#include <Wire.h>
+#include <Adafruit_SSD1306.h>
+#include "oled_pages.h"
+#endif
+#ifdef BREAKER_LOCAL_BENCH
+#define main runReliabilityTests
+#include "../test/reliability_test.cpp"
+#undef main
+#endif
 
-#include "secrets.h"      // WIFI_SSID, WIFI_PASSWORD, DEVICE_ID, DEVICE_API_KEY
-#include "railway_cert.h" // RAILWAY_ROOT_CA
+#ifndef POWERBOOST_INPUT_SENSE_GPIO
+#define POWERBOOST_INPUT_SENSE_GPIO -1
+#endif
+#ifndef POWERBOOST_INPUT_PRESENT_LEVEL
+#define POWERBOOST_INPUT_PRESENT_LEVEL HIGH
+#endif
+#ifndef BREAKER_ENABLE_OUTPUT_ON
+#define BREAKER_ENABLE_OUTPUT_ON 0
+#endif
 
 namespace {
-constexpr uint8_t MOSFET_PIN = 25;
-constexpr uint8_t PZEM_RX_PIN = 16;
-constexpr uint8_t PZEM_TX_PIN = 17;
-constexpr unsigned long UPDATE_INTERVAL_MS = 3000;
-constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 10000;
-
-// Safe default for recovery. ONLY consider enabling after qualified review
-// and verifying the driver on an isolated, current-limited low-voltage fixture.
-// This is a software interlock, NOT a replacement for a hardware fail-safe.
-constexpr bool ENABLE_OUTPUT_ON = false;
-
+constexpr uint8_t MOSFET_PIN = 25, CHANNEL_INDEX = 1;
+constexpr uint8_t PZEM_RX_PIN = 16, PZEM_TX_PIN = 17;
+constexpr char FIRMWARE_VERSION[] = "pzem-v1-reliable-4";
+constexpr bool ENABLE_OUTPUT_ON = BREAKER_ENABLE_OUTPUT_ON == 1;
 const char *BACKEND_URL = "https://breaker-backend-production-bb10.up.railway.app";
+static_assert(BREAKER_ENABLE_OUTPUT_ON == 0 || BREAKER_ENABLE_OUTPUT_ON == 1, "Output enable must be 0 or 1");
 PZEM004Tv30 pzem(Serial2, PZEM_RX_PIN, PZEM_TX_PIN);
-
-// Commanded GPIO state, NOT verified physical contactor position.
-bool outputCommandedOn = false;
-unsigned long lastUpdate = 0;
-unsigned long lastWifiRetry = 0;
-
-struct MeterReading {
-    float voltage;
-    float current;
-    float power;
-    float energy;
-    float frequency;
-    float powerFactor;
-};
-
-void commandOff() {
-    digitalWrite(MOSFET_PIN, LOW);
-    outputCommandedOn = false;
-    Serial.println("[OUTPUT] OFF commanded (physical feedback unverified).");
-}
-
-bool commandOn() {
-    if (!ENABLE_OUTPUT_ON) {
-        Serial.println("[SAFETY] ON blocked: output test not enabled.");
-        return false;
+Preferences preferences;
+class Hardware : public reliability::Hardware {
+public:
+    bool ready = false;
+    bool save(const reliability::Journal &j) override {
+        if (!ready || preferences.putBytes("journal", &j, sizeof(j)) != sizeof(j)) return false;
+        reliability::Journal verify{};
+        return preferences.getBytes("journal", &verify, sizeof(verify)) == sizeof(verify) &&
+               memcmp(&j, &verify, sizeof(j)) == 0;
     }
-    digitalWrite(MOSFET_PIN, HIGH);
-    outputCommandedOn = true;
-    Serial.println("[OUTPUT] ON commanded (physical feedback unverified).");
-    return true;
-}
-
-void connectWiFi() {
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-    Serial.println("[WiFi] Connecting...");
-    const unsigned long started = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - started < 15000UL) {
-        delay(250);
+    bool output(bool on) override {
+        digitalWrite(MOSFET_PIN, on ? HIGH : LOW);
+        return digitalRead(MOSFET_PIN) == (on ? HIGH : LOW);
     }
-    if (WiFi.status() == WL_CONNECTED) {
-        Serial.print("[WiFi] Connected. IP: ");
-        Serial.println(WiFi.localIP());
-    } else {
-        Serial.println("[WiFi] Connection pending or unavailable.");
-    }
-}
+} hardware;
+reliability::Controller controller(hardware, ENABLE_OUTPUT_ON);
+bool &outputCommandedOn = controller.on;
+using MeterReading = reliability::Reading;
+MeterReading lastReading{};
+uint32_t lastSample = 0, lastWifiRetry = 0, lastSampleStarted = 0;
+uint32_t readingEpoch = 0;
+bool sampled = false;
+bool watchdogReady = false;
+constexpr int POWER_SENSE_GPIO = POWERBOOST_INPUT_SENSE_GPIO;
+constexpr int POWER_PRESENT_LEVEL = POWERBOOST_INPUT_PRESENT_LEVEL;
+constexpr uint32_t POWER_DEBOUNCE_MS = 250;
+static_assert(POWER_PRESENT_LEVEL == LOW || POWER_PRESENT_LEVEL == HIGH, "Invalid sense polarity");
+static_assert(POWER_SENSE_GPIO == -1 ||
+    (GPIO_IS_VALID_GPIO(POWER_SENSE_GPIO) && POWER_SENSE_GPIO != MOSFET_PIN &&
+     POWER_SENSE_GPIO != PZEM_RX_PIN && POWER_SENSE_GPIO != PZEM_TX_PIN &&
+     POWER_SENSE_GPIO != 1 && POWER_SENSE_GPIO != 3 &&
+     (POWER_SENSE_GPIO < 6 || POWER_SENSE_GPIO > 11)), "Choose an unused power-sense GPIO");
+int powerSenseSample = -1, stablePowerSense = -1;
+uint32_t powerSenseChangedAt = 0;
+const char *reportedOutputState() { return controller.on ? "ON" : "OFF"; }
+#include "network_control.inc"
+#include "oled_status.inc"
 
 void maintainWiFi() {
-    if (WiFi.status() == WL_CONNECTED) return;
-    if (millis() - lastWifiRetry < WIFI_RETRY_INTERVAL_MS) return;
+#ifdef BREAKER_LOCAL_BENCH
+    return;
+#endif
+    if (WiFi.status() == WL_CONNECTED || !reliability::elapsed(millis(), lastWifiRetry, 10000)) return;
     lastWifiRetry = millis();
-    Serial.println("[WiFi] Retrying...");
     WiFi.reconnect();
+    Serial.println("[WiFi] Reconnect requested.");
 }
-
-void setupClock() {
-    configTime(0, 0, "time.cloudflare.com", "pool.ntp.org", "time.google.com");
-    const unsigned long started = millis();
-    while (time(nullptr) < 1700000000 && millis() - started < 15000UL) {
-        delay(250);
-    }
-    Serial.println(time(nullptr) >= 1700000000 ?
-                   "[NTP] Time synchronized." : "[NTP] No valid time yet.");
-}
-
-bool networkReady() {
-    return WiFi.status() == WL_CONNECTED && time(nullptr) >= 1700000000;
-}
-
 bool readPZEM(MeterReading &r) {
+    // Stop at the first failed transaction: six timeouts must not accumulate.
+    r = MeterReading{};
     r.voltage = pzem.voltage();
+    if (!isfinite(r.voltage)) return false;
     r.current = pzem.current();
+    if (!isfinite(r.current)) return false;
     r.power = pzem.power();
+    if (!isfinite(r.power)) return false;
     r.energy = pzem.energy();
+    if (!isfinite(r.energy)) return false;
     r.frequency = pzem.frequency();
+    if (!isfinite(r.frequency)) return false;
     r.powerFactor = pzem.pf();
-
-    // A failed UART read is NOT a zero-power reading.
-    if (!isfinite(r.voltage) || !isfinite(r.current) || !isfinite(r.power) ||
-        !isfinite(r.energy) || !isfinite(r.frequency) || !isfinite(r.powerFactor) ||
-        r.voltage < 0 || r.current < 0 || r.power < 0 || r.energy < 0 ||
-        r.frequency < 0 || r.powerFactor < 0 || r.powerFactor > 1) {
-        Serial.println("[PZEM] Invalid or unavailable reading.");
-        return false;
-    }
-    return true;
+    return reliability::validReading(r);
 }
-
 void printReading(const MeterReading &r) {
-    Serial.println("\n------ PZEM LIVE DATA ------");
-    Serial.printf("Voltage: %.2f V\n", r.voltage);
-    Serial.printf("Current: %.4f A\n", r.current);
-    Serial.printf("Real Power: %.2f W\n", r.power);
-    Serial.printf("Energy: %.4f kWh\n", r.energy);
-    Serial.printf("Frequency: %.2f Hz\n", r.frequency);
-    Serial.printf("Power Factor: %.3f\n", r.powerFactor);
-    Serial.printf("GPIO Command State: %s\n", outputCommandedOn ? "ON" : "OFF");
-    Serial.println("Physical Contactor Feedback: UNKNOWN");
-    Serial.println("----------------------------");
+    Serial.printf("[PZEM] V=%.2f A=%.4f W=%.2f kWh=%.4f Hz=%.2f PF=%.3f GPIO=%s physical=UNKNOWN\n",
+        r.voltage, r.current, r.power, r.energy, r.frequency, r.powerFactor, reportedOutputState());
 }
 
-// The existing Railway backend expects these legacy endpoints and X-API-Key.
-int postToBackend(const char *path, const String &payload, String &response) {
-    response = "";
-    if (!networkReady()) {
-        Serial.println("[API] Skipped: Wi-Fi or NTP unavailable.");
-        return -1;
-    }
-    WiFiClientSecure client;
-    client.setCACert(RAILWAY_ROOT_CA);
-    HTTPClient http;
-    if (!http.begin(client, String(BACKEND_URL) + path)) {
-        Serial.println("[API] HTTPS initialization failed.");
-        return -1;
-    }
-    http.setTimeout(3500);
-    http.addHeader("Content-Type", "application/json");
-    http.addHeader("X-API-Key", DEVICE_API_KEY);
-    const int code = http.POST(payload);
-    if (code > 0) response = http.getString();
-    http.end();
-    return code;
+const char *powerSource() {
+    if (stablePowerSense < 0) return "UNKNOWN";
+    return stablePowerSense == POWER_PRESENT_LEVEL ? "EXTERNAL" : "BATTERY";
 }
 
-void sendReading(const MeterReading &r) {
-    JsonDocument body;
-    body["device_id"] = DEVICE_ID;
-    body["voltage"] = r.voltage;
-    body["current"] = r.current;
-    body["power"] = r.power;
-    // Legacy API only; do not invent unsupported temperature readings.
-    body["status"] = outputCommandedOn ? "ON" : "OFF";
-    String payload;
-    serializeJson(body, payload);
-    String reply;
-    const int code = postToBackend("/readings", payload, reply);
-    Serial.printf("[API] Live reading upload HTTP: %d\n", code);
-    if (code > 0 && code != 200) Serial.println(reply);
+void monitorPowerSource() {
+    if (POWER_SENSE_GPIO < 0) return;
+
+    const int sample = digitalRead(POWER_SENSE_GPIO);
+    const unsigned long now = millis();
+    if (sample != powerSenseSample) {
+        powerSenseSample = sample;
+        powerSenseChangedAt = now;
+    } else if (sample != stablePowerSense && now - powerSenseChangedAt >= POWER_DEBOUNCE_MS) {
+        stablePowerSense = sample;
+        Serial.printf("[POWER] PowerBoost source: %s\n", powerSource());
+    }
 }
 
-void sendStatusOnly() {
-    // A sensor fault must not overwrite the last valid electrical measurements.
-    JsonDocument body;
-    body["device_id"] = DEVICE_ID;
-    body["status"] = outputCommandedOn ? "ON" : "OFF";
-    String payload;
-    serializeJson(body, payload);
-    String reply;
-    const int code = postToBackend("/readings", payload, reply);
-    Serial.printf("[API] Status-only upload HTTP: %d\n", code);
-    if (code > 0 && code != 200) Serial.println(reply);
-}
 
-void checkRemoteCommand(bool meterValid) {
-    if (!networkReady()) return;
-    JsonDocument request;
-    request["device_id"] = DEVICE_ID;
-    String payload;
-    serializeJson(request, payload);
-    String reply;
-    const int code = postToBackend("/readings/command", payload, reply);
-    if (code != 200) {
-        Serial.printf("[COMMAND] Poll failed: %d\n", code);
-        return;
-    }
-    JsonDocument data;
-    if (deserializeJson(data, reply)) {
-        Serial.println("[COMMAND] Invalid JSON response.");
-        return;
-    }
-    const char *requested = data["requested_status"] | "";
-    if (strcmp(requested, "OFF") == 0) {
-        if (outputCommandedOn) commandOff();
-    } else if (strcmp(requested, "ON") == 0 && !outputCommandedOn) {
-        if (!meterValid) {
-            Serial.println("[SAFETY] Remote ON blocked: sensor unavailable.");
-            return;
+
+void refreshHealth() {
+    controller.wifi = WiFi.status() == WL_CONNECTED;
+    controller.clock = time(nullptr) >= 1700000000;
+    const bool wasOn = controller.on;
+    controller.enforce(millis());
+    if (wasOn && !controller.on)
+        Serial.printf("[FAULT] OFF commanded: %s; local RESET required.\n", reliability::reasonText(controller.fault));
+}
+void publishSnapshot() {
+    if (!networkStarted) return;
+    Snapshot sample{};
+    sample.sequence = controller.sequence();
+    if (!sample.sequence) return;
+    sample.sampledAt = controller.sensorAt;
+    sample.epoch = readingEpoch;
+    sample.valid = controller.meterOk && !reliability::elapsed(millis(), controller.sensorAt, reliability::SENSOR_STALE_MS);
+    sample.outputOn = controller.on;
+    sample.reading = lastReading;
+    if (uxQueueMessagesWaiting(sampleQueue)) ++overwritten;
+    xQueueOverwrite(sampleQueue, &sample);
+}
+void sampleMeter() {
+    const uint32_t started = millis();
+    const uint32_t interval = sampled ? started - lastSampleStarted : 0;
+    lastSampleStarted = started;
+    controller.meterOk = readPZEM(lastReading);
+    controller.sensorAt = millis();
+    readingEpoch = static_cast<uint32_t>(time(nullptr));
+    sampled = true;
+    refreshHealth();
+    if (controller.meterOk) printReading(lastReading);
+    else Serial.println("[PZEM] Invalid reading; status-only heartbeat.");
+    publishSnapshot();
+    ++samples;
+    Serial.printf("[TIMING] sample_interval=%lu ms PZEM=%lu ms samples=%lu overwritten=%lu\n",
+        static_cast<unsigned long>(interval), static_cast<unsigned long>(millis() - started),
+        static_cast<unsigned long>(samples), static_cast<unsigned long>(overwritten));
+}
+void handleNetworkEvents() {
+    NetEvent event{};
+    while (xQueueReceive(eventQueue, &event, 0) == pdTRUE) {
+        if (event.kind == EventKind::Telemetry) {
+            controller.telemetrySeen = true; controller.telemetryAt = event.at;
+            ++acceptedTelemetry;
+            lastAcceptedSequence = event.sequence;
+        } else if (event.kind == EventKind::Poll) {
+            controller.pollSeen = true; controller.pollAt = event.at;
+            ++acceptedPolls;
+        } else if (event.kind == EventKind::Failure) {
+            ++apiErrors;
+            controller.stop(reliability::Reason::Server);
+        } else if (event.kind == EventKind::AckDone) {
+            const int i = controller.find(event.text);
+            controller.acknowledged(event.text);
+            if (i >= 0) ackDispatched[i] = false;
         }
-        commandOn();
     }
 }
-
+void handleRemoteCommands() {
+    reliability::Command cmd{};
+    // One per iteration keeps the serial OFF path and fault monitor responsive.
+    if (xQueueReceive(commandQueue, &cmd, 0) == pdTRUE) {
+        refreshHealth();
+        const bool before = controller.on;
+        const auto ack = controller.execute(cmd, millis(), static_cast<uint32_t>(time(nullptr)));
+        Serial.printf("[COMMAND] %s %s: %s GPIO=%s physical=UNKNOWN\n", cmd.id, cmd.action,
+            reliability::resultText(ack.result), reportedOutputState());
+        if (before != controller.on) publishSnapshot();
+        // Durable entries are dispatched below; exceptional rejections are best effort.
+        if (controller.find(cmd.id) < 0 && xQueueSend(ackQueue, &ack, 0) != pdTRUE)
+            Serial.println("[COMMAND] Ack queue full; server may redeliver rejected command.");
+    }
+    for (unsigned i = 0; i < reliability::HISTORY_SIZE; ++i) {
+        const auto &ack = controller.journal.history[i];
+        if (ack.id[0] && ack.pending && !ackDispatched[i] && xQueueSend(ackQueue, &ack, 0) == pdTRUE)
+            ackDispatched[i] = true;
+    }
+}
+void processSerial(char *line) {
+    while (*line == ' ' || *line == '\t') ++line;
+    size_t length = strlen(line);
+    while (length && (line[length - 1] == ' ' || line[length - 1] == '\t')) line[--length] = 0;
+    for (char *p = line; *p; ++p) if (*p >= 'a' && *p <= 'z') *p -= 'a' - 'A';
+    if (strcmp(line, "OFF") == 0) { controller.stop(); publishSnapshot(); }
+    else if (strcmp(line, "ON") == 0) {
+        refreshHealth();
+        const auto reason = controller.turnOn(millis());
+        Serial.printf("[OUTPUT] ON: %s; physical=UNKNOWN\n", reliability::reasonText(reason));
+        publishSnapshot();
+    } else if (strcmp(line, "RESET") == 0) {
+        refreshHealth();
+        Serial.println(controller.reset(millis()) ? "[FAULT] Cleared; output remains OFF." : "[FAULT] Cannot clear: health checks not ready.");
+    } else if (strcmp(line, "READ") == 0) {
+        // Show the scheduled reading; do not perturb sampling with extra UART transactions.
+        if (controller.meterOk) printReading(lastReading);
+        else Serial.println("[PZEM] No valid reading.");
+    } else if (strcmp(line, "STATUS") == 0 || strcmp(line, "TIMING") == 0) {
+        Serial.printf("[STATUS] GPIO=%s physical=UNKNOWN sensor=%s power=%s fault=%s latched=%d heap=%u samples=%lu overwritten=%lu\n",
+            reportedOutputState(), controller.meterOk ? "OK" : "ERROR", powerSource(),
+            reliability::reasonText(controller.fault), controller.latched, ESP.getFreeHeap(),
+            static_cast<unsigned long>(samples), static_cast<unsigned long>(overwritten));
+        Serial.printf("[API STATUS] telemetry_ok=%lu poll_ok=%lu errors=%lu last_seq=%llu\n",
+            static_cast<unsigned long>(acceptedTelemetry), static_cast<unsigned long>(acceptedPolls),
+            static_cast<unsigned long>(apiErrors), static_cast<unsigned long long>(lastAcceptedSequence));
+    } else if (*line) Serial.println("Commands: ON, OFF, READ, STATUS, TIMING, RESET");
+}
 void handleSerialCommands() {
-    if (!Serial.available()) return;
-    String cmd = Serial.readStringUntil('\n');
-    cmd.trim();
-    cmd.toUpperCase();
-    if (cmd == "ON") {
-        commandOn();
-    } else if (cmd == "OFF") {
-        commandOff();
-    } else if (cmd == "READ") {
-        MeterReading r;
-        if (readPZEM(r)) printReading(r);
-    } else if (cmd == "STATUS") {
-        Serial.printf("[STATUS] GPIO commanded: %s, physical state: UNKNOWN\n",
-                      outputCommandedOn ? "ON" : "OFF");
-    } else if (cmd.length()) {
-        Serial.println("Commands: ON, OFF, READ, STATUS");
+    static char line[32]; static size_t used = 0; static bool overflow = false;
+    for (unsigned n = 0; n < 32 && Serial.available(); ++n) {
+        const char c = static_cast<char>(Serial.read());
+        if (c == '\r' || c == '\n') {
+            if (!overflow) { line[used] = 0; processSerial(line); }
+            else Serial.println("[SERIAL] Command too long; discarded.");
+            used = 0; overflow = false;
+        } else if (used < sizeof(line) - 1) line[used++] = c;
+        else overflow = true;
     }
 }
 } // namespace
 
 void setup() {
-    // GPIO default must ALSO be enforced externally during boot/reset.
     digitalWrite(MOSFET_PIN, LOW);
     pinMode(MOSFET_PIN, OUTPUT);
     digitalWrite(MOSFET_PIN, LOW);
-    outputCommandedOn = false;
-
     Serial.begin(9600);
-    Serial.setTimeout(100);
-    Serial.println("\nBreakerSense - PZEM single-channel recovery firmware");
-    Serial.println(ENABLE_OUTPUT_ON ? "[SAFETY] Low-voltage ON test enabled." :
-                                     "[SAFETY] Output ON disabled by default.");
-    connectWiFi();
-    setupClock();
-    Serial.println("[SYSTEM] Ready. Commands: ON, OFF, READ, STATUS");
+    hardware.ready = preferences.begin("breakersense", false);
+    reliability::Journal loaded{};
+    bool valid = hardware.ready;
+    if (hardware.ready && preferences.isKey("journal")) {
+        valid = preferences.getBytesLength("journal") == sizeof(loaded) &&
+                preferences.getBytes("journal", &loaded, sizeof(loaded)) == sizeof(loaded);
+    } else loaded.checksum = reliability::checksum(loaded);
+    controller.begin(loaded, valid);
+#ifdef BREAKER_LOCAL_BENCH
+    Serial.println("[BENCH] Local tests only; Wi-Fi disabled; GPIO ON disabled.");
+    runReliabilityTests();
+    Serial.println("[BENCH] Controller self-tests completed.");
+#endif
+    watchdogReady = esp_task_wdt_init(5, true) == ESP_OK && esp_task_wdt_add(nullptr) == ESP_OK;
+    if (!watchdogReady) {
+        controller.stop(); controller.latched = true;
+        Serial.println("[FAULT] Control watchdog unavailable; output stays OFF.");
+    }
+    if (POWER_SENSE_GPIO >= 0) { pinMode(POWER_SENSE_GPIO, INPUT); monitorPowerSource(); }
+    sampleQueue = xQueueCreate(1, sizeof(Snapshot));
+    commandQueue = xQueueCreate(8, sizeof(reliability::Command));
+    ackQueue = xQueueCreate(8, sizeof(reliability::Ack));
+    eventQueue = xQueueCreate(16, sizeof(NetEvent));
+    if (sampleQueue && commandQueue && ackQueue && eventQueue)
+        // TLS crypto can be CPU-bound. Idle priority lets IDLE0 run during those
+        // operations while the control task stays at its normal priority on core 1.
+        networkStarted = xTaskCreatePinnedToCore(networkWorker, "https", 12288, nullptr, tskIDLE_PRIORITY, nullptr, 0) == pdPASS;
+    if (!networkStarted) { controller.stop(); controller.latched = true; Serial.println("[FAULT] Network worker allocation failed; output stays OFF."); }
+    controller.runtimeReady = networkStarted && watchdogReady;
+#ifndef BREAKER_LOCAL_BENCH
+    WiFi.persistent(false);
+    WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    configTime(0, 0, "time.cloudflare.com", "pool.ntp.org", "time.google.com");
+#endif
+    Serial.printf("[SYSTEM] %s ON_enabled=%d storage=%s physical=UNKNOWN\n", FIRMWARE_VERSION,
+                  ENABLE_OUTPUT_ON, controller.storageOk ? "OK" : "FAULT");
+    Serial.println("Commands: ON, OFF, READ, STATUS, TIMING, RESET");
+    startOled();
 }
-
 void loop() {
+    if (watchdogReady) esp_task_wdt_reset();
+    const bool before = controller.on;
+    refreshHealth();
+    monitorPowerSource();
     handleSerialCommands();
     maintainWiFi();
-    if (millis() - lastUpdate < UPDATE_INTERVAL_MS) return;
-    lastUpdate = millis();
-
-    MeterReading r;
-    const bool valid = readPZEM(r);
-    if (valid) printReading(r);
-    checkRemoteCommand(valid);
-    if (valid) sendReading(r);
-    else sendStatusOnly();
-    Serial.println("[SYSTEM] Cycle complete.");
+    if (networkStarted) { handleNetworkEvents(); handleRemoteCommands(); }
+    refreshHealth();
+    if (before != controller.on) publishSnapshot();
+    const uint32_t now = millis();
+    if (!sampled || reliability::elapsed(now, lastSample, reliability::SAMPLE_MS)) {
+        lastSample = now;
+        sampleMeter();
+    }
+    publishOled();
+    delay(2); // Yield to FreeRTOS; serial parsing never waits for a newline.
 }

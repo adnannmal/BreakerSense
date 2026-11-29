@@ -15,7 +15,7 @@ const DEFAULT_TEMPERATURE_THRESHOLD = 60;
 
 // Columns returned to the frontend. Never include api_key_hash.
 const DEVICE_COLUMNS = `
-  device_id, nickname, location, capacity_amps, status,
+  device_id, nickname, location, channel, capacity_amps, status, last_seen_at,
   voltage_threshold, current_threshold, power_threshold, temperature_threshold, created_at
 `;
 
@@ -25,6 +25,14 @@ function parseOptionalNumber(raw, { positive = false } = {}) {
   const n = Number(raw);
   if (typeof raw === "boolean" || !Number.isFinite(n) || n < 0 || (positive && n === 0)) return { error: true };
   return { value: n };
+}
+
+function parseChannel(raw) {
+  if (raw === null || raw === undefined) return { value: null };
+  if (typeof raw !== "string") return { error: "channel must be a string" };
+  const value = raw.trim();
+  if (value.length > 80) return { error: "channel must be 80 characters or fewer" };
+  return { value: value || null };
 }
 
 function createDeviceRouter() {
@@ -42,6 +50,24 @@ function createDeviceRouter() {
     } catch (error) {
       console.error("Fetch devices error:", error.message);
       return res.status(500).json({ error: "Could not load devices" });
+    }
+  });
+
+  // Human-readable circuit label only; does not change physical channel_number.
+  router.patch("/:device_id/channel", async (req, res) => {
+    if (req.body?.channel === undefined) return res.status(400).json({ error: "channel is required" });
+    const channel = parseChannel(req.body.channel);
+    if (channel.error) return res.status(400).json({ error: channel.error });
+    try {
+      const result = await pool.query(
+        `UPDATE devices SET channel = $1 WHERE device_id = $2 AND user_id = $3
+         RETURNING device_id, channel`, [channel.value, req.params.device_id, req.userId]
+      );
+      if (!result.rows[0]) return res.status(404).json({ error: "Device not found" });
+      return res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Update device channel error:", error.message);
+      return res.status(500).json({ error: "Could not update device channel" });
     }
   });
 
@@ -100,6 +126,9 @@ function createDeviceRouter() {
     // NOTE: a "status" field from the browser is ignored on purpose. Contactor state is only ever
     // set from what the device reports, never from a browser payload.
 
+    const channel = parseChannel(req.body?.channel);
+    if (channel.error) return res.status(400).json({ error: channel.error });
+
     const capacity = parseOptionalNumber(capacity_amps, { positive: true });
     if (capacity.error) return res.status(400).json({ error: "capacity_amps must be a positive number" });
     const cap = capacity.skip ? null : capacity.value;
@@ -132,11 +161,11 @@ function createDeviceRouter() {
       const result = await client.query(
         `INSERT INTO devices (device_id, user_id, nickname, location, capacity_amps, status,
                               voltage_threshold, current_threshold, power_threshold, temperature_threshold,
-                              api_key_hash, key_rotated_at)
-         VALUES ($1, $2, $3, $4, $5, 'OFF', $6, $7, $8, $9, $10, NOW())
+                              api_key_hash, key_rotated_at, channel)
+         VALUES ($1, $2, $3, $4, $5, 'OFF', $6, $7, $8, $9, $10, NOW(), $11)
          RETURNING ${DEVICE_COLUMNS}`,
         [deviceId, req.userId, nickname || null, location || null, cap, thresholds.voltage_threshold,
-          thresholds.current_threshold, thresholds.power_threshold, thresholds.temperature_threshold, hashDeviceKey(apiKey)]
+          thresholds.current_threshold, thresholds.power_threshold, thresholds.temperature_threshold, hashDeviceKey(apiKey), channel.value]
       );
       await client.query(
         `INSERT INTO breakers (breaker_id, controller_id, channel_number, user_id, name, location, rated_current_a,
@@ -232,7 +261,7 @@ function createDeviceRouter() {
     try {
       const apiKey = generateDeviceKey();
       const result = await pool.query(
-        `UPDATE devices SET api_key_hash = $1, key_rotated_at = NOW(), key_revoked_at = NULL
+        `UPDATE devices SET api_key_hash = $1, key_rotated_at = NOW(), key_revoked_at = NULL, last_seen_at = NULL
          WHERE device_id = $2 AND user_id = $3 RETURNING device_id`,
         [hashDeviceKey(apiKey), req.params.device_id, req.userId]
       );
