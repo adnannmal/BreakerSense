@@ -67,6 +67,23 @@ export const api = {
     },
   }),
 
+    getMeasurements: (breakerId, metric, from, to) => {
+      const query = new URLSearchParams({
+        metric,
+        from,
+        to,
+        resolution: "auto",
+      });
+      return request(
+        `/api/breakers/${encodeURIComponent(breakerId)}/measurements?${query}`,
+        {
+          headers: {
+            Authorization: `Bearer ${sessionStorage.getItem("token")}`,
+          },
+        }
+      );
+    },
+
   commandDevice: (deviceId, status) =>
     request(`/api/devices/${encodeURIComponent(deviceId)}/command`, {
       method: "POST",

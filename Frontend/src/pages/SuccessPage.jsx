@@ -12,6 +12,8 @@ import {
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 import { api } from "../api";
+import { estimateEnergyKwh } from "../utils/energyEstimate";
+import AIInsightsPanel from "./AIInsightsPanel";
 import "./SuccessPage.css";
 
 ChartJS.register(CategoryScale, Filler, LinearScale, LineElement, PointElement, Tooltip);
@@ -24,6 +26,13 @@ const EMPTY_FORM = {
   capacity: "",
   status: "inactive",
 };
+
+const CHART_RANGES = [
+  { value: "1h", label: "Last hour", milliseconds: 60 * 60 * 1000 },
+  { value: "6h", label: "Last 6 hours", milliseconds: 6 * 60 * 60 * 1000 },
+  { value: "24h", label: "Last 24 hours", milliseconds: 24 * 60 * 60 * 1000 },
+  { value: "7d", label: "Last 7 days", milliseconds: 7 * 24 * 60 * 60 * 1000 },
+];
 
 function escapeCppString(value) {
   return String(value)
@@ -63,10 +72,22 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? "Unknown" : date.toLocaleString();
 }
 
+function formatChartTime(value, range) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return range === "7d"
+    ? date.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit" })
+    : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
 function SuccessPage() {
   const [devices, setDevices] = useState([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [dashboardResponse, setDashboardResponse] = useState(null);
+  const [chartRange, setChartRange] = useState("6h");
+  const [chartMetric, setChartMetric] = useState("current");
+  const [measurementState, setMeasurementState] = useState(null);
+  const [electricityRate, setElectricityRate] = useState("");
   const [loading, setLoading] = useState(true);
   const [dataError, setDataError] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -90,6 +111,13 @@ function SuccessPage() {
   const addBreakerButtonRef = useRef(null);
   const dialogRef = useRef(null);
   const isSavingRef = useRef(isSaving);
+  const measurementRequestKey = `${selectedDeviceId}:${chartMetric}:${chartRange}`;
+  const activeMeasurementState =
+    measurementState?.key === measurementRequestKey ? measurementState : null;
+  const measurementSeries = activeMeasurementState?.measurementSeries || null;
+  const powerSeries = activeMeasurementState?.powerSeries || null;
+  const seriesLoading = Boolean(selectedDeviceId && !activeMeasurementState);
+  const seriesError = activeMeasurementState?.error || "";
   const closeSetupWizard = useCallback(() => {
     if (
       window.confirm(
@@ -174,6 +202,78 @@ function SuccessPage() {
       clearInterval(interval);
     };
   }, [selectedDeviceId]);
+
+  useEffect(() => {
+    if (!selectedDeviceId) return undefined;
+
+    const selectedRange =
+      CHART_RANGES.find((range) => range.value === chartRange) || CHART_RANGES[1];
+    const requestKey = `${selectedDeviceId}:${chartMetric}:${chartRange}`;
+    let active = true;
+    let inFlight = false;
+
+    async function loadMeasurements() {
+      if (inFlight) return;
+      inFlight = true;
+
+      const to = new Date();
+      const from = new Date(to.getTime() - selectedRange.milliseconds);
+      const metrics = chartMetric === "power" ? ["power"] : [chartMetric, "power"];
+
+      try {
+        const responses = await Promise.all(
+          metrics.map((metric) =>
+            api.getMeasurements(
+              selectedDeviceId,
+              metric,
+              from.toISOString(),
+              to.toISOString()
+            )
+          )
+        );
+        if (!active) return;
+        if (
+          responses.some(
+            (response, index) =>
+              response?.metric !== metrics[index] ||
+              !Array.isArray(response.points)
+          )
+        ) {
+          throw new Error("Unexpected measurement data returned by the backend");
+        }
+
+        setMeasurementState({
+          key: requestKey,
+          measurementSeries: responses[0],
+          powerSeries: chartMetric === "power" ? responses[0] : responses[1],
+          error: "",
+        });
+      } catch (error) {
+        if (active) {
+          setMeasurementState((current) =>
+            current?.key === requestKey
+              ? { ...current, error: error.message }
+              : {
+                  key: requestKey,
+                  measurementSeries: null,
+                  powerSeries: null,
+                  error: error.message,
+                }
+          );
+        }
+      } finally {
+        inFlight = false;
+      }
+    }
+
+    loadMeasurements();
+    const interval = setInterval(loadMeasurements, 30000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [selectedDeviceId, chartMetric, chartRange]);
 
   useEffect(() => {
     if (!isModalOpen && !setupCredentials) return undefined;
@@ -345,26 +445,39 @@ function SuccessPage() {
     tone: alert.severity === "High" ? "amber" : "blue",
   }));
 
-  const history = dashboard?.history || [];
+  const chartRangeLabel =
+    CHART_RANGES.find((range) => range.value === chartRange)?.label ||
+    CHART_RANGES[1].label;
+  const chartMetricLabel = chartMetric === "power" ? "Power draw" : "Current draw";
+  const chartMetricUnit = chartMetric === "power" ? "W" : "A";
+  const chartPoints = measurementSeries?.points || [];
+  const hasChartData = chartPoints.some(
+    (point) => point.value !== null && point.value !== undefined &&
+      Number.isFinite(Number(point.value))
+  );
+  const energyEstimateKwh = estimateEnergyKwh(powerSeries);
+  const ratePerKwh = electricityRate === "" ? null : Number(electricityRate);
+  const estimatedCost =
+    energyEstimateKwh !== null &&
+    ratePerKwh !== null &&
+    Number.isFinite(ratePerKwh) &&
+    ratePerKwh >= 0
+      ? energyEstimateKwh * ratePerKwh
+      : null;
   const chartData = {
-    labels: history.map((point) =>
-      new Date(point.t).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      })
-    ),
+    labels: chartPoints.map((point) => formatChartTime(point.t, chartRange)),
     datasets: [
       {
-        label: "Current draw",
-        data: history.map((point) =>
-          point.current == null ? null : Number(point.current)
+        label: `${chartMetricLabel} (${chartMetricUnit})`,
+        data: chartPoints.map((point) =>
+          point.value == null ? null : Number(point.value)
         ),
         borderColor: "#1e3a5f",
         backgroundColor: "rgba(30, 58, 95, 0.12)",
         fill: true,
         tension: 0.35,
-        pointRadius: 3,
+        pointRadius: 1.5,
+        pointHoverRadius: 4,
         pointBackgroundColor: "#1e3a5f",
       },
     ],
@@ -375,11 +488,19 @@ function SuccessPage() {
     maintainAspectRatio: false,
     plugins: { legend: { display: false }, tooltip: { displayColors: false } },
     scales: {
-      x: { grid: { display: false }, ticks: { color: "#718096" } },
+      x: {
+        grid: { display: false },
+        ticks: { color: "#718096", maxTicksLimit: 8 },
+      },
       y: {
         border: { display: false },
         grid: { color: "#e1e7ef" },
         ticks: { color: "#718096" },
+        title: {
+          display: true,
+          text: chartMetricUnit,
+          color: "#718096",
+        },
       },
     },
   };
@@ -950,16 +1071,114 @@ function SuccessPage() {
         </section>
 
         <section className="chart-panel" aria-labelledby="trend-heading">
-          <div className="section-title-row">
+          <div className="section-title-row chart-heading-row">
             <div>
               <p className="eyebrow">Live telemetry</p>
-              <h2 id="trend-heading">Current draw trend</h2>
+              <h2 id="trend-heading">Telemetry trend</h2>
             </div>
-            <span className="muted-text">Last 6 hours</span>
+            <div className="chart-controls">
+              <label>
+                Metric
+                <select
+                  aria-label="Chart metric"
+                  value={chartMetric}
+                  onChange={(event) => setChartMetric(event.target.value)}
+                >
+                  <option value="current">Current (A)</option>
+                  <option value="power">Power (W)</option>
+                </select>
+              </label>
+              <label>
+                Time range
+                <select
+                  aria-label="Chart time range"
+                  value={chartRange}
+                  onChange={(event) => setChartRange(event.target.value)}
+                >
+                  {CHART_RANGES.map((range) => (
+                    <option key={range.value} value={range.value}>
+                      {range.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
-          <div className="chart-wrap">
-            <Line data={chartData} options={chartOptions} />
+
+          <div className="energy-estimate-row">
+            <div className="energy-estimate-value">
+              <span>Estimated energy used</span>
+              <strong>
+                {energyEstimateKwh === null
+                  ? "--"
+                  : `${formatNumber(energyEstimateKwh, 3)} kWh`}
+              </strong>
+              <span className="energy-estimate-period">{chartRangeLabel}</span>
+            </div>
+            <div className="energy-estimate-cost">
+              <span>Estimated cost</span>
+              <strong>
+                {energyEstimateKwh === null
+                  ? "--"
+                  : estimatedCost === null
+                    ? "Add rate"
+                    : new Intl.NumberFormat(undefined, {
+                        style: "currency",
+                        currency: "USD",
+                      }).format(estimatedCost)}
+              </strong>
+            </div>
+            <label className="electricity-rate-field">
+              Electricity rate
+              <span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  value={electricityRate}
+                  onChange={(event) => setElectricityRate(event.target.value)}
+                  aria-label="Electricity rate in US dollars per kilowatt-hour"
+                  placeholder="0.15"
+                />
+                <span>USD/kWh</span>
+              </span>
+            </label>
           </div>
+          <p className="energy-estimate-note">
+            Estimated from sampled average power; intervals without readings are excluded.
+            The optional rate is applied locally and is not saved.
+          </p>
+
+          {seriesLoading && !measurementSeries && (
+            <p className="chart-data-status" role="status">
+              Loading {chartMetricLabel.toLowerCase()} data...
+            </p>
+          )}
+          {seriesError && !measurementSeries && (
+            <p className="chart-data-error" role="alert">
+              Could not load chart data: {seriesError}
+            </p>
+          )}
+          {seriesError && measurementSeries && (
+            <p className="chart-data-status" role="status">
+              Could not refresh chart data. Showing the most recent values.
+            </p>
+          )}
+          {!selectedDeviceId && (
+            <p className="chart-data-status">
+              Select a registered breaker to view telemetry.
+            </p>
+          )}
+          {!seriesLoading && !seriesError && selectedDeviceId && !hasChartData && (
+            <p className="chart-data-status">
+              No {chartMetricLabel.toLowerCase()} samples are available for this range.
+            </p>
+          )}
+          {hasChartData && (
+            <div className="chart-wrap">
+              <Line data={chartData} options={chartOptions} />
+            </div>
+          )}
         </section>
 
         <section className="sensor-section" aria-labelledby="sensors-heading">
@@ -997,6 +1216,11 @@ function SuccessPage() {
             ))}
           </div>
         </section>
+
+        <AIInsightsPanel
+          key={selectedDeviceId || "preview"}
+          deviceLabel={device?.nickname || device?.device_id || ""}
+        />
 
         <section className="alerts-section" aria-labelledby="alerts-heading">
           <div className="section-title-row">

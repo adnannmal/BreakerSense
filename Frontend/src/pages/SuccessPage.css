@@ -2,19 +2,20 @@
   --ink: #17242b;
   --muted: #718096;
   --line: #dbe3ec;
-  --paper: #f5f7fb;
   min-height: 100vh;
   box-sizing: border-box;
   padding: 38px clamp(24px, 5vw, 72px) 64px;
   color: var(--ink);
-  background: var(--paper);
+  background:
+    linear-gradient(rgba(245, 247, 251, 0.62), rgba(245, 247, 251, 0.62)),
+    url("/circuit-board-background.png") center / cover fixed;
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   text-align: left;
 }
 
 .dashboard-header,
 .dashboard-content {
-  width: min(1080px, 100%);
+  width: min(1440px, 100%);
   margin: 0 auto;
 }
 
@@ -844,9 +845,23 @@
 @media (max-width: 700px) {
   .dashboard-page { padding: 26px 18px 42px; }
   .dashboard-header { display: block; }
-  .dashboard-header__actions { display: grid; margin-top: 20px; }
+  .dashboard-header__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    margin-top: 20px;
+  }
   .add-breaker-button { justify-content: center; }
-  .connection-status { width: fit-content; margin-top: 20px; }
+  .connection-status {
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    white-space: normal;
+    margin-top: 20px;
+  }
   .breaker-metrics,
   .sensor-grid { grid-template-columns: 1fr; }
   .breaker-metrics { gap: 14px; }
@@ -875,5 +890,160 @@
 
 .chart-wrap {
   height: 220px;
-  margin-top: 22px;
+  margin-top: 16px;
+}
+
+.chart-heading-row {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.chart-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.chart-controls label,
+.electricity-rate-field {
+  display: grid;
+  gap: 6px;
+  color: #526174;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.chart-controls select,
+.electricity-rate-field input {
+  min-width: 140px;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1px solid #cbd6e3;
+  border-radius: 3px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+}
+
+.chart-controls select:focus-visible,
+.electricity-rate-field input:focus-visible {
+  outline: 2px solid rgba(30, 58, 95, 0.35);
+  outline-offset: 2px;
+}
+
+.energy-estimate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(180px, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #f8fafc;
+}
+
+.energy-estimate-value,
+.energy-estimate-cost {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.energy-estimate-value > span:first-child,
+.energy-estimate-cost > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.energy-estimate-value strong,
+.energy-estimate-cost strong {
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.energy-estimate-value .energy-estimate-period {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.electricity-rate-field > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.electricity-rate-field input {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.energy-estimate-note {
+  margin-top: 8px !important;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.chart-data-status,
+.chart-data-error {
+  margin-top: 16px !important;
+  padding: 12px 14px;
+  border-radius: 3px;
+  color: #405775;
+  background: #f1f5fb;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.chart-data-error {
+  color: #9c251b;
+  background: #fff1ef;
+}
+
+@media (max-width: 700px) {
+  .chart-panel {
+    padding: 18px;
+  }
+
+  .chart-heading-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .chart-controls {
+    width: 100%;
+  }
+
+  .chart-controls label {
+    flex: 1 1 140px;
+  }
+
+  .chart-controls select {
+    width: 100%;
+  }
+
+  .energy-estimate-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .electricity-rate-field {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 420px) {
+  .energy-estimate-row {
+    grid-template-columns: 1fr;
+  }
+
+  .electricity-rate-field {
+    grid-column: auto;
+  }
 }

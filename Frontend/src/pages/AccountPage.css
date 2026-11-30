@@ -8,8 +8,8 @@
   box-sizing: border-box;
   color: var(--account-ink);
   background:
-    radial-gradient(ellipse at 82% 0%, rgba(208, 221, 239, 0.45), transparent 34rem),
-    #f5f7fb;
+    linear-gradient(rgba(245, 247, 251, 0.62), rgba(245, 247, 251, 0.62)),
+    url("/circuit-board-background.png") center / cover fixed;
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   text-align: left;
 }
@@ -21,7 +21,7 @@
 }
 
 .account-header {
-  width: min(1050px, 100%);
+  width: min(1320px, 100%);
   min-height: 78px;
   margin: 0 auto;
   display: flex;
@@ -87,7 +87,7 @@
 }
 
 .account-content {
-  width: min(900px, 100%);
+  width: min(1100px, 100%);
   margin: 0 auto;
 }
 
