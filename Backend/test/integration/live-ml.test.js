@@ -146,6 +146,7 @@ test("high-power alert names the likely appliance, never duplicates, uses hyster
   await idle();
   await load(1452, 6);
   const [a] = await h.q(`SELECT * FROM alerts WHERE breaker_id = $1 AND metric = 'power'`, [B]);
+  assert.equal(a.occurrence_count, 1);
   assert.match(a.message, /^Likely kettle \(\d{1,3}% match\) is drawing 1,45\d W on Kitchen, over the 1,200 W limit\.$/, a.message);
   assert.equal(a.title, "Power above threshold");
   assert.equal(a.appliance_label, "kettle");
@@ -167,6 +168,8 @@ test("high-power alert names the likely appliance, never duplicates, uses hyster
   await load(1452, 4); // trips again within the 5-minute cooldown -> same row reopened
   assert.equal(await allPowerAlerts(), 1);
   assert.equal(await openPowerAlerts(), 1);
+  const [reopened] = await h.q(`SELECT occurrence_count FROM alerts WHERE breaker_id = $1 AND metric = 'power'`, [B]);
+  assert.equal(reopened.occurrence_count, 2);
 
   await load(1000, 4);
   await h.q(`UPDATE alerts SET resolved_at = NOW() - INTERVAL '10 minutes' WHERE breaker_id = $1 AND metric = 'power'`, [B]);

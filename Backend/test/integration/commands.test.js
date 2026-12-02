@@ -7,7 +7,17 @@ const { startHarness } = require("../../test-support/harness");
 let h, owner, other, key, otherKey;
 
 const heartbeat = (k = key, id = "cmd-ctrl") =>
-  h.telemetry(k, { controller_id: id, channels: [{ channel_index: 1, voltage_v: 120, current_a: 0, power_w: 0, sensor_ok: true, reported_output_state: "OFF" }] });
+  h.telemetry(k, {
+    controller_id: id,
+    channels: [1, 2].map((channel_index) => ({
+      channel_index,
+      voltage_v: 120,
+      current_a: 0,
+      power_w: 0,
+      sensor_ok: true,
+      reported_output_state: "OFF",
+    })),
+  });
 const create = (breaker, action, extra = {}) => h.request("POST", `/api/breakers/${breaker}/commands`, { token: owner.token, body: { action }, ...extra });
 const poll = (k = key, id = "cmd-ctrl") => h.request("POST", "/api/device/v1/commands/poll", { apiKey: k, body: { controller_id: id } });
 const ack = (id, body, k = key, ctrl = "cmd-ctrl") => h.request("POST", `/api/device/v1/commands/${id}/ack`, { apiKey: k, body: { controller_id: ctrl, ...body } });
@@ -149,6 +159,19 @@ test("ON refused when offline, tripped or sensor-faulted; OFF still allowed", as
   await h.telemetry(key, { controller_id: "cmd-ctrl", channels: [{ channel_index: 2, sensor_ok: false }] });
   assert.equal((await create("cmd-ch2", "ON")).body.error.code, "SENSOR_FAULT");
   assert.equal((await create("cmd-ch2", "MAYBE")).status, 400);
+});
+
+test("ON refused when the selected breaker measurement is stale; OFF remains queueable", async () => {
+  await heartbeat();
+  await h.q(
+    `UPDATE breaker_latest SET measured_at = NOW() - INTERVAL '1 minute'
+     WHERE breaker_id = 'cmd-ch2'`
+  );
+
+  const stale = await create("cmd-ch2", "ON");
+  assert.equal(stale.status, 409);
+  assert.equal(stale.body.error.code, "STALE_MEASUREMENT");
+  assert.equal((await create("cmd-ch2", "OFF")).status, 202);
 });
 
 test("Idempotency-Key: retry returns the same command instead of a second ON", async () => {

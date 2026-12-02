@@ -5,8 +5,8 @@
 //   separately and only used to stop out-of-order packets from replacing the latest value.
 // - Status-only / sensor-error reports update health + contactor state but never touch the
 //   latest good measurement or history.
-// - The channel-1 "legacy alias" breaker (breaker_id = device_id) also keeps the old `readings`
-//   table and devices.status in sync so the existing dashboard keeps working.
+// - Channel 1 keeps the old `readings` table and devices.status in sync, even when its logical
+//   breaker ID is distinct from the controller ID.
 
 const { hasMeasurement } = require("../validation/readings");
 const { classifyLive, liveConfig, isFresh } = require("../ml/live");
@@ -19,8 +19,12 @@ const ALERT_METRICS = [
   { key: "temperature", label: "Temperature", unit: "°C", thresholdCol: "temperature_threshold" },
 ];
 
+function isChannelOne(breaker) {
+  return breaker.channel_number === 1;
+}
+
 function isAlias(breaker) {
-  return breaker.breaker_id === breaker.controller_id && breaker.channel_number === 1;
+  return breaker.breaker_id === breaker.controller_id && isChannelOne(breaker);
 }
 
 async function recordReport(db, report) {
@@ -40,7 +44,7 @@ async function recordReport(db, report) {
     [breaker.breaker_id, contactorState, sensorStatus]
   );
 
-  if (contactorState && isAlias(breaker)) {
+  if (contactorState && isChannelOne(breaker)) {
     await db.query(
       `UPDATE devices
        SET status = $1,
@@ -93,7 +97,7 @@ async function recordReport(db, report) {
   const latestUpdated = latest.rows.length > 0;
 
   let legacyRow = null;
-  if (isAlias(breaker) && latestUpdated) {
+  if (isChannelOne(breaker) && latestUpdated) {
     const r = await db.query(
       `INSERT INTO readings (device_id, voltage, current, power, temperature, apparent_power, power_factor, frequency, energy_kwh, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
@@ -226,7 +230,9 @@ async function evaluatePowerAlert(db, breaker, value, guess) {
     if (recent.rows.length < minSamples || recent.rows.some((r) => !(Number(r.power) > limit))) return;
 
     const reopened = await db.query(
-      `UPDATE alerts SET resolved = FALSE, resolved_at = NULL, last_seen_at = NOW(), message = $2, severity = $3,
+      `UPDATE alerts SET resolved = FALSE, resolved_at = NULL, last_seen_at = NOW(),
+              last_occurrence_at = NOW(), occurrence_count = occurrence_count + 1,
+              message = $2, severity = $3,
               observed_value = $4, threshold_value = $5, appliance_label = $6, appliance_confidence = $7
        WHERE id = (SELECT id FROM alerts WHERE breaker_id = $1 AND metric = 'power' AND resolved = TRUE
                      AND resolved_at > NOW() - make_interval(secs => $8::int)
@@ -252,4 +258,4 @@ async function evaluatePowerAlert(db, breaker, value, guess) {
   }
 }
 
-module.exports = { recordReport, isAlias, evaluatePowerAlert, powerAlertText };
+module.exports = { recordReport, isAlias, isChannelOne, evaluatePowerAlert, powerAlertText };

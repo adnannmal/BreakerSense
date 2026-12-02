@@ -1,28 +1,76 @@
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = import.meta.env?.VITE_API_URL;
 
-async function request(path, options = {}) {
-  if (!API_URL) {
-    throw new Error("VITE_API_URL is not configured");
+export function createApiClient({
+  baseUrl = API_URL,
+  fetchImpl = (...args) => globalThis.fetch(...args),
+  getToken = () => globalThis.sessionStorage?.getItem("token") || "",
+  onSessionExpired = () =>
+    globalThis.window?.dispatchEvent(new Event("breakersense:session-expired")),
+} = {}) {
+  function authHeaders() {
+    return {
+      Authorization: `Bearer ${getToken()}`,
+    };
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
+  async function request(path, options = {}) {
+    if (!baseUrl) {
+      throw new Error("VITE_API_URL is not configured");
+    }
 
-  const data = await response.json().catch(() => ({}));
+    let response;
+    try {
+      response = await fetchImpl(`${baseUrl}${path}`, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...options.headers,
+        },
+      });
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new Error(
+          "Could not reach the server. Check your connection and try again.",
+          { cause: error }
+        );
+      }
+      throw error;
+    }
 
-  if (!response.ok) {
-    throw new Error(data.error || `HTTP ${response.status}`);
+    const responseBody = await response.text();
+    let data = {};
+    if (responseBody.trim()) {
+      try {
+        data = JSON.parse(responseBody);
+      } catch (error) {
+        if (response.ok) {
+          throw new Error("The server returned an invalid response.", { cause: error });
+        }
+      }
+    }
+
+    if (!response.ok) {
+      const apiMessage =
+        typeof data.error === "string" ? data.error : data.error?.message;
+      if (response.status === 401) {
+        if (options.headers?.Authorization) onSessionExpired();
+        throw new Error("Your session has expired or is invalid. Sign in again and retry.");
+      }
+      if (response.status === 403) {
+        throw new Error("You do not have permission to access this resource.");
+      }
+      if (response.status === 404) {
+        throw new Error(
+          "This resource was not found or was already removed. Refresh the list and try again."
+        );
+      }
+      throw new Error(apiMessage || `Request failed with status ${response.status}.`);
+    }
+
+    return data;
   }
 
-  return data;
-}
-
-export const api = {
+  return {
   register: (email, password) =>
     request("/api/auth/register", {
       method: "POST",
@@ -49,88 +97,248 @@ export const api = {
 
   getDevices: () =>
     request("/api/devices", {
-      headers: {
-        Authorization: `Bearer ${sessionStorage.getItem("token")}`,
-      },
+      headers: authHeaders(),
     }),
 
   getReadings: () =>
     request("/readings", {
-      headers: {
-        Authorization: `Bearer ${sessionStorage.getItem("token")}`,
-      },
+      headers: authHeaders(),
     }),
-    getDashboard: (deviceId) =>
-  request(`/api/dashboard/${encodeURIComponent(deviceId)}?hours=6`, {
-    headers: {
-      Authorization: `Bearer ${sessionStorage.getItem("token")}`,
-    },
-  }),
+  getDashboard: (deviceId) =>
+    request(`/api/dashboard/${encodeURIComponent(deviceId)}?hours=6`, {
+      headers: authHeaders(),
+    }),
 
-    getMeasurements: (breakerId, metric, from, to) => {
-      const query = new URLSearchParams({
-        metric,
-        from,
-        to,
-        resolution: "auto",
-      });
-      return request(
-        `/api/breakers/${encodeURIComponent(breakerId)}/measurements?${query}`,
-        {
-          headers: {
-            Authorization: `Bearer ${sessionStorage.getItem("token")}`,
-          },
-        }
-      );
-    },
+  getBreakers: (controllerId) => {
+    const query = controllerId
+      ? `?controller_id=${encodeURIComponent(controllerId)}`
+      : "";
+    return request(`/api/breakers${query}`, {
+      headers: authHeaders(),
+    });
+  },
+
+  getPanels: () =>
+    request("/api/panels", {
+      headers: authHeaders(),
+    }),
+
+  createPanel: (panel) =>
+    request("/api/panels", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(panel),
+    }),
+
+  updatePanel: (panelId, panel) =>
+    request(`/api/panels/${encodeURIComponent(panelId)}`, {
+      method: "PATCH",
+      headers: authHeaders(),
+      body: JSON.stringify(panel),
+    }),
+
+  deletePanel: (panelId) =>
+    request(`/api/panels/${encodeURIComponent(panelId)}`, {
+      method: "DELETE",
+      headers: authHeaders(),
+    }),
+
+  addLogicalBreaker: (controllerId, breaker) =>
+    request(`/api/controllers/${encodeURIComponent(controllerId)}/breakers`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(breaker),
+    }),
+
+  getBreaker: (breakerId) =>
+    request(`/api/breakers/${encodeURIComponent(breakerId)}`, {
+      headers: authHeaders(),
+    }),
+
+  updateBreaker: (breakerId, settings) =>
+    request(`/api/breakers/${encodeURIComponent(breakerId)}`, {
+      method: "PATCH",
+      headers: authHeaders(),
+      body: JSON.stringify(settings),
+    }),
+
+  getMlModelStatus: () =>
+    request("/api/ml/model-status", {
+      headers: authHeaders(),
+    }),
+
+  getMlCurrentGuess: (breakerId) =>
+    request(`/api/ml/breakers/${encodeURIComponent(breakerId)}/current-guess`, {
+      headers: authHeaders(),
+    }),
+
+  getMlPrediction: (breakerId, minutes = 3) => {
+    const query = new URLSearchParams({ minutes: String(minutes) });
+    return request(
+      `/api/ml/breakers/${encodeURIComponent(breakerId)}/prediction?${query}`,
+      {
+        headers: authHeaders(),
+      }
+    );
+  },
+
+  getMlSessions: (breakerId) => {
+    const query = new URLSearchParams({ breaker_id: breakerId });
+    return request(`/api/ml/sessions?${query}`, {
+      headers: authHeaders(),
+    });
+  },
+
+  getMlSession: (sessionId) =>
+    request(`/api/ml/sessions/${encodeURIComponent(sessionId)}`, {
+      headers: authHeaders(),
+    }),
+
+  createMlSession: (session) =>
+    request("/api/ml/sessions", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(session),
+    }),
+
+  stopMlSession: (sessionId) =>
+    request(`/api/ml/sessions/${encodeURIComponent(sessionId)}/stop`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({}),
+    }),
+
+  discardMlSession: (sessionId) =>
+    request(`/api/ml/sessions/${encodeURIComponent(sessionId)}/discard`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({}),
+    }),
+
+  getMlDatasetSummary: () =>
+    request("/api/ml/dataset/summary", {
+      headers: authHeaders(),
+    }),
+
+  getMeasurements: (breakerId, metric, from, to) => {
+    const query = new URLSearchParams({
+      metric,
+      from,
+      to,
+      resolution: "auto",
+    });
+    return request(
+      `/api/breakers/${encodeURIComponent(breakerId)}/measurements?${query}`,
+      {
+        headers: authHeaders(),
+      }
+    );
+  },
+
+  deleteBreaker: (breakerId) =>
+    request(`/api/breakers/${encodeURIComponent(breakerId)}`, {
+      method: "DELETE",
+      headers: authHeaders(),
+    }),
 
   commandDevice: (deviceId, status) =>
     request(`/api/devices/${encodeURIComponent(deviceId)}/command`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${sessionStorage.getItem("token")}`,
-      },
+      headers: authHeaders(),
       body: JSON.stringify({ status }),
     }),
 
-  getAlerts: () =>
-    request("/alerts", {
-        headers: {
-        Authorization: `Bearer ${sessionStorage.getItem("token")}`,
-        },
+  commandBreaker: (breakerId, action) =>
+    request(`/api/breakers/${encodeURIComponent(breakerId)}/commands`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ action }),
     }),
 
-    addDevice: (device) =>
+  getBreakerCommands: (breakerId, limit = 20) =>
+    request(
+      `/api/breakers/${encodeURIComponent(breakerId)}/commands?limit=${encodeURIComponent(limit)}`,
+      {
+        headers: authHeaders(),
+      }
+    ),
+
+  getAlerts: (filters = {}, options = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(filters)
+        .filter(([, value]) => value !== undefined && value !== null && value !== "")
+        .map(([key, value]) => [key, String(value)])
+    );
+    const queryString = query.toString();
+    return request(`/alerts${queryString ? `?${queryString}` : ""}`, {
+      headers: authHeaders(),
+      signal: options.signal,
+    });
+  },
+
+  getUnreadAlertCount: (options = {}) =>
+    request("/alerts/unread-count", {
+      headers: authHeaders(),
+      signal: options.signal,
+    }),
+
+  markAlertRead: (alertId) =>
+    request(`/alerts/${encodeURIComponent(alertId)}/read`, {
+      method: "PUT",
+      headers: authHeaders(),
+    }),
+
+  markAllAlertsRead: () =>
+    request("/alerts/read-all", {
+      method: "PUT",
+      headers: authHeaders(),
+    }),
+
+  acknowledgeAlert: (alertId) =>
+    request(`/alerts/${encodeURIComponent(alertId)}/acknowledge`, {
+      method: "PUT",
+      headers: authHeaders(),
+    }),
+
+  getNotificationPreferences: (options = {}) =>
+    request("/alerts/preferences", {
+      headers: authHeaders(),
+      signal: options.signal,
+    }),
+
+  updateNotificationPreferences: (preferences) =>
+    request("/alerts/preferences", {
+      method: "PUT",
+      headers: authHeaders(),
+      body: JSON.stringify(preferences),
+    }),
+
+  addDevice: (device) =>
     request("/api/devices", {
-        method: "POST",
-        headers: {
-        Authorization: `Bearer ${sessionStorage.getItem("token")}`,
-        },
-        body: JSON.stringify(device),
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(device),
     }),
 
   updateDeviceChannel: (deviceId, channel) =>
     request(`/api/devices/${encodeURIComponent(deviceId)}/channel`, {
       method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${sessionStorage.getItem("token")}`,
-      },
+      headers: authHeaders(),
       body: JSON.stringify({ channel }),
     }),
 
   rotateDeviceKey: (deviceId) =>
     request(`/api/devices/${encodeURIComponent(deviceId)}/rotate-key`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${sessionStorage.getItem("token")}`,
-      },
+      headers: authHeaders(),
     }),
 
   deleteDevice: (deviceId) =>
     request(`/api/devices/${encodeURIComponent(deviceId)}`, {
       method: "DELETE",
-      headers: {
-        Authorization: `******"token")}`,
-      },
+      headers: authHeaders(),
     }),
-};
+  };
+}
+
+export const api = createApiClient({ baseUrl: API_URL });

@@ -22,6 +22,8 @@ export function estimateEnergyKwh(powerSeries) {
     if (
       point.value === null ||
       point.value === undefined ||
+      typeof point.value === "boolean" ||
+      (typeof point.value === "string" && !point.value.trim()) ||
       !Number.isFinite(watts) ||
       !Number.isFinite(pointStart) ||
       !Number.isFinite(sampleCount) ||

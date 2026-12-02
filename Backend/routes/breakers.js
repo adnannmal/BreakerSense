@@ -7,6 +7,7 @@ const { rateLimit } = require("../middleware/rateLimit");
 const { apiError } = require("../middleware/errors");
 const { BREAKER_SELECT, serializeBreaker, latestFromRow, loadOwnedBreaker, iso } = require("../services/breakers");
 const { createCommand, serializeCommand, expirePending, CommandError } = require("../services/commands");
+const { parsePanelId, ownsPanel } = require("../services/panels");
 
 const METRICS = {
   voltage: { unit: "V", aggregation: "avg" },
@@ -59,8 +60,38 @@ function createBreakerRouter() {
     try {
       const row = await loadOwnedBreaker(pool, req.userId, req.params.breaker_id);
       if (!row) return apiError(res, 404, "BREAKER_NOT_FOUND", "Breaker not found");
-      const alerts = await pool.query(`SELECT COUNT(*)::int AS n FROM alerts WHERE breaker_id = $1 AND resolved = FALSE`, [row.breaker_id]);
-      return res.json({ ...serializeBreaker(row, { latest: latestFromRow(row) }), active_alert_count: alerts.rows[0].n });
+      const since = new Date(Math.max(
+        new Date(row.created_at).getTime(),
+        Date.now() - 24 * 60 * 60 * 1000
+      ));
+      const [alerts, lastAlert, coverage] = await Promise.all([
+        pool.query(
+          `SELECT COUNT(*)::int AS n FROM alerts WHERE breaker_id = $1 AND resolved = FALSE`,
+          [row.breaker_id]
+        ),
+        pool.query(
+          `SELECT id, title, message, severity, created_at FROM alerts
+           WHERE breaker_id = $1 AND created_at >= NOW() - INTERVAL '24 hours'
+           ORDER BY created_at DESC LIMIT 1`,
+          [row.breaker_id]
+        ),
+        pool.query(
+          `SELECT COUNT(DISTINCT date_trunc('minute', created_at))::int AS covered
+           FROM readings_log WHERE breaker_id = $1 AND created_at >= $2`,
+          [row.breaker_id, since]
+        ),
+      ]);
+      const totalMinutes = Math.max(1, Math.ceil((Date.now() - since.getTime()) / 60000));
+      const covered = coverage.rows[0].covered;
+      const uptimePct = covered === 0
+        ? null
+        : Math.min(100, Math.round((covered / totalMinutes) * 10000) / 100);
+      return res.json({
+        ...serializeBreaker(row, { latest: latestFromRow(row) }),
+        active_alert_count: alerts.rows[0].n,
+        last_alert: lastAlert.rows[0] || null,
+        uptime_pct: uptimePct,
+      });
     } catch (err) {
       console.error("Get breaker error:", err.message);
       return apiError(res, 500, "INTERNAL_ERROR", "Could not load breaker");
@@ -73,6 +104,8 @@ function createBreakerRouter() {
     const body = req.body || {};
     const sets = [];
     const params = [];
+    let panelId;
+    let updatingPanel = false;
     for (const f of ["name", "location"]) {
       if (body[f] === undefined) continue;
       if (body[f] !== null && (typeof body[f] !== "string" || body[f].length > 100)) {
@@ -80,6 +113,16 @@ function createBreakerRouter() {
       }
       params.push(body[f] || null);
       sets.push(`${f} = $${params.length}`);
+    }
+    if (body.panel_id !== undefined) {
+      const parsedPanel = parsePanelId(body.panel_id);
+      if (parsedPanel.error) {
+        return apiError(res, 400, "VALIDATION_ERROR", parsedPanel.error, { field: "panel_id" });
+      }
+      panelId = parsedPanel.value;
+      updatingPanel = true;
+      params.push(parsedPanel.value);
+      sets.push(`panel_id = $${params.length}`);
     }
     const numeric = { rated_current_a: body.rated_current_a, ...(body.thresholds || {}) };
     for (const [f, raw] of Object.entries(numeric)) {
@@ -97,6 +140,9 @@ function createBreakerRouter() {
     if (!sets.length) return apiError(res, 400, "VALIDATION_ERROR", "Nothing to update");
 
     try {
+      if (updatingPanel && panelId !== null && !(await ownsPanel(pool, req.userId, panelId))) {
+        return apiError(res, 404, "PANEL_NOT_FOUND", "Panel not found");
+      }
       params.push(req.params.breaker_id, req.userId);
       const n = params.length;
       const r = await pool.query(
@@ -105,8 +151,8 @@ function createBreakerRouter() {
       );
       const b = r.rows[0];
       if (!b) return apiError(res, 404, "BREAKER_NOT_FOUND", "Breaker not found");
-      if (b.breaker_id === b.controller_id && b.channel_number === 1) {
-        // Keep the legacy device row (used by /api/devices and /api/dashboard) in sync.
+      if (b.channel_number === 1) {
+        // Keep the legacy controller row (used by /api/devices and /api/dashboard) in sync.
         await pool.query(
           `UPDATE devices SET nickname = $2, location = $3, capacity_amps = $4, voltage_threshold = $5,
                   current_threshold = $6, power_threshold = $7, temperature_threshold = $8
@@ -117,6 +163,7 @@ function createBreakerRouter() {
       const row = await loadOwnedBreaker(pool, req.userId, b.breaker_id);
       return res.json(serializeBreaker(row, { latest: latestFromRow(row) }));
     } catch (err) {
+      if (err.code === "23503") return apiError(res, 404, "PANEL_NOT_FOUND", "Panel not found");
       console.error("Update breaker error:", err.message);
       return apiError(res, 500, "INTERNAL_ERROR", "Could not update breaker");
     }

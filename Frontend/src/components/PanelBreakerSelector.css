@@ -1,0 +1,30 @@
+.panel-breaker-selector {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.panel-breaker-selector label {
+  display: grid;
+  gap: 6px;
+  color: #43505c;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.panel-breaker-selector select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #cbd5df;
+  border-radius: 4px;
+  background: #fff;
+  color: #17242b;
+  font: inherit;
+}
+
+@media (max-width: 620px) {
+  .panel-breaker-selector {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

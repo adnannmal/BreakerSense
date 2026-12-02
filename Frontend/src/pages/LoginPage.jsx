@@ -1,20 +1,27 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { api } from "../api";
 import "./AuthPage.css";
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [sessionNotice, setSessionNotice] = useState(
+    location.state?.sessionExpired
+      ? "Your session expired. Sign in again to continue."
+      : ""
+  );
   const [loading, setLoading] = useState(false);
 
   async function handleLogin(e) {
     e.preventDefault();
 
     setError("");
+    setSessionNotice("");
     setLoading(true);
 
     try {
@@ -68,6 +75,11 @@ function LoginPage() {
           </label>
 
           {error && <p className="auth-message auth-message--error" role="alert">{error}</p>}
+          {sessionNotice && (
+            <p className="auth-message auth-message--success" role="status">
+              {sessionNotice}
+            </p>
+          )}
 
           <button className="auth-submit" type="submit" disabled={loading}>
             {loading ? "Signing in..." : "Sign in"}

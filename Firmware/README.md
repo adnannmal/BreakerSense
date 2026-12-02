@@ -13,6 +13,11 @@ Copy `include/secrets.example.h` to `include/secrets.h`. Set the Wi-Fi network n
 and password, and use the exact device ID and API key shown by the dashboard. The
 firmware's `.gitignore` excludes `include/secrets.h`.
 
+The generated file contains credentials. Keep private values hidden in the dashboard
+unless needed, copy the configuration directly into this ignored file, and never commit
+or share it. Wi-Fi credentials are used by the firmware and are not submitted to the
+BreakerSense backend.
+
 Open the `Firmware` folder as a PlatformIO project, build the `esp32dev` environment,
 upload it to the ESP32, and open the serial monitor at 9600 baud. The firmware reports
 Wi-Fi, time synchronization, and authenticated backend upload results there.
@@ -23,6 +28,11 @@ The dashboard checks for an authenticated device message automatically. It marks
 device connected after the backend receives a valid payload, including a status-only
 payload when sensor readings are unavailable. If it remains offline, check the
 firmware serial output and confirm the Wi-Fi credentials, device ID, and API key.
+
+An ESP32 controller owns one API key shared by its assigned channels. Rotating that
+controller key invalidates the previous key immediately for all of its channels; update
+`include/secrets.h` and upload the new configuration to that controller. Rotation does
+not delete breaker assignments or stored history.
 
 The channel is software-only circuit metadata. It does not select GPIO pins or change
 contactor behavior.

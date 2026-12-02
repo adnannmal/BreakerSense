@@ -35,12 +35,19 @@ router.get("/:device_id", async (req, res) => {
       return res.status(404).json({ error: "Device not found" });
     }
     const device = deviceResult.rows[0];
-
-    // 2) latest reading
-    const latestResult = await pool.query(
-      `SELECT voltage, current, power, temperature, apparent_power, power_factor, frequency, energy_kwh, updated_at FROM readings WHERE device_id = $1`,
+    const channelOneResult = await pool.query(
+      `SELECT breaker_id FROM breakers WHERE controller_id = $1 AND channel_number = 1`,
       [deviceId]
     );
+    const breakerId = channelOneResult.rows[0]?.breaker_id || null;
+    device.breaker_id = breakerId;
+    if (!breakerId) device.status = "UNKNOWN";
+
+    // 2) latest reading
+    const latestResult = breakerId ? await pool.query(
+      `SELECT voltage, current, power, temperature, apparent_power, power_factor, frequency, energy_kwh, updated_at FROM readings WHERE device_id = $1`,
+      [deviceId]
+    ) : { rows: [] };
     const latest = latestResult.rows[0] || null;
 
     // 3) uptime over the last 24h (or since the device was added, if newer)
@@ -50,7 +57,7 @@ router.get("/:device_id", async (req, res) => {
     const coveredResult = await pool.query(
       `SELECT COUNT(DISTINCT date_trunc('minute', created_at))::int AS covered
        FROM readings_log WHERE breaker_id = $1 AND created_at >= $2`,
-      [deviceId, uptimeStart]
+      [breakerId, uptimeStart]
     );
     const covered = coveredResult.rows[0].covered;
     const uptime_pct = covered === 0 ? null : Math.min(100, Math.round((covered / totalMinutes) * 10000) / 100);
@@ -60,7 +67,7 @@ router.get("/:device_id", async (req, res) => {
       `SELECT title, message, severity, created_at FROM alerts
        WHERE breaker_id = $1 AND created_at >= NOW() - INTERVAL '24 hours'
        ORDER BY created_at DESC LIMIT 1`,
-      [deviceId]
+      [breakerId]
     );
     const last_event = lastEventResult.rows[0] || null;
 
@@ -69,7 +76,7 @@ router.get("/:device_id", async (req, res) => {
       `SELECT id, title, message, severity, metric, created_at FROM alerts
        WHERE breaker_id = $1 AND resolved = FALSE
        ORDER BY created_at DESC LIMIT 20`,
-      [deviceId]
+      [breakerId]
     );
 
     // 6) chart history. Aim for ~30 points: if the breaker has only been reporting for a few
@@ -78,7 +85,7 @@ router.get("/:device_id", async (req, res) => {
     const since = new Date(now - hours * 3600 * 1000);
     const firstResult = await pool.query(
       `SELECT MIN(created_at) AS first FROM readings_log WHERE breaker_id = $1 AND created_at >= $2`,
-      [deviceId, since]
+      [breakerId, since]
     );
     let history = [];
     let bucket_seconds = 60;
@@ -92,7 +99,7 @@ router.get("/:device_id", async (req, res) => {
          FROM readings_log
          WHERE breaker_id = $1 AND created_at >= $3 AND current IS NOT NULL
          GROUP BY 1 ORDER BY 1`,
-        [deviceId, bucket_seconds, since]
+        [breakerId, bucket_seconds, since]
       );
       history = historyResult.rows;
     }

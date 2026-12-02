@@ -1,0 +1,297 @@
+:root[data-color-scheme="dark"] {
+  --app-ink: #e6edf5;
+  --app-muted: #a7b5c5;
+  --app-border: #39495b;
+  --app-surface: #152231;
+  --app-surface-muted: #1c2b3b;
+  --app-input: #101b28;
+  --app-accent: #a9cbf3;
+  --app-accent-soft: #233a52;
+  --app-focus: #9ac7ff;
+  --page-overlay: rgba(8, 17, 27, 0.84);
+  --chart-line: #8db9ed;
+  --chart-fill: rgba(141, 185, 237, 0.13);
+  --chart-grid: #39495b;
+  --chart-tick: #b7c4d2;
+  --text: #c3ccd6;
+  --text-h: #f3f6fa;
+  --bg: #0c1622;
+  --border: #39495b;
+  --code-bg: #1c2b3b;
+  --accent: #c084fc;
+  --accent-bg: rgba(192, 132, 252, 0.15);
+  --accent-border: rgba(192, 132, 252, 0.5);
+  --social-bg: rgba(47, 48, 58, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.4) 0 10px 15px -3px,
+    rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  color-scheme: dark;
+}
+
+:root,
+body,
+#root {
+  min-width: 320px;
+}
+
+body,
+#root {
+  background: var(--bg);
+}
+
+html[data-color-scheme="dark"] .dashboard-page,
+html[data-color-scheme="dark"] .settings-page,
+html[data-color-scheme="dark"] .measurements-page,
+html[data-color-scheme="dark"] .account-page {
+  color: var(--app-ink);
+}
+
+html[data-color-scheme="dark"] .dashboard-page :is(
+  .breaker-card,
+  .sensor-card,
+  .alerts-list,
+  .additional-breakers,
+  .panel-hierarchy,
+  .command-history,
+  .command-history__item,
+  .breaker-modal,
+  .breaker-channel,
+  .breaker-control,
+  .breaker-summary,
+  .setup-empty-state,
+  .ai-learning-empty,
+  .connection-status,
+  .power-source-status
+),
+html[data-color-scheme="dark"] :is(
+  .settings-card,
+  .measurements-resource,
+  .measurements-panel,
+  .measurements-statistics article,
+  .account-profile,
+  .account-card,
+  .account-footer-card,
+  .ai-insights-section,
+  .ai-panel,
+  .learning-section,
+  .learning-status-card,
+  .learning-workflow-card,
+  .alert-center__menu,
+  .alert-center__item,
+  .alert-center__item--resolved
+) {
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+  color: var(--app-ink);
+}
+
+html[data-color-scheme="dark"] .setup-recovery-banner {
+  border-color: #786333;
+  background: #362d1b;
+  color: #f0d48b;
+}
+
+html[data-color-scheme="dark"] .setup-steps {
+  color: var(--app-muted);
+}
+
+html[data-color-scheme="dark"] .firmware-config {
+  border-color: var(--app-border);
+  color: var(--app-ink);
+  background: var(--app-surface-muted);
+}
+
+html[data-color-scheme="dark"] .dashboard-page :is(
+  .breaker-channel,
+  .breaker-control,
+  .breaker-summary,
+  .command-history__item,
+  .panel-breaker-assignment,
+  .command-history
+),
+html[data-color-scheme="dark"] :is(
+  .measurements-custom-range,
+  .measurements-live,
+  .measurements-estimate-row,
+  .measurements-status,
+  .measurements-page-status,
+  .settings-safety-notice,
+  .alert-center__notice,
+  .learning-training-note,
+  .ai-unavailable-panel
+) {
+  border-color: var(--app-border);
+  background-color: var(--app-surface-muted);
+}
+
+html[data-color-scheme="dark"] :is(
+  .measurements-page,
+  .measurements-panel,
+  .measurements-page-intro h1,
+  .measurements-page-intro h2,
+  .measurements-panel h2,
+  .measurements-live strong,
+  .measurements-estimate-row strong,
+  .measurements-statistics strong,
+  .measurements-resource label,
+  .measurements-controls label,
+  .measurements-custom-range label,
+  .measurements-rate,
+  .measurements-live > p,
+  .settings-form label,
+  .settings-selectors label
+) {
+  color: var(--app-ink);
+}
+
+html[data-color-scheme="dark"] :is(
+  .measurements-muted,
+  .measurements-stat-label,
+  .measurements-local-time,
+  .measurements-page-intro span,
+  .settings-hint,
+  .account-security__copy
+) {
+  color: var(--app-muted);
+}
+
+html[data-color-scheme="dark"] :is(
+  .measurements-controls select,
+  .measurements-custom-range input,
+  .measurements-rate input,
+  .measurements-resource select,
+  .settings-selectors select,
+  .settings-form input,
+  .panel-breaker-assignment select,
+  .channel-edit-form input,
+  .breaker-form input,
+  .breaker-form select,
+  .ai-breaker-picker select,
+  .learning-section input,
+  .learning-section select,
+  .alert-center__filters select,
+  .alert-center__filters input,
+  .app-shell-theme select
+) {
+  border-color: var(--app-border);
+  color: var(--app-ink);
+  background-color: var(--app-input);
+}
+
+html[data-color-scheme="dark"] :is(
+  .measurements-statistics article,
+  .learning-dataset-list li,
+  .learning-session-list li,
+  .alert-center__item,
+  .alert-center__menu,
+  .alert-center__menu button,
+  .alert-center__subheading > button,
+  .alert-center__load-more,
+  .alert-center__clear-filters
+) {
+  border-color: var(--app-border);
+  color: var(--app-ink);
+  background-color: var(--app-surface);
+}
+
+html[data-color-scheme="dark"] :is(
+  .account-nav,
+  .account-nav__current,
+  .account-brand,
+  .measurements-page-brand,
+  .settings-brand,
+  .settings-nav,
+  .settings-card__heading h2,
+  .settings-form label,
+  .alert-center__menu button,
+  .alert-center__menu a,
+  .alert-center__subheading > button,
+  .alert-center__load-more,
+  .alert-center__clear-filters,
+  .alert-center__item-heading strong,
+  .alert-center__evidence
+) {
+  color: var(--app-ink);
+}
+
+html[data-color-scheme="dark"] .dashboard-page :is(
+  .breaker-card,
+  .panel-hierarchy,
+  .sensor-section,
+  .additional-breakers,
+  .alerts-center,
+  .measurements-panel,
+  .ai-insights-section,
+  .learning-section
+) {
+  --ink: var(--app-ink);
+  --muted: var(--app-muted);
+  --line: var(--app-border);
+}
+
+html[data-color-scheme="dark"] :is(
+  .alert-center__menu-heading,
+  .alert-center__menu-footer,
+  .alert-center__item,
+  .alert-center__history,
+  .alert-center__preferences,
+  .alert-center__active,
+  .learning-dataset-list li,
+  .learning-session-list li,
+  .ai-evidence
+) {
+  border-color: var(--app-border);
+}
+
+html[data-color-scheme="dark"] :is(
+  .settings-resource-id,
+  .measurements-status,
+  .breaker-status,
+  .ai-panel-count,
+  .ai-model-badge,
+  .alert-center__kind,
+  .alert-center__status
+) {
+  color: var(--app-ink);
+}
+
+html[data-color-scheme="dark"] :is(
+  .app-shell-header,
+  .app-shell-theme select
+) {
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+@media (max-width: 360px) {
+  .app-shell-header {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .app-shell-nav {
+    gap: 3px;
+  }
+
+  .app-shell-nav a {
+    padding-right: 2px;
+    padding-left: 2px;
+    font-size: 11px;
+  }
+
+  .settings-page,
+  .measurements-page,
+  .account-page {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .app-shell button:not(.modal-close),
+  .app-shell input,
+  .app-shell select,
+  .app-shell textarea {
+    min-height: 44px;
+  }
+}

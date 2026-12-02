@@ -1,14 +1,14 @@
 .account-page {
-  --account-ink: #172b45;
-  --account-muted: #718096;
-  --account-line: #dbe3ec;
-  --account-navy: #1e3a5f;
+  --account-ink: var(--app-ink);
+  --account-muted: var(--app-muted);
+  --account-line: var(--app-border);
+  --account-navy: var(--app-accent);
   min-height: 100vh;
   padding: 0 clamp(20px, 5vw, 72px) 64px;
   box-sizing: border-box;
   color: var(--account-ink);
   background:
-    linear-gradient(rgba(245, 247, 251, 0.62), rgba(245, 247, 251, 0.62)),
+    linear-gradient(var(--page-overlay), var(--page-overlay)),
     url("/circuit-board-background.png") center / cover fixed;
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   text-align: left;

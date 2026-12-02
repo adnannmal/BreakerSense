@@ -19,7 +19,7 @@ router.post("/command", requireDeviceAuth, async (req, res) => {
     );
     await pool.query(
       `UPDATE commands SET status = 'DELIVERED', delivered_at = COALESCE(delivered_at, NOW()), delivery_count = delivery_count + 1
-       WHERE breaker_id = $1 AND controller_id = $1 AND status IN ('QUEUED', 'DELIVERED') AND expires_at > NOW()`,
+       WHERE controller_id = $1 AND channel_number = 1 AND status IN ('QUEUED', 'DELIVERED') AND expires_at > NOW()`,
       [req.deviceId]
     );
     return res.json(result.rows[0]);

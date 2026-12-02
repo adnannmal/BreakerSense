@@ -11,12 +11,105 @@ verification, and software-only circuit channel assignment. See
 
 ## Remote breaker control
 
-The dashboard queues ON/OFF commands for up to 30 seconds. The ESP32 firmware must be
-flashed with the remote-command polling changes in `Firmware/src/main.cpp`; it polls
-using its device API key and reports the contactor state with its readings. The
-dashboard displays the reported state and does not treat a queued command as proof
-that the contactor changed.
+The authenticated `POST /api/breakers/:breaker_id/commands` endpoint queues a
+breaker-scoped ON/OFF request and returns its command ID, status, and server-provided
+`expires_at`. `GET /api/breakers/:breaker_id/commands` refreshes command history;
+`GET /api/commands/:command_id` reads an individual owner-scoped status. The legacy
+`POST /api/devices/:device_id/command` route targets that controller's channel-1
+breaker and uses the same queue. Legacy firmware polls `/readings/command`; V1
+firmware polls `/api/device/v1/commands/poll` and acknowledges with
+`/api/device/v1/commands/:command_id/ack`.
+
+The backend refuses ON requests when the controller is offline, the selected
+breaker reading is stale, the meter reports a fault, or the breaker is tripped.
+The firmware applies its own sensor, network, clock, GPIO, and latched-fault checks.
+OFF remains queueable as a shutdown request.
+
+The lifecycle distinguishes `QUEUED`, `DELIVERED`, `APPLIED`, `FAILED`, `REJECTED`,
+`EXPIRED`, and `SUPERSEDED`. The default command lifetime is 30 seconds, configurable
+with `COMMAND_TTL_SECONDS`; clients should use the returned `expires_at`, not assume
+a fixed timeout. `APPLIED` means firmware reported its output state (or legacy
+firmware reported a matching state), not that physical contactor position was
+independently verified. The UI shows that distinction and disables control for
+channels beyond channel 1 because the checked-in ESP32 firmware currently implements
+only channel 1.
+
+The backend and firmware independently reject unsafe ON requests. The supplied
+firmware builds disable remote ON by default; enabling it requires a reviewed,
+supervised bench configuration. Remote control is not a safety-rated protection
+system. Use appropriately rated hardware and independent electrical protection,
+and have the installation validated by a qualified professional. Software control
+does not replace the mechanical protective breaker or local disconnect.
 
 Remote control is not a safety-rated protection system. Use only with appropriately
 rated hardware and independent electrical protection, and have the installation
 validated by a qualified professional.
+
+## Power source status
+
+The dashboard currently shows power source as Unknown. The checked-in ESP32 firmware's
+optional PowerBoost input is diagnostic-only (local serial/OLED); it is not included in
+V1 telemetry, and the backend has no source, battery-charge, or runtime fields. The UI
+does not infer AC or battery from voltage or controller connectivity. Battery details
+should be shown only after the hardware/backend field contract and transitions are
+verified.
+
+## Panels, breakers, and ESP32 controllers
+
+Panels are persistent, owner-scoped groups for logical breakers. The authenticated
+`GET /api/panels` response contains `panels` (each with its assigned `breakers`) and
+`unassigned_breakers`. Create, rename, and delete panels with `POST /api/panels`,
+`PATCH /api/panels/:panel_id`, and `DELETE /api/panels/:panel_id`. Deleting a panel
+does not delete its breakers or their history; it moves those breakers to the
+unassigned list. Existing breakers are intentionally left unassigned by migration
+9 rather than being grouped based on controller or location names.
+
+`POST /api/devices` registers an ESP32 controller and its channel-1 breaker. New
+registrations may provide a distinct `breaker_id` and optional `panel_id`; omitting
+`breaker_id` preserves the legacy channel-1 ID alias. Add further logical breakers
+with `POST /api/controllers/:controller_id/breakers`, providing a unique
+`breaker_id`, an unused `channel_number` from 1 through 8, and an optional `panel_id`.
+Move a breaker with `PATCH /api/breakers/:breaker_id` and `panel_id` (use `null` to
+unassign it). Controllers own device credentials; breakers own their panel,
+telemetry, alerts, and settings. Controller/channel assignments are unique.
+All panel and breaker operations are authenticated and owner-scoped.
+
+## Breaker settings
+
+The authenticated `GET /api/breakers/:breaker_id` and `PATCH /api/breakers/:breaker_id`
+routes load and update settings for one logical breaker, including its name, location,
+software-recorded rated current, and voltage/current/power warning thresholds. Numeric
+values must be non-negative; send `null` to clear an optional value. Warning thresholds
+are for notifications only: they do not configure firmware trip limits or change
+physical protection. The dashboard does not expose firmware trip configuration or
+latched-fault reset controls.
+
+## Historical measurements
+
+The authenticated `GET /api/breakers/:breaker_id/measurements` endpoint supports
+`voltage` (V), `current` (A), `power` (W), `frequency` (Hz), `power_factor`, and
+`energy_kwh` (kWh). The frontend offers 1-hour, 6-hour, 24-hour, 7-day, and custom
+ranges; the API accepts at most 31 days and automatically selects regular buckets
+subject to its 2,000-point limit (explicit resolutions are 10 seconds, 30 seconds,
+1 minute, 5 minutes, 15 minutes, 1 hour, 6 hours, or 1 day). Instantaneous metrics
+are bucket averages; empty buckets are returned as `value: null`, not zero. Historical
+energy is calculated from cumulative meter-counter changes per bucket, with counter
+decreases treated as meter resets. A first reading in the selected range cannot
+account for energy before that reading. Sampled-power energy and cost are estimates
+and exclude buckets without reported power samples; they are distinct from the
+cumulative meter reading.
+
+## Alerts and notifications
+
+The authenticated `GET /alerts` endpoint continues to return active alerts by default.
+Use `status=all` or `status=resolved` with optional `breaker_id`, `severity`, `from`,
+`to`, `limit`, and `offset` query parameters for history. `GET /alerts/unread-count`
+returns the account's unread count. `PUT /alerts/:id/read`, `PUT /alerts/read-all`,
+and `PUT /alerts/:id/acknowledge` persist per-user actions; acknowledgment does not
+resolve an electrical alert. Resolution remains driven by telemetry, and there is no
+user-facing resolve endpoint.
+
+`GET` and `PUT /alerts/preferences` persist the in-app notification preference.
+Appliance-update events, live anomaly events, and email delivery are not currently
+available; the dashboard labels those capabilities as unavailable rather than
+simulating notifications or delivery.
