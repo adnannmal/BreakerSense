@@ -12,6 +12,20 @@ const { mulberry32 } = require("../ml/stats");
 
 const APPLIANCES = ["lamp", "charger", "fan", "kettle", "heater", "microwave"];
 
+test("indistinguishable balanced appliances stay Unknown with default k regardless of recording order", () => {
+  const vector = [2, 0.9, 0.01, 0];
+  const examples = ["a", "b"].flatMap(label => [1, 2, 3].map(n => ({
+    label, session_id: `${label}-${n}`, vector,
+  })));
+  for (const recordings of [examples, [...examples].reverse()]) {
+    const prediction = predictKnn(trainKnn(recordings), vector);
+    assert.equal(prediction.is_unknown, true);
+    assert.equal(prediction.label, null);
+    assert.equal(prediction.reason, "AMBIGUOUS");
+    assert.equal(prediction.confidence, 0.5);
+  }
+});
+
 function dataset(perAppliance = 6, seed = 1, names = APPLIANCES) {
   const rng = mulberry32(seed);
   const sessions = [];
@@ -184,4 +198,28 @@ test("live window baseline never mixes in an older, different load", () => {
   const ev = extractApplianceEvent(w.rows);
   assert.equal(ev.ok, true);
   assert.ok(Math.abs(ev.features.power_w - 270.5) < 2, `added ${ev.features.power_w}`);
+});
+
+test("live window preserves the idle baseline through a partial startup sample", () => {
+  const { recentEventWindow } = require("../ml/features");
+  const powers = [0, 0, 0, 0, 0, 48.6, 61.5, 61.4, 61.5, 61.5, 61.5, 61.5];
+  const rows = powers.map((power, i) => ({ recorded_at: new Date(Date.UTC(2026, 0, 1) + i * 3000).toISOString(),
+    voltage: 120, current: power / 120, power, power_factor: 1 }));
+  const window = recentEventWindow(rows);
+  const event = extractApplianceEvent(window.rows);
+  assert.equal(window.step, "up");
+  assert.equal(event.ok, true);
+  assert.equal(event.baseline_power_w, 0, "a settling sample is not a prior stable appliance");
+  assert.ok(Math.abs(event.features.power_w - 61.5) < 0.3, `added ${event.features.power_w}`);
+});
+
+test("live window still isolates an added load after a stable nonzero baseline", () => {
+  const { recentEventWindow } = require("../ml/features");
+  const powers = [0, 0, 0, 48.6, 48.5, 48.7, 48.6, 48.6, 61.5, 61.5, 61.5, 61.5, 61.5, 61.5];
+  const rows = powers.map((power, i) => ({ recorded_at: new Date(Date.UTC(2026, 0, 1) + i * 3000).toISOString(),
+    voltage: 120, current: power / 120, power }));
+  const event = extractApplianceEvent(recentEventWindow(rows).rows);
+  assert.equal(event.ok, true);
+  assert.ok(Math.abs(event.baseline_power_w - 48.6) < 0.2);
+  assert.ok(Math.abs(event.features.power_w - 12.9) < 0.3);
 });

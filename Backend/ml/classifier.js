@@ -110,7 +110,10 @@ function predictKnn(model, vector) {
     return { label: null, is_unknown: true, reason: "NO_COMPARABLE_FEATURES", confidence: null, candidate: null, nearest_distance: null };
   }
 
-  const top = neighbours.slice(0, Math.min(model.k, neighbours.length));
+  // Equal-distance recordings at the cutoff all vote. Taking exactly k can
+  // otherwise give an arbitrary 100% match to whichever label was inserted first.
+  const cutoff = neighbours[Math.min(model.k, neighbours.length) - 1].d;
+  const top = neighbours.filter(n => n.d <= cutoff + 1e-9);
   const votes = new Map();
   for (const n of top) votes.set(n.label, (votes.get(n.label) || 0) + 1 / (n.d + 0.1));
   const total = [...votes.values()].reduce((a, b) => a + b, 0);

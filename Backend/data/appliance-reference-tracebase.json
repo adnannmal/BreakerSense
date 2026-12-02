@@ -1,0 +1,3682 @@
+{
+  "schema_version": 1,
+  "source": {
+    "source_key": "tracebase-8e7cd45749dd-power-v1",
+    "dataset_name": "Tracebase",
+    "source_url": "https://github.com/areinhardt/tracebase",
+    "revision": "8e7cd45749dda8e7adef6e5eada526aa859a2193",
+    "license": "ODbL-1.0",
+    "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "attribution": "Contains information from the tracebase data set (www.tracebase.org), licensed under the Open Database License (ODbL).",
+    "region": "Darmstadt, Germany; historical measurements",
+    "method": "tracebase-power-reference-v1",
+    "features_available": [
+      "power_w"
+    ],
+    "features_unavailable": [
+      "power_factor",
+      "current_a",
+      "apparent_power_va",
+      "startup_spike_ratio"
+    ],
+    "limitations": [
+      "Public reference values do not identify a specific appliance.",
+      "Different supply conditions, appliances and operating modes may not transfer to the current fixture.",
+      "Missing features are not inferred or synthesized."
+    ]
+  },
+  "signatures": [
+    {
+      "source_path": "complete/Alarmclock/dev_59AC89_2011.09.01.csv",
+      "blob_sha": "53fd888a01757303c33f99e5c5c7cde406eed05a",
+      "source_category": "Alarmclock",
+      "source_meter_id": "59AC89",
+      "appliance_label": "alarmclock",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 4,
+      "sample_count": 36574,
+      "active_samples": 24854,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 23506
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 137
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 46
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 67
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 54
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 60
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 57
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 50
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 79
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 47
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 62
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 343
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 346
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Amplifier/dev_AF6490_2011.12.28.csv",
+      "blob_sha": "c26725fc15333390bc0a09f0ac2dc37ce068399f",
+      "source_category": "Amplifier",
+      "source_meter_id": "AF6490",
+      "appliance_label": "amplifier",
+      "power_low_w": 2,
+      "power_typical_w": 43,
+      "power_high_w": 45,
+      "sample_count": 59176,
+      "active_samples": 6874,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 2558
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 1
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 2713
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 1602
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Amplifier/dev_B8350F_2012.01.13.csv",
+      "blob_sha": "e22273ab4835d02411915e490d45d8833ba7a987",
+      "source_category": "Amplifier",
+      "source_meter_id": "B8350F",
+      "appliance_label": "amplifier",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 47,
+      "sample_count": 30426,
+      "active_samples": 3875,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 3276
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 1
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 1
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 2
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 595
+        }
+      ]
+    },
+    {
+      "source_path": "complete/BeanToCupCoffeemaker/dev_B7BE96_2011.08.02.csv",
+      "blob_sha": "87fc7dbf31618783c5dd9637236e111e56130223",
+      "source_category": "BeanToCupCoffeemaker",
+      "source_meter_id": "B7BE96",
+      "appliance_label": "espresso machine",
+      "power_low_w": 17,
+      "power_typical_w": 17,
+      "power_high_w": 237,
+      "sample_count": 85080,
+      "active_samples": 28621,
+      "histogram": [
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 24635
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 1479
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 70
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 148
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 17
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 17
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 19
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 29
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 35
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 109
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 111
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 99
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 212
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 28
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 32
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 23
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 24
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 66
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 36
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 34
+        },
+        {
+          "low_w": 267.86354623470254,
+          "high_w": 308.04307816990786,
+          "samples": 34
+        },
+        {
+          "low_w": 308.04307816990786,
+          "high_w": 354.24953989539404,
+          "samples": 38
+        },
+        {
+          "low_w": 354.24953989539404,
+          "high_w": 407.3869708797031,
+          "samples": 50
+        },
+        {
+          "low_w": 407.3869708797031,
+          "high_w": 468.49501651165855,
+          "samples": 48
+        },
+        {
+          "low_w": 468.49501651165855,
+          "high_w": 538.7692689884072,
+          "samples": 55
+        },
+        {
+          "low_w": 538.7692689884072,
+          "high_w": 619.5846593366683,
+          "samples": 58
+        },
+        {
+          "low_w": 619.5846593366683,
+          "high_w": 712.5223582371685,
+          "samples": 95
+        },
+        {
+          "low_w": 712.5223582371685,
+          "high_w": 819.4007119727437,
+          "samples": 105
+        },
+        {
+          "low_w": 819.4007119727437,
+          "high_w": 942.3108187686552,
+          "samples": 96
+        },
+        {
+          "low_w": 942.3108187686552,
+          "high_w": 1083.6574415839534,
+          "samples": 104
+        },
+        {
+          "low_w": 1083.6574415839534,
+          "high_w": 1246.2060578215464,
+          "samples": 117
+        },
+        {
+          "low_w": 1246.2060578215464,
+          "high_w": 1433.136966494778,
+          "samples": 141
+        },
+        {
+          "low_w": 1433.136966494778,
+          "high_w": 1648.1075114689947,
+          "samples": 454
+        },
+        {
+          "low_w": 1648.1075114689947,
+          "high_w": 1895.323638189344,
+          "samples": 3
+        }
+      ]
+    },
+    {
+      "source_path": "complete/CdPlayer/dev_C3E6D1_2012.01.20.csv",
+      "blob_sha": "8fa1e9a3a2022f6cf8a3df3c3e25ab8488ef5a42",
+      "source_category": "CdPlayer",
+      "source_meter_id": "C3E6D1",
+      "appliance_label": "cd player",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 11,
+      "sample_count": 15619,
+      "active_samples": 4011,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 3363
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 419
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 229
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Charger-PSP/dev_C3E6D1_2011.11.18.csv",
+      "blob_sha": "14fae4b27853db8403a033daa02891b04ded36a6",
+      "source_category": "Charger-PSP",
+      "source_meter_id": "C3E6D1",
+      "appliance_label": "handheld console charger",
+      "power_low_w": 4,
+      "power_typical_w": 4,
+      "power_high_w": 6,
+      "sample_count": 53453,
+      "active_samples": 1722,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 1
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 940
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 735
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 46
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Charger-Smartphone/dev_D32328_2011.11.20.csv",
+      "blob_sha": "61a889eb7c37c70cd9c471b5b86538c7875be30b",
+      "source_category": "Charger-Smartphone",
+      "source_meter_id": "D32328",
+      "appliance_label": "phone charger",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 6,
+      "sample_count": 11506,
+      "active_samples": 1263,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 855
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 278
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 130
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Coffeemaker/dev_735E9D_2012.05.15.csv",
+      "blob_sha": "14a7fd10a1eb9b90b7e93a1625bad584a6ab27c3",
+      "source_category": "Coffeemaker",
+      "source_meter_id": "735E9D",
+      "appliance_label": "coffeemaker",
+      "power_low_w": 2,
+      "power_typical_w": 4,
+      "power_high_w": 4,
+      "sample_count": 19363,
+      "active_samples": 18844,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 8371
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 10069
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 1
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 1
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 3
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 1
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 2
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 2
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 2
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 5
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 4
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 3
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 6
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 3
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 10
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 9
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 11
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 7
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 15
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 14
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 14
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 9
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 11
+        },
+        {
+          "low_w": 267.86354623470254,
+          "high_w": 308.04307816990786,
+          "samples": 15
+        },
+        {
+          "low_w": 308.04307816990786,
+          "high_w": 354.24953989539404,
+          "samples": 13
+        },
+        {
+          "low_w": 354.24953989539404,
+          "high_w": 407.3869708797031,
+          "samples": 17
+        },
+        {
+          "low_w": 407.3869708797031,
+          "high_w": 468.49501651165855,
+          "samples": 15
+        },
+        {
+          "low_w": 468.49501651165855,
+          "high_w": 538.7692689884072,
+          "samples": 24
+        },
+        {
+          "low_w": 538.7692689884072,
+          "high_w": 619.5846593366683,
+          "samples": 17
+        },
+        {
+          "low_w": 619.5846593366683,
+          "high_w": 712.5223582371685,
+          "samples": 108
+        },
+        {
+          "low_w": 712.5223582371685,
+          "high_w": 819.4007119727437,
+          "samples": 3
+        },
+        {
+          "low_w": 819.4007119727437,
+          "high_w": 942.3108187686552,
+          "samples": 2
+        },
+        {
+          "low_w": 942.3108187686552,
+          "high_w": 1083.6574415839534,
+          "samples": 3
+        },
+        {
+          "low_w": 1083.6574415839534,
+          "high_w": 1246.2060578215464,
+          "samples": 51
+        },
+        {
+          "low_w": 1246.2060578215464,
+          "high_w": 1433.136966494778,
+          "samples": 3
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Coffeemaker/dev_99266D_2011.09.01.csv",
+      "blob_sha": "6f9b3f1f3da7212871e975ace1e592a96ce5fd74",
+      "source_category": "Coffeemaker",
+      "source_meter_id": "99266D",
+      "appliance_label": "coffeemaker",
+      "power_low_w": 2,
+      "power_typical_w": 1028,
+      "power_high_w": 1043,
+      "sample_count": 36637,
+      "active_samples": 111,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 28
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 1
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 1
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 1
+        },
+        {
+          "low_w": 407.3869708797031,
+          "high_w": 468.49501651165855,
+          "samples": 2
+        },
+        {
+          "low_w": 619.5846593366683,
+          "high_w": 712.5223582371685,
+          "samples": 2
+        },
+        {
+          "low_w": 819.4007119727437,
+          "high_w": 942.3108187686552,
+          "samples": 1
+        },
+        {
+          "low_w": 942.3108187686552,
+          "high_w": 1083.6574415839534,
+          "samples": 75
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Cookingstove/dev_D33097_2011.12.17.csv",
+      "blob_sha": "7876d16986a368024d1cb15eb7992b448e643726",
+      "source_category": "Cookingstove",
+      "source_meter_id": "D33097",
+      "appliance_label": "cookingstove",
+      "power_low_w": 821,
+      "power_typical_w": 864,
+      "power_high_w": 902,
+      "sample_count": 33908,
+      "active_samples": 632,
+      "histogram": [
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 1
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 1
+        },
+        {
+          "low_w": 308.04307816990786,
+          "high_w": 354.24953989539404,
+          "samples": 1
+        },
+        {
+          "low_w": 407.3869708797031,
+          "high_w": 468.49501651165855,
+          "samples": 1
+        },
+        {
+          "low_w": 712.5223582371685,
+          "high_w": 819.4007119727437,
+          "samples": 24
+        },
+        {
+          "low_w": 819.4007119727437,
+          "high_w": 942.3108187686552,
+          "samples": 604
+        }
+      ]
+    },
+    {
+      "source_path": "complete/DigitalTvReceiver/dev_D33097_2011.12.03.csv",
+      "blob_sha": "d5ae13b12864c50f302b6fd7f7970d1d01815816",
+      "source_category": "DigitalTvReceiver",
+      "source_meter_id": "D33097",
+      "appliance_label": "digital tv receiver",
+      "power_low_w": 6,
+      "power_typical_w": 9,
+      "power_high_w": 11,
+      "sample_count": 29508,
+      "active_samples": 25224,
+      "histogram": [
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 3564
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 17228
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 4432
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Dishwasher/dev_995BAC_2012.06.11.csv",
+      "blob_sha": "77c08abab0632927b092913f9def09d0ac630558",
+      "source_category": "Dishwasher",
+      "source_meter_id": "995BAC",
+      "appliance_label": "dishwasher",
+      "power_low_w": 2,
+      "power_typical_w": 128,
+      "power_high_w": 2094,
+      "sample_count": 56747,
+      "active_samples": 2016,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 388
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 258
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 40
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 6
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 8
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 43
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 12
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 5
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 30
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 1
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 4
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 216
+        },
+        {
+          "low_w": 1895.323638189344,
+          "high_w": 2179.622183917745,
+          "samples": 1005
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Dishwasher/dev_B7E6F4_2012.02.03.csv",
+      "blob_sha": "b9d922d861c8ea9da729137e006cc178ba51bfa7",
+      "source_category": "Dishwasher",
+      "source_meter_id": "B7E6F4",
+      "appliance_label": "dishwasher",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 2141,
+      "sample_count": 55354,
+      "active_samples": 7029,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 5502
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 58
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 3
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 51
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 7
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 1
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 13
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 1
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 1
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 1
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 302
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 30
+        },
+        {
+          "low_w": 819.4007119727437,
+          "high_w": 942.3108187686552,
+          "samples": 1
+        },
+        {
+          "low_w": 1083.6574415839534,
+          "high_w": 1246.2060578215464,
+          "samples": 1
+        },
+        {
+          "low_w": 1895.323638189344,
+          "high_w": 2179.622183917745,
+          "samples": 1057
+        }
+      ]
+    },
+    {
+      "source_path": "complete/DvdPlayer/device_4BEA01_2012.01.21.csv",
+      "blob_sha": "ebd3acabe4efb4c63a05745263fff62ead580edb",
+      "source_category": "DvdPlayer",
+      "source_meter_id": "4BEA01",
+      "appliance_label": "dvd player",
+      "power_low_w": 13,
+      "power_typical_w": 13,
+      "power_high_w": 15,
+      "sample_count": 28463,
+      "active_samples": 1120,
+      "histogram": [
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 959
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 161
+        }
+      ]
+    },
+    {
+      "source_path": "complete/DvdPlayer/device_72882E_2012.01.20.csv",
+      "blob_sha": "638815a869135d2b796a5977bf59f0e748ee02cb",
+      "source_category": "DvdPlayer",
+      "source_meter_id": "72882E",
+      "appliance_label": "dvd player",
+      "power_low_w": 17,
+      "power_typical_w": 41,
+      "power_high_w": 43,
+      "sample_count": 26988,
+      "active_samples": 418,
+      "histogram": [
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 13
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 15
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 387
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 3
+        }
+      ]
+    },
+    {
+      "source_path": "complete/EthernetSwitch/dev_B7BED4_2012.01.08.csv",
+      "blob_sha": "c09e3a02622d3711ed7cbc9139402f2ac00458d8",
+      "source_category": "EthernetSwitch",
+      "source_meter_id": "B7BED4",
+      "appliance_label": "ethernet switch",
+      "power_low_w": 9,
+      "power_typical_w": 9,
+      "power_high_w": 11,
+      "sample_count": 58786,
+      "active_samples": 28611,
+      "histogram": [
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 18151
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 10460
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Freezer/dev_D36601_2011.12.16.csv",
+      "blob_sha": "b21e680a282569a4a299984018ab15ba7e904236",
+      "source_category": "Freezer",
+      "source_meter_id": "D36601",
+      "appliance_label": "freezer",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 173,
+      "sample_count": 68309,
+      "active_samples": 10677,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 6441
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 1
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 1
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 1
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 29
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 1
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 2
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 1
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 1
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 2
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 1
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 581
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 3114
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 475
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 15
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 1
+        },
+        {
+          "low_w": 267.86354623470254,
+          "high_w": 308.04307816990786,
+          "samples": 1
+        },
+        {
+          "low_w": 354.24953989539404,
+          "high_w": 407.3869708797031,
+          "samples": 2
+        },
+        {
+          "low_w": 407.3869708797031,
+          "high_w": 468.49501651165855,
+          "samples": 1
+        },
+        {
+          "low_w": 468.49501651165855,
+          "high_w": 538.7692689884072,
+          "samples": 1
+        },
+        {
+          "low_w": 538.7692689884072,
+          "high_w": 619.5846593366683,
+          "samples": 1
+        },
+        {
+          "low_w": 619.5846593366683,
+          "high_w": 712.5223582371685,
+          "samples": 1
+        },
+        {
+          "low_w": 712.5223582371685,
+          "high_w": 819.4007119727437,
+          "samples": 1
+        },
+        {
+          "low_w": 819.4007119727437,
+          "high_w": 942.3108187686552,
+          "samples": 1
+        },
+        {
+          "low_w": 942.3108187686552,
+          "high_w": 1083.6574415839534,
+          "samples": 1
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Iron/dev_D337C2_2011.12.24.csv",
+      "blob_sha": "dca41238eb46050236bed434ec6e2402cab052e4",
+      "source_category": "Iron",
+      "source_meter_id": "D337C2",
+      "appliance_label": "iron",
+      "power_low_w": 2,
+      "power_typical_w": 1480,
+      "power_high_w": 1529,
+      "sample_count": 51912,
+      "active_samples": 207,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 70
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 1
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 1
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 1
+        },
+        {
+          "low_w": 267.86354623470254,
+          "high_w": 308.04307816990786,
+          "samples": 1
+        },
+        {
+          "low_w": 407.3869708797031,
+          "high_w": 468.49501651165855,
+          "samples": 1
+        },
+        {
+          "low_w": 538.7692689884072,
+          "high_w": 619.5846593366683,
+          "samples": 2
+        },
+        {
+          "low_w": 712.5223582371685,
+          "high_w": 819.4007119727437,
+          "samples": 1
+        },
+        {
+          "low_w": 819.4007119727437,
+          "high_w": 942.3108187686552,
+          "samples": 2
+        },
+        {
+          "low_w": 1083.6574415839534,
+          "high_w": 1246.2060578215464,
+          "samples": 2
+        },
+        {
+          "low_w": 1246.2060578215464,
+          "high_w": 1433.136966494778,
+          "samples": 2
+        },
+        {
+          "low_w": 1433.136966494778,
+          "high_w": 1648.1075114689947,
+          "samples": 123
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Lamp/_D3237E_2012.01.10.csv",
+      "blob_sha": "48080c8f15d0f1d15405006a1a9d3471c643e96f",
+      "source_category": "Lamp",
+      "source_meter_id": "D3237E",
+      "appliance_label": "lamp",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 100,
+      "sample_count": 9849,
+      "active_samples": 5645,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 3033
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 2484
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 128
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Lamp/_D34446_2011.12.28.csv",
+      "blob_sha": "540b6dfd39a674abedba5dd0477e22d2c7d3786b",
+      "source_category": "Lamp",
+      "source_meter_id": "D34446",
+      "appliance_label": "lamp",
+      "power_low_w": 60,
+      "power_typical_w": 62,
+      "power_high_w": 62,
+      "sample_count": 7999,
+      "active_samples": 2376,
+      "histogram": [
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 2376
+        }
+      ]
+    },
+    {
+      "source_path": "complete/LaundryDryer/_D36122_2011.12.17.csv",
+      "blob_sha": "0feb29ab9ba0232b12c05d213691a1a2d72e1b16",
+      "source_category": "LaundryDryer",
+      "source_meter_id": "D36122",
+      "appliance_label": "laundry dryer",
+      "power_low_w": 4,
+      "power_typical_w": 3107,
+      "power_high_w": 3207,
+      "sample_count": 70537,
+      "active_samples": 3845,
+      "histogram": [
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 1101
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 17
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 1
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 2
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 1
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 2
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 2
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 5
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 5
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 5
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 3
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 6
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 4
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 11
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 10
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 37
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 545
+        },
+        {
+          "low_w": 267.86354623470254,
+          "high_w": 308.04307816990786,
+          "samples": 2
+        },
+        {
+          "low_w": 2882.5503382312177,
+          "high_w": 3314.9328889659,
+          "samples": 2049
+        },
+        {
+          "low_w": 3314.9328889659,
+          "high_w": 3812.172822310785,
+          "samples": 37
+        }
+      ]
+    },
+    {
+      "source_path": "complete/MicrowaveOven/dev_768D06_2012.05.20.csv",
+      "blob_sha": "4ebdc72a4bff6df486bc141d3c2c4b8066a474dd",
+      "source_category": "MicrowaveOven",
+      "source_meter_id": "768D06",
+      "appliance_label": "microwave oven",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 2,
+      "sample_count": 1660,
+      "active_samples": 75,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 72
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 1
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 2
+        }
+      ]
+    },
+    {
+      "source_path": "complete/MicrowaveOven/dev_98A0D3_2011.09.19.csv",
+      "blob_sha": "6753399d237b109f3346ec373da0abed93245078",
+      "source_category": "MicrowaveOven",
+      "source_meter_id": "98A0D3",
+      "appliance_label": "microwave oven",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 2,
+      "sample_count": 6782,
+      "active_samples": 4798,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 4785
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 4
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 1
+        },
+        {
+          "low_w": 1083.6574415839534,
+          "high_w": 1246.2060578215464,
+          "samples": 1
+        },
+        {
+          "low_w": 1246.2060578215464,
+          "high_w": 1433.136966494778,
+          "samples": 6
+        },
+        {
+          "low_w": 1433.136966494778,
+          "high_w": 1648.1075114689947,
+          "samples": 1
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Monitor-TFT/_D3423B_2011.12.28.csv",
+      "blob_sha": "5b14625ac4babe576593359c5cf67cd17c344a78",
+      "source_category": "Monitor-TFT",
+      "source_meter_id": "D3423B",
+      "appliance_label": "LCD monitor",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 36,
+      "sample_count": 5640,
+      "active_samples": 1700,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 1609
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 15
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 76
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Monitor-TFT/dev_599185_2012.01.08.csv",
+      "blob_sha": "4e716824a086bba0cc7bf4304c14e5ed76d09dfa",
+      "source_category": "Monitor-TFT",
+      "source_meter_id": "599185",
+      "appliance_label": "LCD monitor",
+      "power_low_w": 38,
+      "power_typical_w": 41,
+      "power_high_w": 43,
+      "sample_count": 58787,
+      "active_samples": 6893,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 246
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 2
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 1
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 2
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 3
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 5
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 1
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 3
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 6622
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 8
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Multimediacenter/dev_AF6495_2012.01.16.csv",
+      "blob_sha": "bf2df3cb9ef80c48f0db5dd05a36432120845493",
+      "source_category": "Multimediacenter",
+      "source_meter_id": "AF6495",
+      "appliance_label": "multimediacenter",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 17,
+      "sample_count": 30239,
+      "active_samples": 9960,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 8938
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 60
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 401
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 3
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 25
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 491
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 34
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 4
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 4
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Multimediacenter/dev_B7E43D_2011.12.03.csv",
+      "blob_sha": "7ff011c8cadc23fdc007a7b84719de19ed5aceee",
+      "source_category": "Multimediacenter",
+      "source_meter_id": "B7E43D",
+      "appliance_label": "multimediacenter",
+      "power_low_w": 9,
+      "power_typical_w": 9,
+      "power_high_w": 9,
+      "sample_count": 29498,
+      "active_samples": 25342,
+      "histogram": [
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 161
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 24743
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 356
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 73
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 8
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 1
+        }
+      ]
+    },
+    {
+      "source_path": "complete/PC-Desktop/dev_11F01E_2011.11.23.csv",
+      "blob_sha": "f8aa37f7c8629c5508efc4b71aca53d789d1006d",
+      "source_category": "PC-Desktop",
+      "source_meter_id": "11F01E",
+      "appliance_label": "desktop computer",
+      "power_low_w": 4,
+      "power_typical_w": 77,
+      "power_high_w": 98,
+      "sample_count": 29373,
+      "active_samples": 24381,
+      "histogram": [
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 6437
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 5476
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 1
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 1
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 133
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 116
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 1428
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 10091
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 698
+        }
+      ]
+    },
+    {
+      "source_path": "complete/PC-Desktop/dev_59AC89_2011.08.05.csv",
+      "blob_sha": "0f2cc0034f7d542fef0fb984d7c0d187fbcfebcd",
+      "source_category": "PC-Desktop",
+      "source_meter_id": "59AC89",
+      "appliance_label": "desktop computer",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 45,
+      "sample_count": 84191,
+      "active_samples": 8615,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 5268
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 3
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 1
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 1
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 1
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 1850
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 1490
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 1
+        }
+      ]
+    },
+    {
+      "source_path": "complete/PC-Laptop/dev_5AE2CA_2012.01.18.csv",
+      "blob_sha": "a873a57cb4993ad690091eceadbba05a71e43f1b",
+      "source_category": "PC-Laptop",
+      "source_meter_id": "5AE2CA",
+      "appliance_label": "laptop",
+      "power_low_w": 2,
+      "power_typical_w": 28,
+      "power_high_w": 47,
+      "sample_count": 53106,
+      "active_samples": 5990,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 563
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 6
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 671
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 671
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 471
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 252
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 666
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 382
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 1090
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 277
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 936
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 5
+        }
+      ]
+    },
+    {
+      "source_path": "complete/PC-Laptop/dev_B1B603_2012.01.15.csv",
+      "blob_sha": "0c353f12be5164f2d6e076ece0d2337b42322925",
+      "source_category": "PC-Laptop",
+      "source_meter_id": "B1B603",
+      "appliance_label": "laptop",
+      "power_low_w": 19,
+      "power_typical_w": 19,
+      "power_high_w": 21,
+      "sample_count": 11600,
+      "active_samples": 11577,
+      "histogram": [
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 99
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 11331
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 52
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 71
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 5
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 3
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Playstation3/dev_B8350E_2012.01.14.csv",
+      "blob_sha": "d0a483a546321c43e8120dc6e635d601cc5f42dc",
+      "source_category": "Playstation3",
+      "source_meter_id": "B8350E",
+      "appliance_label": "game console (PlayStation 3)",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 117,
+      "sample_count": 31145,
+      "active_samples": 17016,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 14398
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 1
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 6
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 972
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 1639
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Printer/dev_11F01E_2011.12.21.csv",
+      "blob_sha": "2e92943cbeb4f5f1a0410672da70193fcf07d4fe",
+      "source_category": "Printer",
+      "source_meter_id": "11F01E",
+      "appliance_label": "printer",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 2,
+      "sample_count": 33322,
+      "active_samples": 2305,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 2268
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 10
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 1
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 2
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 1
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 2
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 2
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 3
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 1
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 3
+        },
+        {
+          "low_w": 267.86354623470254,
+          "high_w": 308.04307816990786,
+          "samples": 4
+        },
+        {
+          "low_w": 308.04307816990786,
+          "high_w": 354.24953989539404,
+          "samples": 4
+        },
+        {
+          "low_w": 538.7692689884072,
+          "high_w": 619.5846593366683,
+          "samples": 4
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Projector/_D3165A_2011.12.28.csv",
+      "blob_sha": "4336a71671a5102d091d6c5fbcda9510bbea84d9",
+      "source_category": "Projector",
+      "source_meter_id": "D3165A",
+      "appliance_label": "projector",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 168,
+      "sample_count": 7644,
+      "active_samples": 4154,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 3412
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 1
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 11
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 1
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 729
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Refrigerator/dev_599393_2012.01.08.csv",
+      "blob_sha": "a8e10868482f05eedcdffddaba2f4e763653920f",
+      "source_category": "Refrigerator",
+      "source_meter_id": "599393",
+      "appliance_label": "refrigerator",
+      "power_low_w": 119,
+      "power_typical_w": 130,
+      "power_high_w": 154,
+      "sample_count": 58738,
+      "active_samples": 8219,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 2
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 4
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 3
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 46
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 27
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 2
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 1
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 1
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 1
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 55
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 5166
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 2482
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 429
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Refrigerator/dev_76C07F_2012.06.11.csv",
+      "blob_sha": "8f3e15ef18635e1d8a9afe43a08b89a37647b0fd",
+      "source_category": "Refrigerator",
+      "source_meter_id": "76C07F",
+      "appliance_label": "refrigerator",
+      "power_low_w": 2,
+      "power_typical_w": 73,
+      "power_high_w": 75,
+      "sample_count": 58321,
+      "active_samples": 6378,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 472
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 1
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 4
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 3
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 2
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 2
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 46
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 7
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 1
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 1
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 2
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 5567
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 171
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 69
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 16
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 1
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 1
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 2
+        },
+        {
+          "low_w": 308.04307816990786,
+          "high_w": 354.24953989539404,
+          "samples": 2
+        },
+        {
+          "low_w": 407.3869708797031,
+          "high_w": 468.49501651165855,
+          "samples": 3
+        },
+        {
+          "low_w": 538.7692689884072,
+          "high_w": 619.5846593366683,
+          "samples": 2
+        },
+        {
+          "low_w": 619.5846593366683,
+          "high_w": 712.5223582371685,
+          "samples": 2
+        },
+        {
+          "low_w": 712.5223582371685,
+          "high_w": 819.4007119727437,
+          "samples": 1
+        }
+      ]
+    },
+    {
+      "source_path": "complete/RemoteDesktop/dev_B1B603_2011.11.23.csv",
+      "blob_sha": "0375828dd6e14d71b07275531ebb66f6875a40d4",
+      "source_category": "RemoteDesktop",
+      "source_meter_id": "B1B603",
+      "appliance_label": "remote desktop",
+      "power_low_w": 145,
+      "power_typical_w": 147,
+      "power_high_w": 151,
+      "sample_count": 29400,
+      "active_samples": 24419,
+      "histogram": [
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 24317
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 102
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Router/dev_59ADA7_2011.11.23.csv",
+      "blob_sha": "d289e85cc216bd5b61ef71412609066861927f58",
+      "source_category": "Router",
+      "source_meter_id": "59ADA7",
+      "appliance_label": "router",
+      "power_low_w": 4,
+      "power_typical_w": 4,
+      "power_high_w": 6,
+      "sample_count": 33067,
+      "active_samples": 27350,
+      "histogram": [
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 25438
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 1910
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 2
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Router/dev_B1B603_2011.12.03.csv",
+      "blob_sha": "b6c9b32f5bb61211903d35b3f80da6ae98037d0a",
+      "source_category": "Router",
+      "source_meter_id": "B1B603",
+      "appliance_label": "router",
+      "power_low_w": 4,
+      "power_typical_w": 6,
+      "power_high_w": 6,
+      "sample_count": 29497,
+      "active_samples": 25362,
+      "histogram": [
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 2859
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 22476
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 27
+        }
+      ]
+    },
+    {
+      "source_path": "complete/SolarThermalSystem/_5525DD_2011.12.16.csv",
+      "blob_sha": "e2eb54686199b07440fa16b98508c6c92c68139f",
+      "source_category": "SolarThermalSystem",
+      "source_meter_id": "5525DD",
+      "appliance_label": "solar thermal system",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 2,
+      "sample_count": 67569,
+      "active_samples": 20360,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 20350
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 10
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Subwoofer/dev_5534A4_2012.01.13.csv",
+      "blob_sha": "0fdd20000ea7e41a574c4a873b271ded06cee777",
+      "source_category": "Subwoofer",
+      "source_meter_id": "5534A4",
+      "appliance_label": "subwoofer",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 17,
+      "sample_count": 30388,
+      "active_samples": 5837,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 4955
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 12
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 71
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 51
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 380
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 356
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 12
+        }
+      ]
+    },
+    {
+      "source_path": "complete/TV-CRT/dev_98ABAA_2011.12.01_CRT-TV.csv",
+      "blob_sha": "27a9d0e266fd7a587e907abbc9c604a2c1352a0e",
+      "source_category": "TV-CRT",
+      "source_meter_id": "98ABAA",
+      "appliance_label": "CRT television",
+      "power_low_w": 2,
+      "power_typical_w": 111,
+      "power_high_w": 132,
+      "sample_count": 51440,
+      "active_samples": 6385,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 595
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 1
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 632
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 2952
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 2034
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 171
+        }
+      ]
+    },
+    {
+      "source_path": "complete/TV-LCD/dev_B80E51_2012.01.20.csv",
+      "blob_sha": "f67a9205ad58a0a36b97bd5a1ad121e5d63b5a84",
+      "source_category": "TV-LCD",
+      "source_meter_id": "B80E51",
+      "appliance_label": "LCD television",
+      "power_low_w": 32,
+      "power_typical_w": 60,
+      "power_high_w": 75,
+      "sample_count": 15662,
+      "active_samples": 2846,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 112
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 2
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 3
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 9
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 7
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 1
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 9
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 47
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 127
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 304
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 488
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 1289
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 366
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 69
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 12
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 1
+        }
+      ]
+    },
+    {
+      "source_path": "complete/TV-LCD/dev_B81116_2011.09.01.csv",
+      "blob_sha": "a71bd94ef3a6adb35a85414f90c07df646d0bbab",
+      "source_category": "TV-LCD",
+      "source_meter_id": "B81116",
+      "appliance_label": "LCD television",
+      "power_low_w": 2,
+      "power_typical_w": 160,
+      "power_high_w": 173,
+      "sample_count": 36645,
+      "active_samples": 2035,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 362
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 1
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 4
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 16
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 11
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 1
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 2
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 1
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 1
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 8
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 1616
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 12
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Toaster/dev_98ABD2_2012.01.08.csv",
+      "blob_sha": "10a7cb7d06a019fa908f8068fee651d634ded654",
+      "source_category": "Toaster",
+      "source_meter_id": "98ABD2",
+      "appliance_label": "toaster",
+      "power_low_w": 693,
+      "power_typical_w": 710,
+      "power_high_w": 719,
+      "sample_count": 58743,
+      "active_samples": 222,
+      "histogram": [
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 1
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 1
+        },
+        {
+          "low_w": 354.24953989539404,
+          "high_w": 407.3869708797031,
+          "samples": 1
+        },
+        {
+          "low_w": 468.49501651165855,
+          "high_w": 538.7692689884072,
+          "samples": 1
+        },
+        {
+          "low_w": 619.5846593366683,
+          "high_w": 712.5223582371685,
+          "samples": 139
+        },
+        {
+          "low_w": 712.5223582371685,
+          "high_w": 819.4007119727437,
+          "samples": 79
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Toaster/dev_9966DE_2011.09.01.csv",
+      "blob_sha": "a4bfd310b781b2277011074ef2a5db9f6a0899b8",
+      "source_category": "Toaster",
+      "source_meter_id": "9966DE",
+      "appliance_label": "toaster",
+      "power_low_w": 2,
+      "power_typical_w": 678,
+      "power_high_w": 685,
+      "sample_count": 36733,
+      "active_samples": 60,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 13
+        },
+        {
+          "low_w": 619.5846593366683,
+          "high_w": 712.5223582371685,
+          "samples": 47
+        }
+      ]
+    },
+    {
+      "source_path": "complete/USBHarddrive/dev_B1B603_2011.12.17.csv",
+      "blob_sha": "8d3253e3a325d4f250e3e139527282f0930c00c8",
+      "source_category": "USBHarddrive",
+      "source_meter_id": "B1B603",
+      "appliance_label": "usbharddrive",
+      "power_low_w": 2,
+      "power_typical_w": 4,
+      "power_high_w": 9,
+      "sample_count": 33873,
+      "active_samples": 23717,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 8962
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 3853
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 7688
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 3194
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 11
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 8
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 1
+        }
+      ]
+    },
+    {
+      "source_path": "complete/USBHarddrive/dev_B7DF96_2012.01.15.csv",
+      "blob_sha": "b66ef579dc0a25d2035d6134baab85fba30fd53e",
+      "source_category": "USBHarddrive",
+      "source_meter_id": "B7DF96",
+      "appliance_label": "usbharddrive",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 15,
+      "sample_count": 31122,
+      "active_samples": 15763,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 9187
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 34
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 4980
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 1442
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 116
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 2
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 1
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 1
+        }
+      ]
+    },
+    {
+      "source_path": "complete/USBHub/dev_B83B9E_2012.01.14.csv",
+      "blob_sha": "9b0a67b4dabd8d6994cd4fa4b36b20e18b83458b",
+      "source_category": "USBHub",
+      "source_meter_id": "B83B9E",
+      "appliance_label": "usbhub",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 4,
+      "sample_count": 31162,
+      "active_samples": 14340,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 8594
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 5652
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 94
+        }
+      ]
+    },
+    {
+      "source_path": "complete/VacuumCleaner/device_B7E2F8_2012.01.21.csv",
+      "blob_sha": "7edd76e86e78aecefe2ac99f11e8de79972bce4e",
+      "source_category": "VacuumCleaner",
+      "source_meter_id": "B7E2F8",
+      "appliance_label": "vacuum cleaner",
+      "power_low_w": 1079,
+      "power_typical_w": 1132,
+      "power_high_w": 1143,
+      "sample_count": 28570,
+      "active_samples": 46,
+      "histogram": [
+        {
+          "low_w": 942.3108187686552,
+          "high_w": 1083.6574415839534,
+          "samples": 4
+        },
+        {
+          "low_w": 1083.6574415839534,
+          "high_w": 1246.2060578215464,
+          "samples": 42
+        }
+      ]
+    },
+    {
+      "source_path": "complete/VideoProjector/dev_B814A6_2012.01.14.csv",
+      "blob_sha": "48f09fb2e33defa265f60f5518737f1b3c440ae5",
+      "source_category": "VideoProjector",
+      "source_meter_id": "B814A6",
+      "appliance_label": "projector",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 228,
+      "sample_count": 31144,
+      "active_samples": 15522,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 8872
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 2465
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 1044
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 2
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 17
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 4
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 1
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 10
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 2
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 2
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 2
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 1
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 3100
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Washingmachine/_B82E27_2012.01.23.csv",
+      "blob_sha": "1b960318c111d3d1daaa94bfd2f7d0c2dec00a38",
+      "source_category": "Washingmachine",
+      "source_meter_id": "B82E27",
+      "appliance_label": "washingmachine",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 160,
+      "sample_count": 38240,
+      "active_samples": 20593,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 12553
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 2146
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 3446
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 3
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 37
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 40
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 3
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 7
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 8
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 4
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 6
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 4
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 2
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 12
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 8
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 17
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 20
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 294
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 422
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 88
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 160
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 142
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 86
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 163
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 118
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 35
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 25
+        },
+        {
+          "low_w": 267.86354623470254,
+          "high_w": 308.04307816990786,
+          "samples": 26
+        },
+        {
+          "low_w": 308.04307816990786,
+          "high_w": 354.24953989539404,
+          "samples": 51
+        },
+        {
+          "low_w": 354.24953989539404,
+          "high_w": 407.3869708797031,
+          "samples": 10
+        },
+        {
+          "low_w": 407.3869708797031,
+          "high_w": 468.49501651165855,
+          "samples": 91
+        },
+        {
+          "low_w": 468.49501651165855,
+          "high_w": 538.7692689884072,
+          "samples": 21
+        },
+        {
+          "low_w": 538.7692689884072,
+          "high_w": 619.5846593366683,
+          "samples": 55
+        },
+        {
+          "low_w": 619.5846593366683,
+          "high_w": 712.5223582371685,
+          "samples": 7
+        },
+        {
+          "low_w": 712.5223582371685,
+          "high_w": 819.4007119727437,
+          "samples": 8
+        },
+        {
+          "low_w": 819.4007119727437,
+          "high_w": 942.3108187686552,
+          "samples": 4
+        },
+        {
+          "low_w": 2506.565511505407,
+          "high_w": 2882.5503382312177,
+          "samples": 137
+        },
+        {
+          "low_w": 2882.5503382312177,
+          "high_w": 3314.9328889659,
+          "samples": 334
+        }
+      ]
+    },
+    {
+      "source_path": "complete/Washingmachine/dev_11F01E_2011.12.03.csv",
+      "blob_sha": "476608d98254933a68cc9193b44456cc19e8bce3",
+      "source_category": "Washingmachine",
+      "source_meter_id": "11F01E",
+      "appliance_label": "washingmachine",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 360,
+      "sample_count": 29503,
+      "active_samples": 4783,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 2543
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 407
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 118
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 11
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 24
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 12
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 5
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 11
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 42
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 52
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 12
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 14
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 17
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 13
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 8
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 19
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 57
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 25
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 85
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 86
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 165
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 280
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 238
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 60
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 27
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 39
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 78
+        },
+        {
+          "low_w": 267.86354623470254,
+          "high_w": 308.04307816990786,
+          "samples": 45
+        },
+        {
+          "low_w": 308.04307816990786,
+          "high_w": 354.24953989539404,
+          "samples": 26
+        },
+        {
+          "low_w": 354.24953989539404,
+          "high_w": 407.3869708797031,
+          "samples": 51
+        },
+        {
+          "low_w": 407.3869708797031,
+          "high_w": 468.49501651165855,
+          "samples": 8
+        },
+        {
+          "low_w": 538.7692689884072,
+          "high_w": 619.5846593366683,
+          "samples": 1
+        },
+        {
+          "low_w": 619.5846593366683,
+          "high_w": 712.5223582371685,
+          "samples": 3
+        },
+        {
+          "low_w": 1246.2060578215464,
+          "high_w": 1433.136966494778,
+          "samples": 1
+        },
+        {
+          "low_w": 1895.323638189344,
+          "high_w": 2179.622183917745,
+          "samples": 172
+        },
+        {
+          "low_w": 2179.622183917745,
+          "high_w": 2506.565511505407,
+          "samples": 28
+        }
+      ]
+    },
+    {
+      "source_path": "complete/WaterBoiler/_55151A_2012.01.24.csv",
+      "blob_sha": "6a3adae653f9f6083783010d5baeae75874a8fe9",
+      "source_category": "WaterBoiler",
+      "source_meter_id": "55151A",
+      "appliance_label": "water boiler",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 2,
+      "sample_count": 21910,
+      "active_samples": 20100,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 19542
+        },
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 32
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 8
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 6
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 25
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 44
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 29
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 27
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 25
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 8
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 27
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 1
+        },
+        {
+          "low_w": 37.856795512758055,
+          "high_w": 43.535314839671756,
+          "samples": 8
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 14
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 42
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 76
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 115
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 57
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 8
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 6
+        }
+      ]
+    },
+    {
+      "source_path": "complete/WaterFountain/dev_998C63_2011.08.02.csv",
+      "blob_sha": "b1ed859874c415d0a409fae79702832c0ba22244",
+      "source_category": "WaterFountain",
+      "source_meter_id": "998C63",
+      "appliance_label": "water fountain",
+      "power_low_w": 4,
+      "power_typical_w": 6,
+      "power_high_w": 166,
+      "sample_count": 85076,
+      "active_samples": 28590,
+      "histogram": [
+        {
+          "low_w": 3.5178762919199196,
+          "high_w": 4.045557735707907,
+          "samples": 8292
+        },
+        {
+          "low_w": 5.350250105473706,
+          "high_w": 6.152787621294761,
+          "samples": 16237
+        },
+        {
+          "low_w": 8.137061629162321,
+          "high_w": 9.357620873536668,
+          "samples": 1
+        },
+        {
+          "low_w": 10.761264004567167,
+          "high_w": 12.375453605252241,
+          "samples": 3
+        },
+        {
+          "low_w": 12.375453605252241,
+          "high_w": 14.231771646040077,
+          "samples": 3
+        },
+        {
+          "low_w": 14.231771646040077,
+          "high_w": 16.36653739294609,
+          "samples": 3
+        },
+        {
+          "low_w": 16.36653739294609,
+          "high_w": 18.821518001888,
+          "samples": 1
+        },
+        {
+          "low_w": 18.821518001888,
+          "high_w": 21.6447457021712,
+          "samples": 2
+        },
+        {
+          "low_w": 21.6447457021712,
+          "high_w": 24.891457557496878,
+          "samples": 3
+        },
+        {
+          "low_w": 24.891457557496878,
+          "high_w": 28.625176191121405,
+          "samples": 43
+        },
+        {
+          "low_w": 28.625176191121405,
+          "high_w": 32.918952619789614,
+          "samples": 2
+        },
+        {
+          "low_w": 32.918952619789614,
+          "high_w": 37.856795512758055,
+          "samples": 1
+        },
+        {
+          "low_w": 43.535314839671756,
+          "high_w": 50.06561206562252,
+          "samples": 2
+        },
+        {
+          "low_w": 50.06561206562252,
+          "high_w": 57.57545387546589,
+          "samples": 6
+        },
+        {
+          "low_w": 57.57545387546589,
+          "high_w": 66.21177195678577,
+          "samples": 1
+        },
+        {
+          "low_w": 66.21177195678577,
+          "high_w": 76.14353775030362,
+          "samples": 4
+        },
+        {
+          "low_w": 76.14353775030362,
+          "high_w": 87.56506841284917,
+          "samples": 6
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 53
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 72
+        },
+        {
+          "low_w": 115.804802975993,
+          "high_w": 133.17552342239193,
+          "samples": 23
+        },
+        {
+          "low_w": 133.17552342239193,
+          "high_w": 153.15185193575073,
+          "samples": 532
+        },
+        {
+          "low_w": 153.15185193575073,
+          "high_w": 176.1246297261133,
+          "samples": 2810
+        },
+        {
+          "low_w": 176.1246297261133,
+          "high_w": 202.54332418503031,
+          "samples": 250
+        },
+        {
+          "low_w": 202.54332418503031,
+          "high_w": 232.9248228127848,
+          "samples": 7
+        },
+        {
+          "low_w": 232.9248228127848,
+          "high_w": 267.86354623470254,
+          "samples": 121
+        },
+        {
+          "low_w": 267.86354623470254,
+          "high_w": 308.04307816990786,
+          "samples": 112
+        }
+      ]
+    },
+    {
+      "source_path": "complete/WaterKettle/dev_11F01E_2011.11.20.csv",
+      "blob_sha": "7535423def0f0d2de8f6ded3552cdf05f35c92fb",
+      "source_category": "WaterKettle",
+      "source_meter_id": "11F01E",
+      "appliance_label": "kettle",
+      "power_low_w": 2,
+      "power_typical_w": 2,
+      "power_high_w": 2478,
+      "sample_count": 17775,
+      "active_samples": 655,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 572
+        },
+        {
+          "low_w": 538.7692689884072,
+          "high_w": 619.5846593366683,
+          "samples": 1
+        },
+        {
+          "low_w": 2179.622183917745,
+          "high_w": 2506.565511505407,
+          "samples": 82
+        }
+      ]
+    },
+    {
+      "source_path": "complete/WaterKettle/dev_599771_2011.08.05.csv",
+      "blob_sha": "7937c80f48e5193daacf7a3b0cc9f8405cff4e74",
+      "source_category": "WaterKettle",
+      "source_meter_id": "599771",
+      "appliance_label": "kettle",
+      "power_low_w": 1766,
+      "power_typical_w": 1796,
+      "power_high_w": 1806,
+      "sample_count": 39120,
+      "active_samples": 77,
+      "histogram": [
+        {
+          "low_w": 468.49501651165855,
+          "high_w": 538.7692689884072,
+          "samples": 1
+        },
+        {
+          "low_w": 942.3108187686552,
+          "high_w": 1083.6574415839534,
+          "samples": 1
+        },
+        {
+          "low_w": 1648.1075114689947,
+          "high_w": 1895.323638189344,
+          "samples": 75
+        }
+      ]
+    },
+    {
+      "source_path": "complete/XmasLights/_D3237E_2011.12.28.csv",
+      "blob_sha": "bc9e2e2462325bbc0202e3a50b752efec7be7b56",
+      "source_category": "XmasLights",
+      "source_meter_id": "D3237E",
+      "appliance_label": "xmas lights",
+      "power_low_w": 2,
+      "power_typical_w": 98,
+      "power_high_w": 100,
+      "sample_count": 8048,
+      "active_samples": 4932,
+      "histogram": [
+        {
+          "low_w": 1.7490062499999994,
+          "high_w": 2.0113571874999994,
+          "samples": 2295
+        },
+        {
+          "low_w": 87.56506841284917,
+          "high_w": 100.69982867477653,
+          "samples": 2477
+        },
+        {
+          "low_w": 100.69982867477653,
+          "high_w": 115.804802975993,
+          "samples": 160
+        }
+      ]
+    }
+  ]
+}

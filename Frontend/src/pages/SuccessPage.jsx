@@ -7,7 +7,11 @@ import { AlertsCenterProvider, AlertsHistory, NotificationBell } from "./AlertsC
 import AIInsightsPanel from "./AIInsightsPanel";
 import ApplianceLearningPanel from "./ApplianceLearningPanel";
 import MeasurementsPanel from "./MeasurementsPanel";
-import { isBreakerControlDisabled } from "../utils/breakerControl";
+import {
+  breakerCommandTarget,
+  getControllerControlSupport,
+  isBreakerControlDisabled,
+} from "../utils/breakerControl";
 import {
   isSensorFaulted,
   mapBreakerSensors,
@@ -187,6 +191,23 @@ function SuccessPage() {
   const activeMlBreakerId = selectedBreakerId;
   const activeMlBreaker = selectedBreaker;
   const selectedDeviceId = activeMlBreaker?.controller_id || "";
+  const [controllerControlState, setControllerControlState] = useState(null);
+  useEffect(() => {
+    if (!selectedDeviceId) return undefined;
+    let active = true;
+    const load = async () => {
+      try {
+        const result = await api.getController(selectedDeviceId);
+        if (result?.controller_id !== selectedDeviceId) throw new Error("Controller identity mismatch");
+        if (active) setControllerControlState({ id: selectedDeviceId, data: result });
+      } catch {
+        if (active) setControllerControlState({ id: selectedDeviceId, data: null });
+      }
+    };
+    load();
+    const timer = window.setInterval(load, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [selectedDeviceId]);
   const activeMlBreakerLabel = activeMlBreaker
     ? `${activeMlBreaker.name || `Channel ${activeMlBreaker.channel_number}`} · ${activeMlBreaker.controller_name || activeMlBreaker.controller_id} · channel ${activeMlBreaker.channel_number}`
     : "";
@@ -419,7 +440,12 @@ function SuccessPage() {
   const pendingCommand = selectedBreakerCommands.find(
     (command) => ["QUEUED", "DELIVERED"].includes(command.status)
   );
-  const controllerChannelSupported = activeMlBreaker?.channel_number === 1;
+  const controlSupport = getControllerControlSupport(
+    controllerControlState?.id === selectedDeviceId ? controllerControlState.data : null,
+    selectedDeviceId,
+    activeMlBreaker?.channel_number
+  );
+  const controllerChannelSupported = controlSupport.channelSupported;
   const controller = devices.find((item) => item.device_id === selectedDeviceId);
   const device = activeMlBreaker
     ? {
@@ -467,12 +493,13 @@ function SuccessPage() {
       (selectedBreakerData ? "No recent alerts" : "Unavailable"),
   };
   const commandPending = Boolean(pendingCommand);
-  const commandTarget =
-    normalizedStatus === "ON" || normalizedStatus === "TRIPPED" ? "OFF" : "ON";
+  const commandTarget = breakerCommandTarget(normalizedStatus, pendingCommand?.action);
   const controlDisabled = isBreakerControlDisabled({
     isCommanding,
     isDeleting,
     commandPending,
+    pendingAction: pendingCommand?.action,
+    onFirmwareSupported: controlSupport.onSupported,
     commandListLoading,
     commandListError,
     hasBreaker: Boolean(device),
@@ -484,17 +511,17 @@ function SuccessPage() {
   });
   const controlDisabledReason = !device
     ? "Select a registered breaker to control it."
-    : !controllerChannelSupported
-      ? "Remote control is unavailable: the checked-in ESP32 firmware supports channel 1 only."
+    : commandTarget === "ON" && (!controllerChannelSupported || !controlSupport.onSupported)
+      ? "The controller has not reported compatible control firmware for this channel."
       : isDeleting
         ? "Equipment removal is in progress."
-        : commandListLoading
+        : commandTarget === "ON" && commandListLoading
           ? "Loading this breaker's current command state."
-          : commandListError
+          : commandTarget === "ON" && commandListError
             ? "Cannot verify whether another command is pending. Refresh command status before retrying."
       : isCommanding
         ? "Submitting the command to the server."
-      : commandPending
+      : commandPending && pendingCommand.action !== "ON"
         ? pendingCommand.status === "QUEUED"
           ? `Waiting for the controller to poll the ${device.requested_status} request.`
           : `The controller received the ${device.requested_status} request; waiting for firmware acknowledgment.`
@@ -995,7 +1022,7 @@ function SuccessPage() {
     if (
       targetStatus === "ON" &&
       !window.confirm(
-        "Turn on this breaker? This will energize the connected circuit. Confirm that the circuit and connected equipment are safe to energize."
+        "Turn on this breaker? This will energize the connected circuit for up to 30 seconds, followed by a five-second OFF cooldown. Confirm that the circuit and connected equipment are safe to energize."
       )
     ) {
       return;
@@ -1654,7 +1681,9 @@ function SuccessPage() {
               <strong>Contactor control</strong>
               <p>
                 {controlDisabledReason ||
-                  `The breaker is reported ${normalizedStatus?.toLowerCase() || "unknown"}.`}
+                  (pendingCommand?.action === "ON"
+                    ? "An ON request is pending. Turn off cancels it."
+                    : `The breaker is reported ${normalizedStatus?.toLowerCase() || "unknown"}.${controlSupport.boundedDemo ? " Demo ON lasts up to 30 seconds; local arming is required." : ""}`)}
               </p>
             </div>
             <button
@@ -1665,7 +1694,7 @@ function SuccessPage() {
             >
               {isCommanding
                 ? "Sending..."
-                : commandPending
+                : commandPending && pendingCommand.action !== "ON"
                   ? `${commandStatusLabel(pendingCommand.status)}...`
                   : `Turn ${commandTarget.toLowerCase()}`}
             </button>
@@ -1930,7 +1959,7 @@ function SuccessPage() {
           {selectedDeviceId ? (
             <>
               <AIInsightsPanel
-                key={`${selectedDeviceId}:${activeMlBreakerId}`}
+                key={`insights:${selectedDeviceId}:${activeMlBreakerId}`}
                 deviceLabel={device?.nickname || device?.device_id || ""}
                 breakers={panelBreakers}
                 breakerId={activeMlBreakerId}
@@ -1939,7 +1968,7 @@ function SuccessPage() {
                 onBreakerChange={selectBreaker}
               />
               <ApplianceLearningPanel
-                key={`${selectedDeviceId}:${activeMlBreakerId}`}
+                key={`learning:${selectedDeviceId}:${activeMlBreakerId}`}
                 breakerId={activeMlBreakerId}
                 breakerLabel={activeMlBreakerLabel}
               />

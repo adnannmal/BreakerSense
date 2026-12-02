@@ -36,3 +36,5 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+# Local public-data cache, held-out traces and embedded test databases
+.local-data/

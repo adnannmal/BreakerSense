@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BreakerSense power continuity test</title>
+<style>body{font:16px system-ui;max-width:1000px;margin:32px auto;padding:0 20px;color:#182b38;background:#f5f7f9}section{background:white;padding:20px;border:1px solid #ccd5dc;border-radius:10px;margin:18px 0}button,input{font:inherit;padding:10px;margin:5px}pre{white-space:pre-wrap;overflow-wrap:anywhere}#status{font-weight:bold}label{display:block}input{width:min(600px,90%)}</style>
+<h1>PowerBoost continuity test</h1><p>Controller: esp32-1. This page only reads Railway controller status using the existing signed-in app session. It cannot queue commands, arm, flash, or train models.</p>
+<section><h2>Monitor</h2><p id="status" role="status">Not started</p><button id="start">Start monitoring</button><button id="stop" disabled>Stop monitoring</button><button id="download" disabled>Download JSON</button><pre id="summary"></pre></section>
+<section><h2>Power-change markers</h2><label>Event description<input id="event" placeholder="USB disconnect requested / USB disconnected / USB restored"></label><button id="mark" disabled>Add event marker</button><pre id="markers"></pre></section>
+<section><h2>Latest cloud observation</h2><pre id="latest"></pre><p>Polling every two seconds, with a five-second request timeout and ten-minute automatic stop. ESP32 reports about every three seconds. A small or zero-looking gap does not prove a millisecond-perfect supply handoff or rule out a quick reboot. PZEM UNAVAILABLE is expected while its AC supply is OFF.</p></section>
+<script type="module" src="/src/powerTest.js"></script></html>

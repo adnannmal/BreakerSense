@@ -1,3 +1,6 @@
+#if defined(BREAKER_DUAL_OUTPUT_DEMO) && BREAKER_DUAL_OUTPUT_DEMO
+#include "dual_demo_controller.inc"
+#else
 // BreakerSense V1: control-task-owned hardware, asynchronous HTTPS worker.
 #include <Arduino.h>
 #include <WiFi.h>
@@ -14,6 +17,7 @@
 #include <cstring>
 #include "reliability.h"
 #include "device_protocol.h"
+#include "meter_sampling.h"
 #include "secrets.h"
 #include "railway_cert.h"
 #ifndef BREAKER_ENABLE_OLED
@@ -43,11 +47,23 @@
 namespace {
 constexpr uint8_t MOSFET_PIN = 25, CHANNEL_INDEX = 1;
 constexpr uint8_t PZEM_RX_PIN = 16, PZEM_TX_PIN = 17;
+#if BREAKER_ENABLE_SECOND_PZEM
+constexpr char FIRMWARE_VERSION[] = "pzem-v1-reliable-5-two-pzem";
+#elif BREAKER_REPORT_PARKED_CHANNEL2
+constexpr char FIRMWARE_VERSION[] = "pzem-v1-reliable-4-park2";
+#else
 constexpr char FIRMWARE_VERSION[] = "pzem-v1-reliable-4";
+#endif
 constexpr bool ENABLE_OUTPUT_ON = BREAKER_ENABLE_OUTPUT_ON == 1;
 const char *BACKEND_URL = "https://breaker-backend-production-bb10.up.railway.app";
 static_assert(BREAKER_ENABLE_OUTPUT_ON == 0 || BREAKER_ENABLE_OUTPUT_ON == 1, "Output enable must be 0 or 1");
 PZEM004Tv30 pzem(Serial2, PZEM_RX_PIN, PZEM_TX_PIN);
+#if BREAKER_ENABLE_SECOND_PZEM
+static_assert(BREAKER_ENABLE_OUTPUT_ON == 0, "Two-meter profile keeps both outputs OFF");
+constexpr uint8_t PZEM2_RX_PIN = 26, PZEM2_TX_PIN = 27;
+PZEM004Tv30 pzem2(Serial1, PZEM2_RX_PIN, PZEM2_TX_PIN);
+meter_sampling::Sample secondMeter;
+#endif
 Preferences preferences;
 class Hardware : public reliability::Hardware {
 public:
@@ -80,6 +96,10 @@ static_assert(POWER_SENSE_GPIO == -1 ||
      POWER_SENSE_GPIO != PZEM_RX_PIN && POWER_SENSE_GPIO != PZEM_TX_PIN &&
      POWER_SENSE_GPIO != 1 && POWER_SENSE_GPIO != 3 &&
      (POWER_SENSE_GPIO < 6 || POWER_SENSE_GPIO > 11)), "Choose an unused power-sense GPIO");
+#if BREAKER_ENABLE_SECOND_PZEM
+static_assert(POWER_SENSE_GPIO != PZEM2_RX_PIN && POWER_SENSE_GPIO != PZEM2_TX_PIN &&
+              POWER_SENSE_GPIO != 23, "Power sense conflicts with second channel");
+#endif
 int powerSenseSample = -1, stablePowerSense = -1;
 uint32_t powerSenseChangedAt = 0;
 const char *reportedOutputState() { return controller.on ? "ON" : "OFF"; }
@@ -96,26 +116,25 @@ void maintainWiFi() {
     Serial.println("[WiFi] Reconnect requested.");
 }
 bool readPZEM(MeterReading &r) {
-    // Stop at the first failed transaction: six timeouts must not accumulate.
-    r = MeterReading{};
-    r.voltage = pzem.voltage();
-    if (!isfinite(r.voltage)) return false;
-    r.current = pzem.current();
-    if (!isfinite(r.current)) return false;
-    r.power = pzem.power();
-    if (!isfinite(r.power)) return false;
-    r.energy = pzem.energy();
-    if (!isfinite(r.energy)) return false;
-    r.frequency = pzem.frequency();
-    if (!isfinite(r.frequency)) return false;
-    r.powerFactor = pzem.pf();
-    return reliability::validReading(r);
+    return meter_sampling::read(pzem, r);
 }
 void printReading(const MeterReading &r) {
     Serial.printf("[PZEM] V=%.2f A=%.4f W=%.2f kWh=%.4f Hz=%.2f PF=%.3f GPIO=%s physical=UNKNOWN\n",
         r.voltage, r.current, r.power, r.energy, r.frequency, r.powerFactor, reportedOutputState());
 }
 
+#if BREAKER_ENABLE_SECOND_PZEM
+void printSecondReading() {
+    if (!secondMeter.fresh(millis())) {
+        Serial.println("[PZEM2] Invalid or stale reading; status-only heartbeat.");
+        return;
+    }
+    const auto &r = secondMeter.reading;
+    Serial.printf("[PZEM2] V=%.2f A=%.4f W=%.2f kWh=%.4f Hz=%.2f PF=%.3f GPIO=%s physical=UNKNOWN\n",
+        r.voltage, r.current, r.power, r.energy, r.frequency, r.powerFactor,
+        digitalRead(23) == LOW ? "OFF" : "ON");
+}
+#endif
 const char *powerSource() {
     if (stablePowerSense < 0) return "UNKNOWN";
     return stablePowerSense == POWER_PRESENT_LEVEL ? "EXTERNAL" : "BATTERY";
@@ -155,6 +174,14 @@ void publishSnapshot() {
     sample.valid = controller.meterOk && !reliability::elapsed(millis(), controller.sensorAt, reliability::SENSOR_STALE_MS);
     sample.outputOn = controller.on;
     sample.reading = lastReading;
+#if BREAKER_REPORT_PARKED_CHANNEL2
+    sample.parkedSecondLow = digitalRead(23) == LOW;
+#if BREAKER_ENABLE_SECOND_PZEM
+    sample.secondReading = secondMeter.reading;
+    sample.secondValid = secondMeter.fresh(millis());
+    sample.secondSampledAt = secondMeter.at;
+#endif
+#endif
     if (uxQueueMessagesWaiting(sampleQueue)) ++overwritten;
     xQueueOverwrite(sampleQueue, &sample);
 }
@@ -164,11 +191,20 @@ void sampleMeter() {
     lastSampleStarted = started;
     controller.meterOk = readPZEM(lastReading);
     controller.sensorAt = millis();
+#if BREAKER_ENABLE_SECOND_PZEM
+    MeterReading candidate;
+    const bool secondOk = meter_sampling::read(pzem2, candidate);
+    secondMeter.update(candidate, secondOk, millis());
+#endif
+    // Both readings share a cycle timestamp; UART ownership remains sequential.
     readingEpoch = static_cast<uint32_t>(time(nullptr));
     sampled = true;
     refreshHealth();
     if (controller.meterOk) printReading(lastReading);
     else Serial.println("[PZEM] Invalid reading; status-only heartbeat.");
+#if BREAKER_ENABLE_SECOND_PZEM
+    printSecondReading();
+#endif
     publishSnapshot();
     ++samples;
     Serial.printf("[TIMING] sample_interval=%lu ms PZEM=%lu ms samples=%lu overwritten=%lu\n",
@@ -233,6 +269,9 @@ void processSerial(char *line) {
         // Show the scheduled reading; do not perturb sampling with extra UART transactions.
         if (controller.meterOk) printReading(lastReading);
         else Serial.println("[PZEM] No valid reading.");
+#if BREAKER_ENABLE_SECOND_PZEM
+        printSecondReading();
+#endif
     } else if (strcmp(line, "STATUS") == 0 || strcmp(line, "TIMING") == 0) {
         Serial.printf("[STATUS] GPIO=%s physical=UNKNOWN sensor=%s power=%s fault=%s latched=%d heap=%u samples=%lu overwritten=%lu\n",
             reportedOutputState(), controller.meterOk ? "OK" : "ERROR", powerSource(),
@@ -241,6 +280,15 @@ void processSerial(char *line) {
         Serial.printf("[API STATUS] telemetry_ok=%lu poll_ok=%lu errors=%lu last_seq=%llu\n",
             static_cast<unsigned long>(acceptedTelemetry), static_cast<unsigned long>(acceptedPolls),
             static_cast<unsigned long>(apiErrors), static_cast<unsigned long long>(lastAcceptedSequence));
+#if BREAKER_REPORT_PARKED_CHANNEL2
+#if BREAKER_ENABLE_SECOND_PZEM
+        Serial.printf("[METER2 STATUS] GPIO23=%s ON_enabled=0 sensor=%s RX=26 TX=27 physical=UNKNOWN\n",
+            digitalRead(23) == LOW ? "LOW" : "UNEXPECTED_HIGH", secondMeter.fresh(millis()) ? "OK" : "ERROR");
+#else
+        Serial.printf("[PARKED2] GPIO23=%s ON_enabled=0 sensor=NOT_CONFIGURED physical=UNKNOWN\n",
+            digitalRead(23) == LOW ? "LOW" : "UNEXPECTED_HIGH");
+#endif
+#endif
     } else if (*line) Serial.println("Commands: ON, OFF, READ, STATUS, TIMING, RESET");
 }
 void handleSerialCommands() {
@@ -258,6 +306,11 @@ void handleSerialCommands() {
 } // namespace
 
 void setup() {
+#if BREAKER_REPORT_PARKED_CHANNEL2
+    digitalWrite(23, LOW);
+    pinMode(23, OUTPUT);
+    digitalWrite(23, LOW);
+#endif
     digitalWrite(MOSFET_PIN, LOW);
     pinMode(MOSFET_PIN, OUTPUT);
     digitalWrite(MOSFET_PIN, LOW);
@@ -304,6 +357,9 @@ void setup() {
     startOled();
 }
 void loop() {
+#if BREAKER_REPORT_PARKED_CHANNEL2
+    digitalWrite(23, LOW); // Channel 2 remains OFF; this profile adds metering, not ON control.
+#endif
     if (watchdogReady) esp_task_wdt_reset();
     const bool before = controller.on;
     refreshHealth();
@@ -321,3 +377,5 @@ void loop() {
     publishOled();
     delay(2); // Yield to FreeRTOS; serial parsing never waits for a newline.
 }
+
+#endif // BREAKER_DUAL_OUTPUT_DEMO

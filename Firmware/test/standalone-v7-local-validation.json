@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-02",
+  "firmware": "pzem-v1-dual-demo-7",
+  "profile": "esp32dev_dual_demo",
+  "main_compatibility": "85f315ff90ac5bb82f9d6c4840a5bef1a56bbee5",
+  "checks": {
+    "platformio_build": "PASS; 995193 bytes flash, 50368 bytes RAM",
+    "backend": "120 passed, 0 failed; disposable local PostgreSQL databases",
+    "frontend": "41 passed, 0 failed; lint and production build passed",
+    "dual_controller": "103 assertions and disposable backend command/ACK contract passed",
+    "physical_button_logic": "35 debounce, hold/release, cold-start, disarm, rollover and OLED checks passed",
+    "existing_controller": "8233 reliability assertions passed",
+    "existing_protocol": "27 assertions passed",
+    "existing_oled": "Missing/stale data, no load, backend age and rollover checks passed"
+  },
+  "changes": [
+    "Hold BOOT 3 seconds and release to request existing guarded 5-minute arm lease; short press disarms",
+    "OLED 3 shows arming state and lease time; output ON remains limited to 30 seconds with 5-second cooldown",
+    "Frontend explicitly recognizes known dual-demo versions 6 and 7; unknown/probe images cannot enable ON",
+    "Public reference migration moved to 10 after main's alert 8 and panel 9; old local prototype preserved",
+    "Serial observers recognize normal versions 6 and 7"
+  ],
+  "hardware_validation": {
+    "flash": "PASS; esptool wrote application and verified hash on COM3, 2026-12-02",
+    "postflash": "30-second v7 capture: both outputs LOW/disarmed, timers/storage ready, both sensors ERROR with AC OFF, no observed crash/reset, 18/18 HTTP200",
+    "railway": "Authenticated observer confirms v7, online, both channel outputs OFF",
+    "standalone_power_and_button": {
+      "powerboost": "FAIL: operator confirmed USB removed and OLEDs on; Railway subsequently reported controller offline; arming and powered switching not attempted",
+      "observer": {
+        "polls": 106,
+        "successful_polls": 106,
+        "errors": 0,
+        "distinct_heartbeats": 29,
+        "longest_server_heartbeat_gap_ms": 22074,
+        "longest_observer_poll_gap_ms": 2018,
+        "maximum_reported_contact_age_s": 134,
+        "server_offline_observations": 52,
+        "both_channels_observed": true,
+        "all_observed_outputs_off": true,
+        "first_server_contact": "2026-12-02T17:22:44.827Z",
+        "last_server_contact": "2026-12-02T17:24:01.360Z",
+        "limits": "Two-second observer polling and about three-second firmware reporting. Heartbeat gaps are not precise power-outage durations; a short reboot cannot be excluded without independent uptime/boot evidence."
+      },
+      "evidence": "standalone-v7-powerboost-01.json",
+      "physical_button": "Not yet verified on hardware",
+      "cause": "Unknown; requires OLED state and serial diagnostics after USB restoration. Do not infer power/wiring or firmware cause from cloud timestamps alone."
+    },
+    "usb_restored_diagnostic": {
+      "capture_at": "2026-12-02T12:29:20.340379-05:00",
+      "intentional_host_reset": false,
+      "checks": {
+        "serial capture completed": true,
+        "exact bounded profile identified": true,
+        "both channels answer status": true,
+        "storage and cutoff timers ready": true,
+        "no crash or unexpected reset": true,
+        "both GPIOs remain LOW": true
+      },
+      "http_requests": 16,
+      "http200": 16,
+      "nonpersisted_samples": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "sequence_range": [
+        790537,
+        790545
+      ],
+      "pre_removal_sequence_range": [
+        325643,
+        325653
+      ],
+      "interpretation": "The sampling counter returned to a low value and sequence reservation range advanced since the pre-removal capture, consistent with restarts between captures. Exact reset reason is not logged by this image. Supply dip, power-path/EN behavior, and other causes remain unproven.",
+      "operator_powerboost_observation": "LOW/LBO indicator OFF; PowerBoost charger input was unplugged; only ESP32 computer USB reconnected"
+    }
+  },
+  "limitations": [
+    "Current Railway ML model unchanged; public power candidates remain ambiguous and do not establish recognition accuracy",
+    "Prior 3307 ms energized capture timing miss retained; investigation declined by operator",
+    "Prior Wi-Fi test used an OFF-only instrumented v6 copy, not a router outage against v7",
+    "Existing PowerBoost test does not establish full battery runtime"
+  ],
+  "publication": "No commit, push, Railway migration or hosted deployment performed",
+  "firmware_binary_sha256": "a0e7a2df0690a713bd0801e6499f1f79c6c2129e0fffe0df2ecb57761d9edfe5"
+}

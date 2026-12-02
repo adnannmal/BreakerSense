@@ -11,3 +11,11 @@ test/*.obj
 test/protocol_fixtures.json
 test/*.log
 test/*-summary.json
+
+test/*-state.json
+
+test/parked_protocol_fixtures.json
+
+test/two_pzem_protocol_fixtures.json
+
+test/dual_demo_fixtures.json

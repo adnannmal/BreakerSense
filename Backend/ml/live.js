@@ -9,6 +9,7 @@
 const { extractApplianceEvent, recentEventWindow, toVector, DEFAULTS: FEATURE_DEFAULTS } = require("./features");
 const { predictKnn } = require("./classifier");
 const { median } = require("./stats");
+const { lookupReferences } = require("./references");
 
 const CONFIDENCE_METHOD = "knn_vote_share (heuristic agreement of the nearest recordings, not a probability)";
 const STALE_READING_MS = 30 * 1000;
@@ -42,13 +43,17 @@ async function classifyRecent(db, { userId, breakerId, minutes = liveConfig().wi
   if (!m) return { status: "LEARNING", model: null };
 
   const r = await db.query(
-    `SELECT created_at, voltage, current, power, power_factor FROM readings_log
-     WHERE breaker_id = $1 AND created_at >= NOW() - make_interval(mins => $2::int)
-     ORDER BY created_at`,
+    `SELECT r.created_at, r.voltage, r.current, r.power, r.power_factor, b.sensor_status
+     FROM readings_log r JOIN breakers b ON b.breaker_id = r.breaker_id
+     WHERE r.breaker_id = $1 AND r.created_at >= NOW() - make_interval(mins => $2::int)
+     ORDER BY r.created_at`,
     [breakerId, minutes]
   );
   const rows = r.rows;
   const last = rows[rows.length - 1];
+  if (last && (last.sensor_status === "error" || last.sensor_status === "offline")) {
+    return { status: "NO_RECENT_DATA", reason: "SENSOR_FAULT", model: m };
+  }
   if (!last || Date.now() - new Date(last.created_at).getTime() > STALE_READING_MS) {
     return { status: "NO_RECENT_DATA", model: m };
   }
@@ -87,6 +92,7 @@ async function classifyRecent(db, { userId, breakerId, minutes = liveConfig().wi
     status: "OK",
     model: m,
     prediction: p,
+    reference_evidence: await lookupReferences(db, ev.features.power_w),
     features: ev.features,
     onset_detected: ev.onset_detected,
     window,
@@ -99,11 +105,11 @@ async function savePrediction(db, { userId, breakerId, result, source }) {
   const p = result.prediction;
   const saved = await db.query(
     `INSERT INTO ml_predictions (user_id, breaker_id, model_id, appliance_label, confidence, is_unknown, unknown_reason,
-                                 features, window_from, window_to, source, measured_at, power_w)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13)
+                                 features, window_from, window_to, source, measured_at, power_w, reference_evidence)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13, $14::jsonb)
      RETURNING *`,
     [userId, breakerId, result.model.id, p.label, p.confidence, p.is_unknown, p.reason, JSON.stringify(result.features),
-      result.window.from, result.window.to, source, result.measured_at, result.power_w]
+      result.window.from, result.window.to, source, result.measured_at, result.power_w, JSON.stringify(result.reference_evidence || null)]
   );
   return saved.rows[0];
 }
@@ -121,6 +127,17 @@ function isFresh(row, seconds) {
   return Boolean(row) && Date.now() - new Date(row.predicted_at).getTime() <= seconds * 1000;
 }
 
+// A recent prediction is not current if it describes a different load. Missing
+// power metadata cannot establish compatibility and must trigger a new guess.
+function matchesCurrentLoad(guess, currentPowerW) {
+  if (!guess || guess.power_w == null || currentPowerW == null) return false;
+  const previous = Number(guess.power_w);
+  const current = Number(currentPowerW);
+  return Number.isFinite(previous) && Number.isFinite(current) &&
+    previous >= FEATURE_DEFAULTS.noLoadW && current >= FEATURE_DEFAULTS.noLoadW &&
+    Math.abs(current - previous) <= Math.max(FEATURE_DEFAULTS.onsetMinDeltaW, 0.25 * Math.max(current, previous));
+}
+
 // Called for every stored reading. Classifies at most once per interval and saves the guess.
 // Returns the freshest usable guess (new or recently saved) or null. Never throws: a failure
 // here must not lose the reading.
@@ -128,15 +145,16 @@ async function classifyLive(db, breaker, currentPowerW = null) {
   const cfg = liveConfig();
   if (!cfg.enabled) return null;
   try {
+    const model = await latestModel(db, breaker.user_id);
+    if (!model) return null;
     const previous = await latestSavedGuess(db, breaker.breaker_id);
     // Re-use the last guess inside the interval, unless the load clearly changed since then.
-    const prevPower = previous && previous.power_w !== null ? Number(previous.power_w) : null;
-    const loadChanged =
-      currentPowerW !== null && prevPower !== null && Math.abs(currentPowerW - prevPower) > Math.max(FEATURE_DEFAULTS.onsetMinDeltaW, 0.25 * Math.max(currentPowerW, prevPower));
-    if (previous && previous.source === "live" && cfg.intervalSeconds > 0 && isFresh(previous, cfg.intervalSeconds) && !loadChanged) {
+    if (previous && previous.source === "live" && cfg.intervalSeconds > 0 &&
+        String(previous.model_id) === String(model.id) && isFresh(previous, cfg.intervalSeconds) &&
+        matchesCurrentLoad(previous, currentPowerW)) {
       return previous;
     }
-    const result = await classifyRecent(db, { userId: breaker.user_id, breakerId: breaker.breaker_id });
+    const result = await classifyRecent(db, { userId: breaker.user_id, breakerId: breaker.breaker_id, model });
     if (result.status !== "OK") return null;
     const saved = await savePrediction(db, { userId: breaker.user_id, breakerId: breaker.breaker_id, result, source: "live" });
     return { ...saved, model_version: result.model.model_version };
@@ -155,4 +173,5 @@ module.exports = {
   latestSavedGuess,
   classifyLive,
   isFresh,
+  matchesCurrentLoad,
 };

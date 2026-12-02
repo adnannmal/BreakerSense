@@ -1,5 +1,29 @@
 # ESP32 setup
 
+## Current two-breaker standalone demo
+
+The demonstrated two-breaker fixture uses **`esp32dev_dual_demo`**, firmware
+`pzem-v1-dual-demo-7`. Build/upload that explicit PlatformIO environment; the
+default `esp32dev` profile remains ON-disabled. Its pin map is in
+[HARDWARE_WIRING.md](HARDWARE_WIRING.md), and the operating sequence is in
+[../DEMO_STARTUP_CHECKLIST.md](../DEMO_STARTUP_CHECKLIST.md).
+
+The installed program runs from the existing PowerBoost 1000C 5V/GND connection
+without computer USB. After normal startup, hold **BOOT for at least 3 seconds,
+then release** to request a 5-minute arming lease. Both meters, network/time,
+storage and cutoff timers must pass the existing checks. Both outputs remain
+OFF until separate authenticated dashboard ON commands. Each ON is limited to
+30 seconds, with a 5-second cooldown. A short BOOT press disarms both outputs.
+Pressing BOOT while already armed only disarms; rearming requires a fresh hold.
+Never hold BOOT through power-on or EN/RESET: GPIO0 selects download mode then.
+
+OLED 3 shows DISARMED or the remaining arming time. Readings and Railway command
+polling work without a USB serial connection. The local dashboard still requires
+its Vite host to run; the controller can also use a deployed compatible dashboard.
+Firmware v7 must be accompanied by the frontend's explicit v7 capability support.
+No Wi-Fi credentials, device keys, firmware binaries or local database directories
+belong in Git.
+
 ## 1. Register the breaker
 
 In the BreakerSense dashboard, add a breaker and assign its logical circuit/channel

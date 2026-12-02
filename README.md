@@ -31,8 +31,7 @@ with `COMMAND_TTL_SECONDS`; clients should use the returned `expires_at`, not as
 a fixed timeout. `APPLIED` means firmware reported its output state (or legacy
 firmware reported a matching state), not that physical contactor position was
 independently verified. The UI shows that distinction and disables control for
-channels beyond channel 1 because the checked-in ESP32 firmware currently implements
-only channel 1.
+ON for unknown firmware. The explicit `esp32dev_dual_demo` profile supports channels 1 and 2, with a local 5-minute arming lease, 30-second ON cap and 5-second cooldown. Its standalone v7 build accepts a 3-second BOOT hold and release to arm. Default non-demo builds still disable ON.
 
 The backend and firmware independently reject unsafe ON requests. The supplied
 firmware builds disable remote ON by default; enabling it requires a reviewed,
@@ -113,3 +112,33 @@ user-facing resolve endpoint.
 Appliance-update events, live anomaly events, and email delivery are not currently
 available; the dashboard labels those capabilities as unavailable rather than
 simulating notifications or delivery.
+
+## Standalone demonstration and local development
+
+See [DEMO_STARTUP_CHECKLIST.md](DEMO_STARTUP_CHECKLIST.md) for the two-breaker startup,
+physical arming, dashboard operation and shutdown sequence. The ESP32's installed
+program, Wi-Fi telemetry and V1 command polling run without a computer USB cable.
+The existing PowerBoost 1000C output powers the ESP32's 5V/GND input; PZEM AC and
+the 24 V DC coil supply remain separate. BOOT held during reset enters the ESP32
+download mode; perform the arming hold only after normal startup.
+
+For the local dashboard, the ignored Vite demo environment proxies `/backend` to
+the existing Railway backend. Run `node node_modules/vite/bin/vite.js --mode demo
+--host 127.0.0.1 --port 5183 --strictPort` from `Frontend`, then open
+http://127.0.0.1:5183/ and sign into the existing account. A computer is needed to
+serve this local UI, but not to power or operate the ESP32; a deployed compatible UI
+can be used from another networked device.
+
+## Local full-system and ML testing
+
+See [tests/system/README.md](tests/system/README.md) for isolated API/control/ML
+testing and session-level reports. These tests use a disposable local database;
+synthetic accuracy does not establish real appliance recognition accuracy.
+
+The packaged, source-attributed public power reference catalogue is described in
+[Backend/docs/PUBLIC_APPLIANCE_REFERENCES.md](Backend/docs/PUBLIC_APPLIANCE_REFERENCES.md).
+Migration 10 creates and seeds it after main's alert (8) and panel (9) migrations.
+The catalogue gives ambiguous power-based candidates, independently of the trained
+ML label; it does not retrain or replace existing models. Raw downloads and local
+database files stay ignored. Push the catalogue, licence, migration and related
+source together; do not push credentials or local database directories.

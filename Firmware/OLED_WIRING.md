@@ -61,3 +61,13 @@ and intended page before adding the next.
 
 References: [Adafruit SSD1306 driver](https://github.com/adafruit/Adafruit_SSD1306),
 [ESP32 I2C API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/i2c.html).
+
+
+## Two-meter profile (2026-12-02)
+
+`esp32dev_two_pzem` retains all three original SDA/SCL pairs. Display 1 shows
+meter 1 measurements; display 2 now shows meter 2 measurements instead of the
+controller page; display 3 retains connection status and shows both GPIO states.
+Each meter independently shows PZEM UNAVAILABLE on a missing/stale sample. Both
+outputs remain ON-disabled. The legacy single-meter profile retains its original
+measurements/controller/connection layout.

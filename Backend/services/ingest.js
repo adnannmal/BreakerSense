@@ -9,7 +9,7 @@
 //   breaker ID is distinct from the controller ID.
 
 const { hasMeasurement } = require("../validation/readings");
-const { classifyLive, liveConfig, isFresh } = require("../ml/live");
+const { classifyLive, liveConfig, isFresh, matchesCurrentLoad } = require("../ml/live");
 
 // Which metrics raise simple threshold alerts. Power has its own rule below (hysteresis,
 // cooldown and the appliance guess in the message).
@@ -201,7 +201,7 @@ async function evaluatePowerAlert(db, breaker, value, guess) {
   // Only describe the appliance if the guess is recent and was made on a similar load.
   const usable =
     guess && isFresh(guess, liveConfig().maxGuessAgeSeconds) &&
-    (guess.power_w === null || Math.abs(Number(guess.power_w) - value) <= 0.25 * Math.max(value, Number(guess.power_w)))
+    matchesCurrentLoad(guess, value)
       ? guess
       : null;
 
@@ -211,14 +211,15 @@ async function evaluatePowerAlert(db, breaker, value, guess) {
     const label = usable && !usable.is_unknown ? usable.appliance_label : null;
     const conf = usable && !usable.is_unknown ? usable.confidence : null;
 
-    // Already alerting: keep the one row, and name the appliance once a guess is available.
+    // Keep one incident, refresh its current load description, and retain its
+    // peak severity until resolved. Never pin a previous appliance to a new load.
     const open = await db.query(
       `UPDATE alerts SET last_seen_at = NOW(), observed_value = GREATEST(observed_value, $2),
-              message = CASE WHEN appliance_label IS NULL AND $3::text IS NOT NULL THEN $4 ELSE message END,
-              appliance_confidence = CASE WHEN appliance_label IS NULL AND $3::text IS NOT NULL THEN $5 ELSE appliance_confidence END,
-              appliance_label = COALESCE(appliance_label, $3::text)
+              message = $4, appliance_confidence = $5, appliance_label = $3::text,
+              severity = CASE WHEN severity = 'High' OR $6::text = 'High' THEN 'High' ELSE $6::text END,
+              threshold_value = $7
        WHERE breaker_id = $1 AND metric = 'power' AND resolved = FALSE RETURNING id`,
-      [breaker.breaker_id, value, label, message, conf]
+      [breaker.breaker_id, value, label, message, conf, severity, limit]
     );
     if (open.rows.length) return;
 

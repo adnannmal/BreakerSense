@@ -118,6 +118,11 @@ export function createApiClient({
     });
   },
 
+  getController: (controllerId) =>
+    request(`/api/controllers/${encodeURIComponent(controllerId)}`, {
+      headers: authHeaders(),
+    }),
+
   getPanels: () =>
     request("/api/panels", {
       headers: authHeaders(),

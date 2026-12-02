@@ -1,0 +1,287 @@
+{
+  "source_test": "PowerBoost / computer USB removal; read-only Railway observation",
+  "controller_id": "esp32-1",
+  "started_at": "2026-12-02T07:34:22.550Z",
+  "stopped_at": "2026-12-02T07:43:02.196Z",
+  "events": [
+    {
+      "at": "2026-12-02T07:34:22.550Z",
+      "description": "Baseline monitoring started; computer USB still connected"
+    },
+    {
+      "at": "2026-12-02T07:35:12.624Z",
+      "description": "External USB removal requested: disconnect ESP32 computer USB; PowerBoost charger USB also absent for battery-only test"
+    },
+    {
+      "at": "2026-12-02T07:37:25.953Z",
+      "description": "Operator confirmed ESP32 computer USB disconnected and all three OLEDs stayed on; COM3 absent; PowerBoost charger-input state awaiting confirmation"
+    },
+    {
+      "at": "2026-12-02T07:39:02.847Z",
+      "description": "BATTERY_ONLY_CONFIRMED: operator says PowerBoost charger input was already unplugged; ESP32 computer USB disconnected; three OLEDs stayed on; PZEM AC and 24 V OFF"
+    },
+    {
+      "at": "2026-12-02T07:40:38.898Z",
+      "description": "COMPUTER_USB_RECONNECT_REQUESTED: battery-only hold complete; reconnect only ESP32 computer USB; leave PowerBoost charger unplugged and PZEM AC/24 V OFF; do not press RESET"
+    },
+    {
+      "at": "2026-12-02T07:41:25.471Z",
+      "description": "COMPUTER_USB_RECONNECTED: operator confirms computer USB reconnected and all three OLEDs stayed on; PowerBoost charger, PZEM AC and 24 V remain OFF; RESET untouched"
+    }
+  ],
+  "methodology": "Fixed owner-scoped controller GET polling; no command, arm, train, or flash operation. Actual removal/reconnection happens between the request and operator-confirmed markers. Contacts include both device polls and telemetry; per-channel telemetry contacts are also reported. Observer polling can skip a server update, so gaps are observed reporting intervals, not exact power interruption durations.",
+  "overall": {
+    "polls": 247,
+    "successful_polls": 247,
+    "errors": 0,
+    "distinct_heartbeats": 222,
+    "longest_server_heartbeat_gap_ms": 3592,
+    "longest_observer_poll_gap_ms": 3010,
+    "maximum_reported_contact_age_s": 3,
+    "server_offline_observations": 0,
+    "both_channels_observed": true,
+    "all_observed_outputs_off": true,
+    "first_server_contact": "2026-12-02T07:34:21.567Z",
+    "last_server_contact": "2026-12-02T07:42:59.054Z",
+    "limits": "Two-second observer polling and about three-second firmware reporting. Heartbeat gaps are not precise power-outage durations; a short reboot cannot be excluded without independent uptime/boot evidence.",
+    "per_channel_telemetry": [
+      {
+        "channel": 1,
+        "observations": 247,
+        "distinct_telemetry_contacts": 173,
+        "longest_observed_telemetry_gap_ms": 3586,
+        "all_reported_off": true,
+        "sensor_statuses": [
+          "error"
+        ]
+      },
+      {
+        "channel": 2,
+        "observations": 247,
+        "distinct_telemetry_contacts": 173,
+        "longest_observed_telemetry_gap_ms": 3561,
+        "all_reported_off": true,
+        "sensor_statuses": [
+          "error"
+        ]
+      }
+    ]
+  },
+  "phases": [
+    {
+      "name": "baseline",
+      "from": "2026-12-02T07:34:22.550Z",
+      "to": "2026-12-02T07:35:12.624Z",
+      "duration_s": 50.074,
+      "metrics": {
+        "polls": 25,
+        "successful_polls": 25,
+        "errors": 0,
+        "distinct_heartbeats": 23,
+        "longest_server_heartbeat_gap_ms": 3483,
+        "longest_observer_poll_gap_ms": 2016,
+        "maximum_reported_contact_age_s": 3,
+        "server_offline_observations": 0,
+        "both_channels_observed": true,
+        "all_observed_outputs_off": true,
+        "first_server_contact": "2026-12-02T07:34:21.567Z",
+        "last_server_contact": "2026-12-02T07:35:10.103Z",
+        "limits": "Two-second observer polling and about three-second firmware reporting. Heartbeat gaps are not precise power-outage durations; a short reboot cannot be excluded without independent uptime/boot evidence.",
+        "per_channel_telemetry": [
+          {
+            "channel": 1,
+            "observations": 25,
+            "distinct_telemetry_contacts": 17,
+            "longest_observed_telemetry_gap_ms": 3380,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          },
+          {
+            "channel": 2,
+            "observations": 25,
+            "distinct_telemetry_contacts": 17,
+            "longest_observed_telemetry_gap_ms": 3381,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "removal_transition",
+      "from": "2026-12-02T07:35:12.624Z",
+      "to": "2026-12-02T07:39:02.847Z",
+      "duration_s": 230.223,
+      "metrics": {
+        "polls": 103,
+        "successful_polls": 103,
+        "errors": 0,
+        "distinct_heartbeats": 95,
+        "longest_server_heartbeat_gap_ms": 3487,
+        "longest_observer_poll_gap_ms": 3010,
+        "maximum_reported_contact_age_s": 2,
+        "server_offline_observations": 0,
+        "both_channels_observed": true,
+        "all_observed_outputs_off": true,
+        "first_server_contact": "2026-12-02T07:35:10.103Z",
+        "last_server_contact": "2026-12-02T07:39:00.616Z",
+        "limits": "Two-second observer polling and about three-second firmware reporting. Heartbeat gaps are not precise power-outage durations; a short reboot cannot be excluded without independent uptime/boot evidence.",
+        "per_channel_telemetry": [
+          {
+            "channel": 1,
+            "observations": 103,
+            "distinct_telemetry_contacts": 78,
+            "longest_observed_telemetry_gap_ms": 3586,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          },
+          {
+            "channel": 2,
+            "observations": 103,
+            "distinct_telemetry_contacts": 78,
+            "longest_observed_telemetry_gap_ms": 3561,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "confirmed_battery_only",
+      "from": "2026-12-02T07:39:02.847Z",
+      "to": "2026-12-02T07:40:38.898Z",
+      "duration_s": 96.051,
+      "metrics": {
+        "polls": 48,
+        "successful_polls": 48,
+        "errors": 0,
+        "distinct_heartbeats": 42,
+        "longest_server_heartbeat_gap_ms": 3592,
+        "longest_observer_poll_gap_ms": 2015,
+        "maximum_reported_contact_age_s": 3,
+        "server_offline_observations": 0,
+        "both_channels_observed": true,
+        "all_observed_outputs_off": true,
+        "first_server_contact": "2026-12-02T07:39:02.772Z",
+        "last_server_contact": "2026-12-02T07:40:36.635Z",
+        "limits": "Two-second observer polling and about three-second firmware reporting. Heartbeat gaps are not precise power-outage durations; a short reboot cannot be excluded without independent uptime/boot evidence.",
+        "per_channel_telemetry": [
+          {
+            "channel": 1,
+            "observations": 48,
+            "distinct_telemetry_contacts": 33,
+            "longest_observed_telemetry_gap_ms": 3270,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          },
+          {
+            "channel": 2,
+            "observations": 48,
+            "distinct_telemetry_contacts": 33,
+            "longest_observed_telemetry_gap_ms": 3276,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "usb_restore_transition",
+      "from": "2026-12-02T07:40:38.898Z",
+      "to": "2026-12-02T07:41:25.471Z",
+      "duration_s": 46.573,
+      "metrics": {
+        "polls": 23,
+        "successful_polls": 23,
+        "errors": 0,
+        "distinct_heartbeats": 20,
+        "longest_server_heartbeat_gap_ms": 3469,
+        "longest_observer_poll_gap_ms": 2014,
+        "maximum_reported_contact_age_s": 3,
+        "server_offline_observations": 0,
+        "both_channels_observed": true,
+        "all_observed_outputs_off": true,
+        "first_server_contact": "2026-12-02T07:40:36.635Z",
+        "last_server_contact": "2026-12-02T07:41:23.344Z",
+        "limits": "Two-second observer polling and about three-second firmware reporting. Heartbeat gaps are not precise power-outage durations; a short reboot cannot be excluded without independent uptime/boot evidence.",
+        "per_channel_telemetry": [
+          {
+            "channel": 1,
+            "observations": 23,
+            "distinct_telemetry_contacts": 16,
+            "longest_observed_telemetry_gap_ms": 3212,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          },
+          {
+            "channel": 2,
+            "observations": 23,
+            "distinct_telemetry_contacts": 16,
+            "longest_observed_telemetry_gap_ms": 3212,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "usb_restored",
+      "from": "2026-12-02T07:41:25.471Z",
+      "to": "2026-12-02T07:43:02.196Z",
+      "duration_s": 96.725,
+      "metrics": {
+        "polls": 48,
+        "successful_polls": 48,
+        "errors": 0,
+        "distinct_heartbeats": 44,
+        "longest_server_heartbeat_gap_ms": 3397,
+        "longest_observer_poll_gap_ms": 2015,
+        "maximum_reported_contact_age_s": 2,
+        "server_offline_observations": 0,
+        "both_channels_observed": true,
+        "all_observed_outputs_off": true,
+        "first_server_contact": "2026-12-02T07:41:24.653Z",
+        "last_server_contact": "2026-12-02T07:42:59.054Z",
+        "limits": "Two-second observer polling and about three-second firmware reporting. Heartbeat gaps are not precise power-outage durations; a short reboot cannot be excluded without independent uptime/boot evidence.",
+        "per_channel_telemetry": [
+          {
+            "channel": 1,
+            "observations": 48,
+            "distinct_telemetry_contacts": 32,
+            "longest_observed_telemetry_gap_ms": 3404,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          },
+          {
+            "channel": 2,
+            "observations": 48,
+            "distinct_telemetry_contacts": 32,
+            "longest_observed_telemetry_gap_ms": 3405,
+            "all_reported_off": true,
+            "sensor_statuses": [
+              "error"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

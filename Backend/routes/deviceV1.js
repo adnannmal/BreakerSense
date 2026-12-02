@@ -116,6 +116,7 @@ function createDeviceV1Router() {
         results.push({
           channel_index: ch.channel_index,
           breaker_id: breaker.breaker_id,
+          breaker_name: breaker.name || breaker.breaker_id,
           result: out.stored ? (out.latest_updated ? "STORED" : "STORED_OUT_OF_ORDER") : "STATUS_ONLY",
         });
       }

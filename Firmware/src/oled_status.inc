@@ -94,12 +94,24 @@ void publishOled() {
     oled_pages::Status s;
     s.at = oledPublishedAt; s.reading = lastReading;
     s.sensorAt = controller.sensorAt; s.meter = sampled && controller.meterOk;
+#if BREAKER_ENABLE_SECOND_PZEM
+    s.dualMeters = true;
+    s.secondReading = secondMeter.reading;
+    s.secondSensorAt = secondMeter.at;
+    s.secondMeter = secondMeter.fresh(millis());
+    s.secondOn = digitalRead(23) == HIGH;
+#endif
     s.on = controller.on; s.enabled = ENABLE_OUTPUT_ON;
     s.latched = controller.latched; s.fault = controller.fault;
     s.storage = controller.storageOk; s.wifi = controller.wifi; s.clock = controller.clock;
     s.telemetrySeen = controller.telemetrySeen; s.pollSeen = controller.pollSeen;
     s.telemetryAt = controller.telemetryAt; s.pollAt = controller.pollAt;
     s.telemetry = acceptedTelemetry; s.polls = acceptedPolls; s.errors = apiErrors;
+#if defined(BREAKER_DUAL_OUTPUT_DEMO) && BREAKER_DUAL_OUTPUT_DEMO
+    s.demoMode=true;s.demoArmed=demo.armed;
+    const uint32_t demoAge=uint32_t(millis()-demo.armedAt);
+    s.demoRemainingSeconds=demo.armed && demoAge<dual_demo::LEASE_MS ? (dual_demo::LEASE_MS-demoAge)/1000:0;
+#endif
     xQueueOverwrite(oledQueue, &s);
 }
 #else

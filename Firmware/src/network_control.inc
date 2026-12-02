@@ -8,7 +8,11 @@ struct NetEvent {
     char text[37];
 };
 QueueHandle_t sampleQueue, commandQueue, ackQueue, eventQueue;
+#if defined(BREAKER_DUAL_OUTPUT_DEMO) && BREAKER_DUAL_OUTPUT_DEMO
+bool ackDispatched[2][reliability::HISTORY_SIZE] = {};
+#else
 bool ackDispatched[reliability::HISTORY_SIZE] = {};
+#endif
 bool networkStarted = false;
 uint32_t samples = 0, overwritten = 0;
 uint32_t acceptedTelemetry = 0, acceptedPolls = 0, apiErrors = 0;
@@ -115,6 +119,25 @@ bool sendTelemetry(const Snapshot &s) {
         Serial.println("[API] Telemetry rejected or invalid: response does not confirm this sample.");
         netEvent(EventKind::Failure); return false;
     }
+#if BREAKER_REPORT_PARKED_CHANNEL2
+#if BREAKER_ENABLE_SECOND_PZEM
+    const char *second = device_protocol::telemetryResult(doc, s.sequence, s.secondValid, 2);
+#else
+    const char *second = device_protocol::telemetryResult(doc, s.sequence, false, 2);
+#endif
+    if (!second) {
+        Serial.println("[API] Channel 2 not confirmed by server.");
+        netEvent(EventKind::Failure); return false;
+    }
+#if BREAKER_ENABLE_SECOND_PZEM
+    Serial.printf("[API2] Channel 2 %s; GPIO=%s sensor=%s sample_age=%lu ms\n", second,
+        s.parkedSecondLow ? "OFF" : "ON", s.secondValid ? "OK" : "ERROR",
+        static_cast<unsigned long>(millis() - s.secondSampledAt));
+#else
+    Serial.printf("[API2] Parked channel 2 %s; GPIO=%s sensor=NOT_CONFIGURED\n", second,
+        s.parkedSecondLow ? "OFF" : "ON");
+#endif
+#endif
     netEvent(EventKind::Telemetry, result, s.sequence);
     Serial.printf("[API] V1 telemetry %s seq=%llu sensor=%s sample_age=%lu ms\n", result,
         static_cast<unsigned long long>(s.sequence), s.valid ? "OK" : "ERROR",

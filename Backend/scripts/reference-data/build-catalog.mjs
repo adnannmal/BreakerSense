@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {deriveTrace} from './derive-trace.mjs';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const selection=JSON.parse(fs.readFileSync(path.join(root,'data','tracebase-selection.json')));
+const aliases={'Charger-Smartphone':'phone charger','Charger-PSP':'handheld console charger','WaterKettle':'kettle','Lamp':'lamp','Playstation3':'game console (PlayStation 3)','PC-Desktop':'desktop computer','PC-Laptop':'laptop','TV-CRT':'CRT television','TV-LCD':'LCD television','Monitor-CRT':'CRT monitor','Monitor-TFT':'LCD monitor','BeanToCupCoffeemaker':'espresso machine','VideoProjector':'projector','Projector':'projector'};
+const label=c=>aliases[c]||c.replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('-',' ').toLowerCase();
+const derived=selection.files.map(file=>deriveTrace(fs.readFileSync(path.join(root,'.local-data','tracebase','raw',file.path),'utf8'),file,selection.revision));
+const source={source_key:`tracebase-${selection.revision.slice(0,12)}-power-v1`,dataset_name:'Tracebase',source_url:selection.upstream_url,revision:selection.revision,license:'ODbL-1.0',license_url:'https://opendatacommons.org/licenses/odbl/1-0/',attribution:'Contains information from the tracebase data set (www.tracebase.org), licensed under the Open Database License (ODbL).',region:'Darmstadt, Germany; historical measurements',method:'tracebase-power-reference-v1',features_available:['power_w'],features_unavailable:['power_factor','current_a','apparent_power_va','startup_spike_ratio'],limitations:['Public reference values do not identify a specific appliance.','Different supply conditions, appliances and operating modes may not transfer to the current fixture.','Missing features are not inferred or synthesized.']};
+const signatures=derived.filter(d=>d.split==='reference'&&d.eligible).map(d=>({source_path:d.path,blob_sha:d.sha,source_category:d.category,source_meter_id:d.source_meter_id,appliance_label:label(d.category),power_low_w:d.power_low_w,power_typical_w:d.power_typical_w,power_high_w:d.power_high_w,sample_count:d.sample_count,active_samples:d.active_samples,histogram:d.histogram}));
+const holdout=derived.filter(d=>d.split==='evaluation').map(d=>({source_path:d.path,blob_sha:d.sha,source_category:d.category,source_meter_id:d.source_meter_id,appliance_label:label(d.category),holdout:d.holdout,eligible:d.eligible,windows:d.evaluation_windows}));
+const summary={revision:selection.revision,selected_files:derived.length,selected_categories:new Set(derived.map(d=>d.category)).size,raw_samples:derived.reduce((n,d)=>n+d.sample_count,0),reference_rows:signatures.length,reference_categories:new Set(signatures.map(d=>d.source_category)).size,excluded_reference_files:derived.filter(d=>d.split==='reference'&&!d.eligible).map(d=>({path:d.path,active_samples:d.active_samples})),holdout_files:holdout.length,holdout_windows:holdout.reduce((n,d)=>n+d.windows.length,0),method:source.method,scope:'Selected trace subset; held-out source meter/day evaluation is not accuracy on current 120 V PZEM hardware.'};
+const data=path.join(root,'data');fs.mkdirSync(data,{recursive:true});
+fs.writeFileSync(path.join(data,'appliance-reference-tracebase.json'),JSON.stringify({schema_version:1,source,signatures},null,2));
+fs.writeFileSync(path.join(root,'.local-data','tracebase','holdout.json'),JSON.stringify(holdout,null,2));
+fs.writeFileSync(path.join(root,'.local-data','tracebase','data-summary.json'),JSON.stringify(summary,null,2));
+console.log(JSON.stringify(summary,null,2));

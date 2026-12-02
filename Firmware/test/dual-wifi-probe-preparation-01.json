@@ -1,0 +1,16 @@
+{
+  "scope": "Temporary OFF-only instrumented copy; original firmware source unchanged; no ARM path; controller/hardware permission gates stay revoked. Credentials copied opaquely, never printed. Restore original v6 binary after the radio test.",
+  "unchanged_control_files": [
+    "src/main.cpp",
+    "src/network_control.inc",
+    "src/oled_status.inc",
+    "include/reliability.h",
+    "include/device_protocol.h",
+    "include/dual_demo.h",
+    "include/meter_sampling.h",
+    "include/oled_pages.h",
+    "include/railway_cert.h"
+  ],
+  "test_version": "pzem-v1-dual-6-wifi-probe",
+  "radio_hold_ms": 35000
+}

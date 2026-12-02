@@ -19,6 +19,7 @@ const MIGRATIONS = [
   require("./007_device_channel_label"),
   require("./008_alert_notifications"),
   require("./009_panel_hierarchy"),
+  require("./010_appliance_references"),
 ];
 
 const LOCK_KEY = 4815162342;

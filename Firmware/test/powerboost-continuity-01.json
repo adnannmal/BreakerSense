@@ -1,0 +1,6718 @@
+{
+  "test": "PowerBoost / computer USB removal; read-only Railway observation",
+  "controller_id": "esp32-1",
+  "started_at": "2026-12-02T07:34:22.550Z",
+  "stopped_at": "2026-12-02T07:43:02.196Z",
+  "summary": {
+    "polls": 247,
+    "successful_polls": 247,
+    "errors": 0,
+    "distinct_heartbeats": 222,
+    "longest_server_heartbeat_gap_ms": 3592,
+    "longest_observer_poll_gap_ms": 3010,
+    "maximum_reported_contact_age_s": 3,
+    "server_offline_observations": 0,
+    "both_channels_observed": true,
+    "all_observed_outputs_off": true,
+    "first_server_contact": "2026-12-02T07:34:21.567Z",
+    "last_server_contact": "2026-12-02T07:42:59.054Z",
+    "limits": "Two-second observer polling and about three-second firmware reporting. Heartbeat gaps are not precise power-outage durations; a short reboot cannot be excluded without independent uptime/boot evidence."
+  },
+  "events": [
+    {
+      "at": "2026-12-02T07:34:22.550Z",
+      "description": "Baseline monitoring started; computer USB still connected"
+    },
+    {
+      "at": "2026-12-02T07:35:12.624Z",
+      "description": "External USB removal requested: disconnect ESP32 computer USB; PowerBoost charger USB also absent for battery-only test"
+    },
+    {
+      "at": "2026-12-02T07:37:25.953Z",
+      "description": "Operator confirmed ESP32 computer USB disconnected and all three OLEDs stayed on; COM3 absent; PowerBoost charger-input state awaiting confirmation"
+    },
+    {
+      "at": "2026-12-02T07:39:02.847Z",
+      "description": "BATTERY_ONLY_CONFIRMED: operator says PowerBoost charger input was already unplugged; ESP32 computer USB disconnected; three OLEDs stayed on; PZEM AC and 24 V OFF"
+    },
+    {
+      "at": "2026-12-02T07:40:38.898Z",
+      "description": "COMPUTER_USB_RECONNECT_REQUESTED: battery-only hold complete; reconnect only ESP32 computer USB; leave PowerBoost charger unplugged and PZEM AC/24 V OFF; do not press RESET"
+    },
+    {
+      "at": "2026-12-02T07:41:25.471Z",
+      "description": "COMPUTER_USB_RECONNECTED: operator confirms computer USB reconnected and all three OLEDs stayed on; PowerBoost charger, PZEM AC and 24 V remain OFF; RESET untouched"
+    }
+  ],
+  "samples": [
+    {
+      "started_at": "2026-12-02T07:34:22.550Z",
+      "observed_at": "2026-12-02T07:34:22.779Z",
+      "request_ms": 229,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:21.567Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:21.575Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:21.582Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:24.565Z",
+      "observed_at": "2026-12-02T07:34:24.710Z",
+      "request_ms": 145,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:22.508Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:21.575Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:21.582Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:26.568Z",
+      "observed_at": "2026-12-02T07:34:26.739Z",
+      "request_ms": 171,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:25.682Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:24.570Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:24.574Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:28.575Z",
+      "observed_at": "2026-12-02T07:34:28.765Z",
+      "request_ms": 190,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:27.569Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:27.573Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:27.575Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:30.582Z",
+      "observed_at": "2026-12-02T07:34:30.707Z",
+      "request_ms": 125,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:29.124Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:27.573Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:27.575Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:32.584Z",
+      "observed_at": "2026-12-02T07:34:32.722Z",
+      "request_ms": 138,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:30.571Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:30.577Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:30.582Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:34.594Z",
+      "observed_at": "2026-12-02T07:34:34.734Z",
+      "request_ms": 140,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:33.567Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:33.578Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:33.581Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:36.599Z",
+      "observed_at": "2026-12-02T07:34:36.762Z",
+      "request_ms": 163,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:35.977Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:33.578Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:33.581Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:38.605Z",
+      "observed_at": "2026-12-02T07:34:38.759Z",
+      "request_ms": 154,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:36.565Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:36.569Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:36.575Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:40.607Z",
+      "observed_at": "2026-12-02T07:34:40.770Z",
+      "request_ms": 163,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:39.564Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:39.580Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:39.582Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:42.618Z",
+      "observed_at": "2026-12-02T07:34:42.750Z",
+      "request_ms": 132,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:39.564Z",
+      "seconds_since_seen": 3,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:39.580Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:39.582Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:44.620Z",
+      "observed_at": "2026-12-02T07:34:44.759Z",
+      "request_ms": 138,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:42.953Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:42.960Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:42.963Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:46.632Z",
+      "observed_at": "2026-12-02T07:34:46.766Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:45.951Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:45.578Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:45.581Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:48.646Z",
+      "observed_at": "2026-12-02T07:34:48.815Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:45.951Z",
+      "seconds_since_seen": 3,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:45.578Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:45.581Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:50.662Z",
+      "observed_at": "2026-12-02T07:34:50.818Z",
+      "request_ms": 156,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:49.434Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:48.576Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:48.579Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:52.675Z",
+      "observed_at": "2026-12-02T07:34:52.845Z",
+      "request_ms": 170,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:51.594Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:51.604Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:51.608Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:54.686Z",
+      "observed_at": "2026-12-02T07:34:54.865Z",
+      "request_ms": 179,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:52.692Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:51.604Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:51.608Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:56.695Z",
+      "observed_at": "2026-12-02T07:34:56.837Z",
+      "request_ms": 143,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:55.934Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:54.583Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:54.591Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:34:58.697Z",
+      "observed_at": "2026-12-02T07:34:58.864Z",
+      "request_ms": 167,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:57.576Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:57.585Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:57.591Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:00.701Z",
+      "observed_at": "2026-12-02T07:35:00.833Z",
+      "request_ms": 132,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:34:59.402Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:57.585Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:34:57.591Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:02.702Z",
+      "observed_at": "2026-12-02T07:35:02.839Z",
+      "request_ms": 137,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:00.603Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:00.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:00.614Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:04.716Z",
+      "observed_at": "2026-12-02T07:35:04.885Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:03.574Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:03.582Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:03.586Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:06.729Z",
+      "observed_at": "2026-12-02T07:35:06.905Z",
+      "request_ms": 176,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:06.470Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:03.582Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:03.586Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:08.741Z",
+      "observed_at": "2026-12-02T07:35:08.921Z",
+      "request_ms": 180,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:06.730Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:06.735Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:06.740Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:10.743Z",
+      "observed_at": "2026-12-02T07:35:10.911Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:10.103Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:09.574Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:09.576Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:12.752Z",
+      "observed_at": "2026-12-02T07:35:12.899Z",
+      "request_ms": 148,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:10.103Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:09.574Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:09.576Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:14.759Z",
+      "observed_at": "2026-12-02T07:35:14.893Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:13.295Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:12.584Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:12.587Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:16.765Z",
+      "observed_at": "2026-12-02T07:35:16.898Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:16.551Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:15.602Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:15.609Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:18.771Z",
+      "observed_at": "2026-12-02T07:35:18.943Z",
+      "request_ms": 172,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:18.571Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:18.574Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:18.577Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:20.778Z",
+      "observed_at": "2026-12-02T07:35:20.942Z",
+      "request_ms": 164,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:19.950Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:18.574Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:18.577Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:22.788Z",
+      "observed_at": "2026-12-02T07:35:22.930Z",
+      "request_ms": 142,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:21.587Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:21.593Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:21.610Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:24.801Z",
+      "observed_at": "2026-12-02T07:35:24.975Z",
+      "request_ms": 175,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:24.585Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:24.590Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:24.593Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:26.810Z",
+      "observed_at": "2026-12-02T07:35:26.946Z",
+      "request_ms": 137,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:26.425Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:24.590Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:24.593Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:28.813Z",
+      "observed_at": "2026-12-02T07:35:28.976Z",
+      "request_ms": 162,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:27.585Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:27.592Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:27.595Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:30.827Z",
+      "observed_at": "2026-12-02T07:35:30.988Z",
+      "request_ms": 161,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:30.585Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:30.589Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:30.597Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:32.831Z",
+      "observed_at": "2026-12-02T07:35:32.972Z",
+      "request_ms": 141,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:30.585Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:30.589Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:30.597Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:34.843Z",
+      "observed_at": "2026-12-02T07:35:34.984Z",
+      "request_ms": 142,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:33.589Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:33.593Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:33.595Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:37.797Z",
+      "observed_at": "2026-12-02T07:35:37.954Z",
+      "request_ms": 157,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:36.574Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:36.577Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:36.579Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:40.800Z",
+      "observed_at": "2026-12-02T07:35:40.964Z",
+      "request_ms": 164,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:39.726Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:39.732Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:39.737Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:43.803Z",
+      "observed_at": "2026-12-02T07:35:43.948Z",
+      "request_ms": 145,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:43.213Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:42.607Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:42.612Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:46.796Z",
+      "observed_at": "2026-12-02T07:35:46.925Z",
+      "request_ms": 129,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:46.405Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:45.587Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:45.590Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:49.794Z",
+      "observed_at": "2026-12-02T07:35:49.927Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:48.584Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:48.590Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:48.593Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:52.804Z",
+      "observed_at": "2026-12-02T07:35:52.937Z",
+      "request_ms": 133,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:51.597Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:51.600Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:51.603Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:55.802Z",
+      "observed_at": "2026-12-02T07:35:55.985Z",
+      "request_ms": 184,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:54.584Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:54.588Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:54.592Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:35:58.799Z",
+      "observed_at": "2026-12-02T07:35:58.943Z",
+      "request_ms": 145,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:35:57.587Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:57.592Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:35:57.595Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:01.798Z",
+      "observed_at": "2026-12-02T07:36:01.929Z",
+      "request_ms": 131,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:00.605Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:00.609Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:00.612Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:04.790Z",
+      "observed_at": "2026-12-02T07:36:04.953Z",
+      "request_ms": 163,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:03.622Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:03.627Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:03.630Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:07.796Z",
+      "observed_at": "2026-12-02T07:36:07.968Z",
+      "request_ms": 172,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:06.589Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:06.594Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:06.597Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:10.791Z",
+      "observed_at": "2026-12-02T07:36:10.957Z",
+      "request_ms": 166,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:09.597Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:09.601Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:09.603Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:13.797Z",
+      "observed_at": "2026-12-02T07:36:13.965Z",
+      "request_ms": 167,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:12.723Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:12.738Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:12.755Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:16.794Z",
+      "observed_at": "2026-12-02T07:36:16.932Z",
+      "request_ms": 138,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:16.095Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:15.595Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:15.599Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:19.800Z",
+      "observed_at": "2026-12-02T07:36:19.970Z",
+      "request_ms": 170,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:19.507Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:18.611Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:18.622Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:22.796Z",
+      "observed_at": "2026-12-02T07:36:22.933Z",
+      "request_ms": 137,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:21.589Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:21.594Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:21.601Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:25.799Z",
+      "observed_at": "2026-12-02T07:36:25.940Z",
+      "request_ms": 140,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:24.601Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:24.605Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:24.608Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:28.798Z",
+      "observed_at": "2026-12-02T07:36:28.959Z",
+      "request_ms": 161,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:27.590Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:27.594Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:27.597Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:31.793Z",
+      "observed_at": "2026-12-02T07:36:31.960Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:30.602Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:30.608Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:30.612Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:34.803Z",
+      "observed_at": "2026-12-02T07:36:34.943Z",
+      "request_ms": 140,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:33.590Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:33.595Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:33.598Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:37.804Z",
+      "observed_at": "2026-12-02T07:36:37.966Z",
+      "request_ms": 162,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:36.598Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:36.603Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:36.609Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:40.797Z",
+      "observed_at": "2026-12-02T07:36:40.927Z",
+      "request_ms": 130,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:39.753Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:39.761Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:39.765Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:43.799Z",
+      "observed_at": "2026-12-02T07:36:43.928Z",
+      "request_ms": 129,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:43.125Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:42.602Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:42.606Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:46.791Z",
+      "observed_at": "2026-12-02T07:36:47.018Z",
+      "request_ms": 227,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:46.324Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:45.600Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:45.609Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:48.797Z",
+      "observed_at": "2026-12-02T07:36:48.932Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:46.324Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:45.600Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:45.609Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:50.798Z",
+      "observed_at": "2026-12-02T07:36:50.943Z",
+      "request_ms": 145,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:49.579Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:48.605Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:48.610Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:52.799Z",
+      "observed_at": "2026-12-02T07:36:52.930Z",
+      "request_ms": 131,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:51.599Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:51.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:51.612Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:54.801Z",
+      "observed_at": "2026-12-02T07:36:54.934Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:52.836Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:51.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:51.612Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:56.802Z",
+      "observed_at": "2026-12-02T07:36:56.938Z",
+      "request_ms": 136,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:56.101Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:54.600Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:54.603Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:36:58.807Z",
+      "observed_at": "2026-12-02T07:36:58.980Z",
+      "request_ms": 173,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:36:57.600Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:57.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:57.613Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:00.822Z",
+      "observed_at": "2026-12-02T07:37:00.949Z",
+      "request_ms": 128,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:00.605Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:00.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:36:57.613Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:02.826Z",
+      "observed_at": "2026-12-02T07:37:02.999Z",
+      "request_ms": 173,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:02.606Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:00.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:00.615Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:04.835Z",
+      "observed_at": "2026-12-02T07:37:05.008Z",
+      "request_ms": 172,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:03.609Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:03.614Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:03.617Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:06.849Z",
+      "observed_at": "2026-12-02T07:37:06.992Z",
+      "request_ms": 142,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:06.610Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:06.616Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:06.618Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:08.863Z",
+      "observed_at": "2026-12-02T07:37:09.031Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:06.610Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:06.616Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:06.618Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:10.875Z",
+      "observed_at": "2026-12-02T07:37:11.049Z",
+      "request_ms": 174,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:09.732Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:09.738Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:09.773Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:12.889Z",
+      "observed_at": "2026-12-02T07:37:13.058Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:12.596Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:12.602Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:12.606Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:14.893Z",
+      "observed_at": "2026-12-02T07:37:15.026Z",
+      "request_ms": 133,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:13.079Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:12.602Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:12.606Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:16.900Z",
+      "observed_at": "2026-12-02T07:37:17.034Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:16.295Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:15.619Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:15.622Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:18.913Z",
+      "observed_at": "2026-12-02T07:37:19.084Z",
+      "request_ms": 171,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:18.598Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:18.603Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:18.606Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:20.919Z",
+      "observed_at": "2026-12-02T07:37:21.061Z",
+      "request_ms": 142,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:19.532Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:18.603Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:18.606Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:22.923Z",
+      "observed_at": "2026-12-02T07:37:23.061Z",
+      "request_ms": 139,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:21.604Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:21.607Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:21.610Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:24.923Z",
+      "observed_at": "2026-12-02T07:37:25.058Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:24.599Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:24.604Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:24.607Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:26.926Z",
+      "observed_at": "2026-12-02T07:37:27.078Z",
+      "request_ms": 152,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:26.038Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:24.604Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:24.607Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:28.938Z",
+      "observed_at": "2026-12-02T07:37:29.127Z",
+      "request_ms": 190,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:27.614Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:27.618Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:27.621Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:30.941Z",
+      "observed_at": "2026-12-02T07:37:31.104Z",
+      "request_ms": 164,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:30.602Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:30.606Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:30.609Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:32.955Z",
+      "observed_at": "2026-12-02T07:37:33.129Z",
+      "request_ms": 174,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:32.564Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:30.606Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:30.609Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:34.969Z",
+      "observed_at": "2026-12-02T07:37:35.136Z",
+      "request_ms": 167,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:33.607Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:33.611Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:33.614Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:36.969Z",
+      "observed_at": "2026-12-02T07:37:37.113Z",
+      "request_ms": 144,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:36.602Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:36.606Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:36.613Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:38.971Z",
+      "observed_at": "2026-12-02T07:37:39.156Z",
+      "request_ms": 186,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:36.602Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:36.606Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:36.613Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:40.974Z",
+      "observed_at": "2026-12-02T07:37:41.105Z",
+      "request_ms": 131,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:39.606Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:39.662Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:39.694Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:42.987Z",
+      "observed_at": "2026-12-02T07:37:43.128Z",
+      "request_ms": 141,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:42.453Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:39.662Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:39.694Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:44.994Z",
+      "observed_at": "2026-12-02T07:37:45.174Z",
+      "request_ms": 180,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:43.244Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:43.248Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:43.255Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:46.995Z",
+      "observed_at": "2026-12-02T07:37:47.131Z",
+      "request_ms": 136,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:46.235Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:45.614Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:45.617Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:49.008Z",
+      "observed_at": "2026-12-02T07:37:49.152Z",
+      "request_ms": 144,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:48.616Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:48.625Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:48.629Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:51.014Z",
+      "observed_at": "2026-12-02T07:37:51.175Z",
+      "request_ms": 161,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:49.604Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:48.625Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:48.629Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:53.026Z",
+      "observed_at": "2026-12-02T07:37:53.207Z",
+      "request_ms": 181,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:51.613Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:51.617Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:51.621Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:55.034Z",
+      "observed_at": "2026-12-02T07:37:55.179Z",
+      "request_ms": 145,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:54.605Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:54.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:54.613Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:57.034Z",
+      "observed_at": "2026-12-02T07:37:57.209Z",
+      "request_ms": 175,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:56.128Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:54.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:54.613Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:37:59.043Z",
+      "observed_at": "2026-12-02T07:37:59.210Z",
+      "request_ms": 167,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:37:57.605Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:57.612Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:37:57.614Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:01.043Z",
+      "observed_at": "2026-12-02T07:38:01.172Z",
+      "request_ms": 128,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:00.605Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:00.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:00.613Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:03.051Z",
+      "observed_at": "2026-12-02T07:38:03.179Z",
+      "request_ms": 128,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:02.747Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:00.610Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:00.613Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:05.060Z",
+      "observed_at": "2026-12-02T07:38:05.227Z",
+      "request_ms": 167,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:03.607Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:03.612Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:03.615Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:07.064Z",
+      "observed_at": "2026-12-02T07:38:07.232Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:06.616Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:06.620Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:06.627Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:09.064Z",
+      "observed_at": "2026-12-02T07:38:09.198Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:06.616Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:06.620Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:06.627Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:11.073Z",
+      "observed_at": "2026-12-02T07:38:11.235Z",
+      "request_ms": 162,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:09.610Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:09.613Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:09.616Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:13.075Z",
+      "observed_at": "2026-12-02T07:38:13.255Z",
+      "request_ms": 180,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:12.774Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:12.796Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:12.800Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:15.077Z",
+      "observed_at": "2026-12-02T07:38:15.245Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:12.774Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:12.796Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:12.800Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:17.086Z",
+      "observed_at": "2026-12-02T07:38:17.233Z",
+      "request_ms": 147,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:15.927Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:15.608Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:15.611Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:19.089Z",
+      "observed_at": "2026-12-02T07:38:19.256Z",
+      "request_ms": 167,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:18.612Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:18.616Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:18.619Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:21.100Z",
+      "observed_at": "2026-12-02T07:38:21.229Z",
+      "request_ms": 129,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:19.348Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:18.616Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:18.619Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:23.111Z",
+      "observed_at": "2026-12-02T07:38:23.282Z",
+      "request_ms": 171,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:22.606Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:21.619Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:21.621Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:25.118Z",
+      "observed_at": "2026-12-02T07:38:25.255Z",
+      "request_ms": 137,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:24.611Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:24.618Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:24.622Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:27.121Z",
+      "observed_at": "2026-12-02T07:38:27.253Z",
+      "request_ms": 132,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:25.875Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:24.618Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:24.622Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:29.123Z",
+      "observed_at": "2026-12-02T07:38:29.279Z",
+      "request_ms": 155,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:27.609Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:27.615Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:27.622Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:31.131Z",
+      "observed_at": "2026-12-02T07:38:31.303Z",
+      "request_ms": 173,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:30.634Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:30.645Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:30.649Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:33.135Z",
+      "observed_at": "2026-12-02T07:38:33.310Z",
+      "request_ms": 175,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:32.409Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:30.645Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:30.649Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:35.150Z",
+      "observed_at": "2026-12-02T07:38:35.317Z",
+      "request_ms": 167,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:33.616Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:33.630Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:33.637Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:37.154Z",
+      "observed_at": "2026-12-02T07:38:37.315Z",
+      "request_ms": 161,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:36.609Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:36.615Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:36.617Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:39.167Z",
+      "observed_at": "2026-12-02T07:38:39.334Z",
+      "request_ms": 167,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:36.609Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:36.615Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:36.617Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:41.173Z",
+      "observed_at": "2026-12-02T07:38:41.306Z",
+      "request_ms": 133,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:39.619Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:39.622Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:39.624Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:43.181Z",
+      "observed_at": "2026-12-02T07:38:43.357Z",
+      "request_ms": 176,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:42.935Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:42.943Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:42.946Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:45.193Z",
+      "observed_at": "2026-12-02T07:38:45.330Z",
+      "request_ms": 137,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:42.935Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:42.943Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:42.946Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:47.200Z",
+      "observed_at": "2026-12-02T07:38:47.369Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:46.219Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:45.620Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:45.625Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:49.209Z",
+      "observed_at": "2026-12-02T07:38:49.365Z",
+      "request_ms": 156,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:48.615Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:48.620Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:48.626Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:51.211Z",
+      "observed_at": "2026-12-02T07:38:51.372Z",
+      "request_ms": 161,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:49.743Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:48.620Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:48.626Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:53.214Z",
+      "observed_at": "2026-12-02T07:38:53.357Z",
+      "request_ms": 144,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:53.015Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:51.616Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:51.618Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:55.217Z",
+      "observed_at": "2026-12-02T07:38:55.381Z",
+      "request_ms": 163,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:54.614Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:54.622Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:54.625Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:57.229Z",
+      "observed_at": "2026-12-02T07:38:57.368Z",
+      "request_ms": 139,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:56.256Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:54.622Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:54.625Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:38:59.243Z",
+      "observed_at": "2026-12-02T07:38:59.373Z",
+      "request_ms": 131,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:38:57.611Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:57.616Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:38:57.618Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:01.259Z",
+      "observed_at": "2026-12-02T07:39:01.422Z",
+      "request_ms": 163,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:00.616Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:00.621Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:00.627Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:03.268Z",
+      "observed_at": "2026-12-02T07:39:03.402Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:02.772Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:00.621Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:00.627Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:05.279Z",
+      "observed_at": "2026-12-02T07:39:05.448Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:03.622Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:03.627Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:03.633Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:07.289Z",
+      "observed_at": "2026-12-02T07:39:07.413Z",
+      "request_ms": 124,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:06.619Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:06.642Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:06.675Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:09.294Z",
+      "observed_at": "2026-12-02T07:39:09.459Z",
+      "request_ms": 165,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:06.619Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:06.642Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:06.675Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:11.296Z",
+      "observed_at": "2026-12-02T07:39:11.433Z",
+      "request_ms": 137,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:09.608Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:09.615Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:09.621Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:13.299Z",
+      "observed_at": "2026-12-02T07:39:13.459Z",
+      "request_ms": 161,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:12.798Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:12.802Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:12.806Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:15.306Z",
+      "observed_at": "2026-12-02T07:39:15.441Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:12.798Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:12.802Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:12.806Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:17.313Z",
+      "observed_at": "2026-12-02T07:39:17.454Z",
+      "request_ms": 140,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:16.180Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:15.621Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:15.624Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:19.316Z",
+      "observed_at": "2026-12-02T07:39:19.480Z",
+      "request_ms": 164,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:18.617Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:18.622Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:18.625Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:21.328Z",
+      "observed_at": "2026-12-02T07:39:21.463Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:19.366Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:18.622Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:18.625Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:23.340Z",
+      "observed_at": "2026-12-02T07:39:23.506Z",
+      "request_ms": 166,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:22.629Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:21.632Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:21.636Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:25.351Z",
+      "observed_at": "2026-12-02T07:39:25.481Z",
+      "request_ms": 130,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:24.618Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:24.623Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:24.625Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:27.357Z",
+      "observed_at": "2026-12-02T07:39:27.486Z",
+      "request_ms": 129,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:25.883Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:24.623Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:24.625Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:29.371Z",
+      "observed_at": "2026-12-02T07:39:29.525Z",
+      "request_ms": 154,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:27.627Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:27.632Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:27.639Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:31.371Z",
+      "observed_at": "2026-12-02T07:39:31.497Z",
+      "request_ms": 126,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:30.622Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:30.628Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:30.631Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:33.384Z",
+      "observed_at": "2026-12-02T07:39:33.557Z",
+      "request_ms": 173,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:32.707Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:30.628Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:30.631Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:35.386Z",
+      "observed_at": "2026-12-02T07:39:35.521Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:33.625Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:33.631Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:33.637Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:37.398Z",
+      "observed_at": "2026-12-02T07:39:37.536Z",
+      "request_ms": 138,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:36.618Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:36.622Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:36.629Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:39.406Z",
+      "observed_at": "2026-12-02T07:39:39.577Z",
+      "request_ms": 170,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:36.618Z",
+      "seconds_since_seen": 3,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:36.622Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:36.629Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:41.409Z",
+      "observed_at": "2026-12-02T07:39:41.574Z",
+      "request_ms": 165,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:39.650Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:39.653Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:39.659Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:43.414Z",
+      "observed_at": "2026-12-02T07:39:43.583Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:42.755Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:42.761Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:42.767Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:45.415Z",
+      "observed_at": "2026-12-02T07:39:45.558Z",
+      "request_ms": 143,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:42.755Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:42.761Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:42.767Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:47.420Z",
+      "observed_at": "2026-12-02T07:39:47.588Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:46.347Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:45.635Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:45.638Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:49.421Z",
+      "observed_at": "2026-12-02T07:39:49.584Z",
+      "request_ms": 164,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:48.636Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:48.640Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:48.643Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:51.432Z",
+      "observed_at": "2026-12-02T07:39:51.558Z",
+      "request_ms": 126,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:49.665Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:48.640Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:48.643Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:53.443Z",
+      "observed_at": "2026-12-02T07:39:53.585Z",
+      "request_ms": 141,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:53.016Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:51.632Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:51.635Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:55.450Z",
+      "observed_at": "2026-12-02T07:39:55.583Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:54.633Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:54.641Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:54.651Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:57.464Z",
+      "observed_at": "2026-12-02T07:39:57.594Z",
+      "request_ms": 130,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:56.489Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:54.641Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:54.651Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:39:59.474Z",
+      "observed_at": "2026-12-02T07:39:59.608Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:39:57.628Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:57.634Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:39:57.638Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:01.480Z",
+      "observed_at": "2026-12-02T07:40:01.611Z",
+      "request_ms": 130,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:00.627Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:00.631Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:00.636Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:03.486Z",
+      "observed_at": "2026-12-02T07:40:03.687Z",
+      "request_ms": 201,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:03.008Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:00.631Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:00.636Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:05.501Z",
+      "observed_at": "2026-12-02T07:40:05.641Z",
+      "request_ms": 140,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:03.636Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:03.642Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:03.647Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:07.504Z",
+      "observed_at": "2026-12-02T07:40:07.643Z",
+      "request_ms": 138,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:06.631Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:06.635Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:06.637Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:09.510Z",
+      "observed_at": "2026-12-02T07:40:09.673Z",
+      "request_ms": 163,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:06.631Z",
+      "seconds_since_seen": 3,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:06.635Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:06.637Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:11.514Z",
+      "observed_at": "2026-12-02T07:40:11.682Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:09.883Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:09.905Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:09.913Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:13.518Z",
+      "observed_at": "2026-12-02T07:40:13.687Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:13.160Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:12.643Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:12.648Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:15.523Z",
+      "observed_at": "2026-12-02T07:40:15.656Z",
+      "request_ms": 133,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:13.160Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:12.643Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:12.648Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:17.537Z",
+      "observed_at": "2026-12-02T07:40:17.677Z",
+      "request_ms": 139,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:16.710Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:15.650Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:15.653Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:19.549Z",
+      "observed_at": "2026-12-02T07:40:19.678Z",
+      "request_ms": 129,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:18.645Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:18.648Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:18.651Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:21.558Z",
+      "observed_at": "2026-12-02T07:40:21.720Z",
+      "request_ms": 163,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:19.950Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:18.648Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:18.651Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:23.571Z",
+      "observed_at": "2026-12-02T07:40:23.728Z",
+      "request_ms": 157,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:23.188Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:21.642Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:21.645Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:25.585Z",
+      "observed_at": "2026-12-02T07:40:25.720Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:24.640Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:24.645Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:24.647Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:27.599Z",
+      "observed_at": "2026-12-02T07:40:27.756Z",
+      "request_ms": 157,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:26.441Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:24.645Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:24.647Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:29.604Z",
+      "observed_at": "2026-12-02T07:40:29.759Z",
+      "request_ms": 155,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:27.644Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:27.649Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:27.656Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:31.612Z",
+      "observed_at": "2026-12-02T07:40:31.747Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:30.639Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:30.645Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:30.648Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:33.615Z",
+      "observed_at": "2026-12-02T07:40:33.762Z",
+      "request_ms": 147,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:32.967Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:30.645Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:30.648Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:35.620Z",
+      "observed_at": "2026-12-02T07:40:35.776Z",
+      "request_ms": 156,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:33.676Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:33.741Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:33.748Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:37.624Z",
+      "observed_at": "2026-12-02T07:40:37.801Z",
+      "request_ms": 177,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:36.635Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:36.639Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:36.654Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:39.628Z",
+      "observed_at": "2026-12-02T07:40:39.786Z",
+      "request_ms": 159,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:36.635Z",
+      "seconds_since_seen": 3,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:36.639Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:36.654Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:41.639Z",
+      "observed_at": "2026-12-02T07:40:41.804Z",
+      "request_ms": 165,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:39.772Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:39.776Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:39.779Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:43.653Z",
+      "observed_at": "2026-12-02T07:40:43.785Z",
+      "request_ms": 132,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:43.241Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:42.642Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:42.644Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:45.665Z",
+      "observed_at": "2026-12-02T07:40:45.834Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:43.241Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:42.642Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:42.644Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:47.672Z",
+      "observed_at": "2026-12-02T07:40:47.822Z",
+      "request_ms": 150,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:46.630Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:45.652Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:45.661Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:49.677Z",
+      "observed_at": "2026-12-02T07:40:49.842Z",
+      "request_ms": 165,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:48.640Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:48.645Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:48.648Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:51.679Z",
+      "observed_at": "2026-12-02T07:40:51.848Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:49.897Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:48.645Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:48.648Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:53.693Z",
+      "observed_at": "2026-12-02T07:40:53.855Z",
+      "request_ms": 162,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:53.152Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:51.645Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:51.647Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:55.706Z",
+      "observed_at": "2026-12-02T07:40:55.853Z",
+      "request_ms": 147,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:54.645Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:54.651Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:54.660Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:57.710Z",
+      "observed_at": "2026-12-02T07:40:57.877Z",
+      "request_ms": 167,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:56.412Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:54.651Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:54.660Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:40:59.720Z",
+      "observed_at": "2026-12-02T07:40:59.855Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:40:57.650Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:57.655Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:40:57.662Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:01.723Z",
+      "observed_at": "2026-12-02T07:41:01.856Z",
+      "request_ms": 133,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:00.647Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:00.652Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:00.656Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:03.736Z",
+      "observed_at": "2026-12-02T07:41:03.897Z",
+      "request_ms": 161,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:03.142Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:00.652Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:00.656Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:05.741Z",
+      "observed_at": "2026-12-02T07:41:05.899Z",
+      "request_ms": 157,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:03.664Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:03.671Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:03.674Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:07.749Z",
+      "observed_at": "2026-12-02T07:41:07.927Z",
+      "request_ms": 179,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:06.878Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:06.883Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:06.886Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:09.756Z",
+      "observed_at": "2026-12-02T07:41:09.892Z",
+      "request_ms": 136,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:06.878Z",
+      "seconds_since_seen": 3,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:06.883Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:06.886Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:11.764Z",
+      "observed_at": "2026-12-02T07:41:11.931Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:10.264Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:09.656Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:09.658Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:13.764Z",
+      "observed_at": "2026-12-02T07:41:13.933Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:13.444Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:12.664Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:12.667Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:15.774Z",
+      "observed_at": "2026-12-02T07:41:15.914Z",
+      "request_ms": 139,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:13.444Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:12.664Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:12.667Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:17.775Z",
+      "observed_at": "2026-12-02T07:41:17.913Z",
+      "request_ms": 138,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:16.723Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:15.657Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:15.659Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:19.786Z",
+      "observed_at": "2026-12-02T07:41:19.916Z",
+      "request_ms": 130,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:18.659Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:18.664Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:18.668Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:21.788Z",
+      "observed_at": "2026-12-02T07:41:21.922Z",
+      "request_ms": 134,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:20.068Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:18.664Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:18.668Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:23.794Z",
+      "observed_at": "2026-12-02T07:41:23.961Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:23.344Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:21.662Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:21.666Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:25.809Z",
+      "observed_at": "2026-12-02T07:41:25.941Z",
+      "request_ms": 133,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:24.653Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:24.658Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:24.663Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:27.815Z",
+      "observed_at": "2026-12-02T07:41:27.983Z",
+      "request_ms": 168,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:26.584Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:24.658Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:24.663Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:29.827Z",
+      "observed_at": "2026-12-02T07:41:30.028Z",
+      "request_ms": 201,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:27.671Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:27.679Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:27.683Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:31.830Z",
+      "observed_at": "2026-12-02T07:41:32.001Z",
+      "request_ms": 171,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:30.652Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:30.657Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:30.659Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:33.843Z",
+      "observed_at": "2026-12-02T07:41:33.988Z",
+      "request_ms": 145,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:33.090Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:30.657Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:30.659Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:35.856Z",
+      "observed_at": "2026-12-02T07:41:36.032Z",
+      "request_ms": 175,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:33.649Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:33.653Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:33.655Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:37.860Z",
+      "observed_at": "2026-12-02T07:41:38.043Z",
+      "request_ms": 183,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:36.662Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:36.666Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:36.670Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:39.863Z",
+      "observed_at": "2026-12-02T07:41:40.008Z",
+      "request_ms": 145,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:39.608Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:36.666Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:36.670Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:41.878Z",
+      "observed_at": "2026-12-02T07:41:42.021Z",
+      "request_ms": 144,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:39.872Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:39.878Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:39.881Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:43.890Z",
+      "observed_at": "2026-12-02T07:41:44.046Z",
+      "request_ms": 156,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:43.256Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:42.665Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:42.669Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:45.890Z",
+      "observed_at": "2026-12-02T07:41:46.053Z",
+      "request_ms": 163,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:45.656Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:45.660Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:45.663Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:47.890Z",
+      "observed_at": "2026-12-02T07:41:48.049Z",
+      "request_ms": 159,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:46.456Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:45.660Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:45.663Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:49.898Z",
+      "observed_at": "2026-12-02T07:41:50.039Z",
+      "request_ms": 141,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:48.661Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:48.667Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:48.671Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:51.905Z",
+      "observed_at": "2026-12-02T07:41:52.070Z",
+      "request_ms": 165,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:51.655Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:51.658Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:51.660Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:53.915Z",
+      "observed_at": "2026-12-02T07:41:54.066Z",
+      "request_ms": 152,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:52.968Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:51.658Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:51.660Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:55.929Z",
+      "observed_at": "2026-12-02T07:41:56.103Z",
+      "request_ms": 174,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:54.663Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:54.668Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:54.672Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:57.941Z",
+      "observed_at": "2026-12-02T07:41:58.078Z",
+      "request_ms": 137,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:57.666Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:57.680Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:57.690Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:41:59.951Z",
+      "observed_at": "2026-12-02T07:42:00.122Z",
+      "request_ms": 171,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:41:57.666Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:57.680Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:41:57.690Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:01.966Z",
+      "observed_at": "2026-12-02T07:42:02.104Z",
+      "request_ms": 138,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:00.658Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:00.662Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:00.666Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:03.979Z",
+      "observed_at": "2026-12-02T07:42:04.150Z",
+      "request_ms": 171,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:03.650Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:03.654Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:03.657Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:05.993Z",
+      "observed_at": "2026-12-02T07:42:06.128Z",
+      "request_ms": 135,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:03.650Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:03.654Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:03.657Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:08.000Z",
+      "observed_at": "2026-12-02T07:42:08.142Z",
+      "request_ms": 141,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:06.650Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:06.654Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:06.657Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:10.014Z",
+      "observed_at": "2026-12-02T07:42:10.147Z",
+      "request_ms": 133,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:09.578Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:06.654Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:06.657Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:12.024Z",
+      "observed_at": "2026-12-02T07:42:12.180Z",
+      "request_ms": 156,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:09.949Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:09.953Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:09.956Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:14.034Z",
+      "observed_at": "2026-12-02T07:42:14.205Z",
+      "request_ms": 171,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:13.210Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:12.661Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:12.664Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:16.037Z",
+      "observed_at": "2026-12-02T07:42:16.210Z",
+      "request_ms": 173,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:15.657Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:15.661Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:15.664Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:18.046Z",
+      "observed_at": "2026-12-02T07:42:18.212Z",
+      "request_ms": 166,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:16.404Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:15.661Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:15.664Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:20.048Z",
+      "observed_at": "2026-12-02T07:42:20.185Z",
+      "request_ms": 137,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:19.664Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:18.683Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:18.689Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:22.062Z",
+      "observed_at": "2026-12-02T07:42:22.228Z",
+      "request_ms": 165,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:21.663Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:21.670Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:21.673Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:24.070Z",
+      "observed_at": "2026-12-02T07:42:24.201Z",
+      "request_ms": 132,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:22.928Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:21.670Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:21.673Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:26.072Z",
+      "observed_at": "2026-12-02T07:42:26.237Z",
+      "request_ms": 165,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:24.655Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:24.666Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:24.669Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:28.086Z",
+      "observed_at": "2026-12-02T07:42:28.252Z",
+      "request_ms": 166,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:27.686Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:27.693Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:27.697Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:30.091Z",
+      "observed_at": "2026-12-02T07:42:30.277Z",
+      "request_ms": 186,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:29.439Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:27.693Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:27.697Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:32.098Z",
+      "observed_at": "2026-12-02T07:42:32.237Z",
+      "request_ms": 139,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:30.667Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:30.673Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:30.676Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:34.110Z",
+      "observed_at": "2026-12-02T07:42:34.299Z",
+      "request_ms": 189,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:33.665Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:33.671Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:33.675Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:36.122Z",
+      "observed_at": "2026-12-02T07:42:36.258Z",
+      "request_ms": 136,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:33.665Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:33.671Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:33.675Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:38.130Z",
+      "observed_at": "2026-12-02T07:42:38.270Z",
+      "request_ms": 140,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:36.665Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:36.670Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:36.674Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:40.144Z",
+      "observed_at": "2026-12-02T07:42:40.313Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:39.666Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:39.670Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:39.673Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:42.146Z",
+      "observed_at": "2026-12-02T07:42:42.283Z",
+      "request_ms": 137,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:39.666Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:39.670Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:39.673Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:44.150Z",
+      "observed_at": "2026-12-02T07:42:44.325Z",
+      "request_ms": 175,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:43.063Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:43.074Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:43.078Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:46.151Z",
+      "observed_at": "2026-12-02T07:42:46.327Z",
+      "request_ms": 176,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:45.659Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:45.668Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:45.671Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:48.163Z",
+      "observed_at": "2026-12-02T07:42:48.335Z",
+      "request_ms": 172,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:46.115Z",
+      "seconds_since_seen": 2,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:45.668Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:45.671Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:50.174Z",
+      "observed_at": "2026-12-02T07:42:50.315Z",
+      "request_ms": 142,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:49.291Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:48.672Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:48.676Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:52.185Z",
+      "observed_at": "2026-12-02T07:42:52.350Z",
+      "request_ms": 165,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:51.662Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:51.667Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:51.670Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:54.195Z",
+      "observed_at": "2026-12-02T07:42:54.359Z",
+      "request_ms": 164,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:52.551Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:51.667Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:51.670Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:56.204Z",
+      "observed_at": "2026-12-02T07:42:56.359Z",
+      "request_ms": 156,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:55.808Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:54.670Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:54.673Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:42:58.217Z",
+      "observed_at": "2026-12-02T07:42:58.359Z",
+      "request_ms": 142,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:57.690Z",
+      "seconds_since_seen": 0,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:57.693Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:57.697Z"
+        }
+      ]
+    },
+    {
+      "started_at": "2026-12-02T07:43:00.223Z",
+      "observed_at": "2026-12-02T07:43:00.392Z",
+      "request_ms": 169,
+      "controller_id": "esp32-1",
+      "firmware_version": "pzem-v1-dual-demo-6",
+      "last_seen_at": "2026-12-02T07:42:59.054Z",
+      "seconds_since_seen": 1,
+      "online": true,
+      "status": "online",
+      "breakers": [
+        {
+          "id": "esp32-1",
+          "channel": 1,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:57.693Z"
+        },
+        {
+          "id": "esp32-1-ch2",
+          "channel": 2,
+          "output": "OFF",
+          "sensor_status": "error",
+          "last_seen_at": "2026-12-02T07:42:57.697Z"
+        }
+      ]
+    }
+  ]
+}

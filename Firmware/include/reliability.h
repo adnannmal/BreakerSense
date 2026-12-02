@@ -64,7 +64,7 @@ inline uint32_t deadline(const char *s) {
 enum class Result : uint8_t { Rejected, Applied, Failed };
 enum class Reason : uint8_t {
     None, Interrupted, Disabled, Channel, Deadline, Action, Sensor, Network,
-    Clock, Server, Latched, Storage, Full, Gpio, Initialization
+    Clock, Server, Latched, Storage, Full, Gpio, Initialization, Disarmed, Cooldown
 };
 inline const char *reasonText(Reason r) {
     switch (r) {
@@ -83,6 +83,8 @@ inline const char *reasonText(Reason r) {
     case Reason::Full: return "Command journal full";
     case Reason::Gpio: return "GPIO readback mismatch";
     case Reason::Initialization: return "Controller initialization incomplete";
+    case Reason::Disarmed: return "Demo session not armed";
+    case Reason::Cooldown: return "Five-second OFF cooldown active";
     }
     return "Unknown fault";
 }
@@ -127,11 +129,15 @@ public:
     Journal journal{};
     bool storageOk = false, on = false, latched = false;
     bool runtimeReady = true;
+    bool onPermitted = true;
+    uint32_t onAt = 0, stoppedAt = 0;
+    bool cooldownSeen = false;
     bool wifi = false, clock = false, meterOk = false;
     bool telemetrySeen = false, pollSeen = false;
     uint32_t sensorAt = 0, telemetryAt = 0, pollAt = 0;
     Reason fault = Reason::None;
-    explicit Controller(Hardware &h, bool enableOn) : hw(h), enabled(enableOn) {}
+    explicit Controller(Hardware &h, bool enableOn, int channel = 1, uint32_t maximumOnMs = 0, uint32_t minimumOffMs = 0)
+        : hw(h), enabled(enableOn), ownChannel(channel), maxOnMs(maximumOnMs), minOffMs(minimumOffMs) {}
     bool begin(const Journal &loaded, bool valid) {
         if (!hw.output(false)) { fault = Reason::Gpio; latched = true; return false; }
         if (!valid || loaded.magic != JOURNAL_MAGIC || loaded.version != 1 ||
@@ -162,15 +168,19 @@ public:
             elapsed(now, pollAt, SERVER_STALE_MS)) return Reason::Server;
         return Reason::None;
     }
-    bool stop(Reason why = Reason::None) {
+    bool stop(Reason why = Reason::None, uint32_t now = 0) {
         const bool wasOn = on;
         const bool verified = hw.output(false);
         on = false;
+        if (wasOn && minOffMs) { stoppedAt = now; cooldownSeen = true; }
         if (wasOn && why != Reason::None) { latched = true; fault = why; }
         if (!verified) { latched = true; fault = Reason::Gpio; }
         return verified;
     }
-    void enforce(uint32_t now) { if (on && health(now) != Reason::None) stop(health(now)); }
+    void enforce(uint32_t now) {
+        if (on && health(now) != Reason::None) stop(health(now), now);
+        if (on && (!onPermitted || (maxOnMs && elapsed(now, onAt, maxOnMs)))) stop(Reason::None, now);
+    }
     bool reset(uint32_t now) {
         if (on || health(now) != Reason::None) return false;
         if (!hw.output(false)) { fault = Reason::Gpio; latched = true; return false; }
@@ -178,11 +188,14 @@ public:
     }
     Reason turnOn(uint32_t now) {
         if (!enabled) return Reason::Disabled;
+        if (!onPermitted) return Reason::Disarmed;
         if (latched) return Reason::Latched;
         const Reason why = health(now);
         if (why != Reason::None) return why;
-        if (!hw.output(true)) { stop(); latched = true; fault = Reason::Gpio; return Reason::Gpio; }
-        on = true; return Reason::None;
+        if (on) return Reason::None; // Repeated ON never extends a running deadline.
+        if (cooldownSeen && minOffMs && !elapsed(now, stoppedAt, minOffMs)) return Reason::Cooldown;
+        if (!hw.output(true)) { stop(Reason::None, now); latched = true; fault = Reason::Gpio; return Reason::Gpio; }
+        on = true; onAt = now; return Reason::None;
     }
     int find(const char *id) const {
         for (unsigned i = 0; i < HISTORY_SIZE; ++i)
@@ -191,7 +204,7 @@ public:
     }
     Ack execute(const Command &cmd, uint32_t now, uint32_t epoch) {
         int slot = find(cmd.id);
-        if (slot >= 0) { // Never drive GPIO when a command is delivered again.
+        if (slot >= 0 && cmd.channel == ownChannel) { // Never drive GPIO when a command is delivered again.
             journal.history[slot].pending = 1;
             if (!persist()) {
                 journal.history[slot].result = Result::Failed;
@@ -202,7 +215,7 @@ public:
         }
         Ack a{};
         memcpy(a.id, cmd.id, sizeof(a.id));
-        a.knownChannel = cmd.channel == 1;
+        a.knownChannel = cmd.channel == ownChannel;
         a.pending = 1;
         const uint32_t expiry = deadline(cmd.expires);
         const bool current = clock && expiry > epoch && expiry - epoch <= 300;
@@ -211,7 +224,9 @@ public:
         a.reason = !a.knownChannel ? Reason::Channel : !current ? Reason::Deadline :
             strcmp(cmd.action, "OFF") == 0 ? Reason::None :
             strcmp(cmd.action, "ON") != 0 ? Reason::Action :
-            !enabled ? Reason::Disabled : latched ? Reason::Latched : health(now);
+            !enabled ? Reason::Disabled : !onPermitted ? Reason::Disarmed : latched ? Reason::Latched :
+            !on && cooldownSeen && minOffMs && !elapsed(now, stoppedAt, minOffMs) ? Reason::Cooldown : health(now);
+        if (slot >= 0) return a; // Existing ID with a different channel cannot replay or replace its record.
         slot = -1;
         for (unsigned i = 0; i < HISTORY_SIZE; ++i) {
             if (!journal.history[i].id[0] || (clock && epoch > journal.history[i].retainUntil &&
@@ -219,7 +234,7 @@ public:
         }
         if (slot < 0 || !storageOk) {
             // OFF remains available even if persistence is broken or saturated.
-            if (a.knownChannel && current && strcmp(cmd.action, "OFF") == 0) stop();
+            if (a.knownChannel && current && strcmp(cmd.action, "OFF") == 0) stop(Reason::None, now);
             a.reason = !storageOk ? Reason::Storage : Reason::Full;
             a.reportedOn = on; return a;
         }
@@ -234,7 +249,7 @@ public:
         }
         if (a.reason == Reason::None) {
             if (strcmp(cmd.action, "OFF") == 0) {
-                if (!stop()) a.reason = Reason::Gpio;
+                if (!stop(Reason::None, now)) a.reason = Reason::Gpio;
             }
             else a.reason = turnOn(now);
             a.result = a.reason == Reason::None ? Result::Applied : Result::Failed;
@@ -254,6 +269,8 @@ public:
 private:
     Hardware &hw;
     bool enabled;
+    int ownChannel;
+    uint32_t maxOnMs, minOffMs;
     uint64_t next = 1;
     bool persist() {
         journal.checksum = checksum(journal);

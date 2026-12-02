@@ -10,7 +10,8 @@ const { normalizeLabel, parseTime, checkWindow, serializeSession, finalizeSessio
 const { runTraining, TrainingDataError, TARGET_SESSIONS_PER_LABEL, MIN_SESSIONS_PER_LABEL } = require("../ml/train");
 const { DEFAULTS: FEATURE_DEFAULTS, FEATURE_VERSION } = require("../ml/features");
 const { MODEL_TYPE } = require("../ml/classifier");
-const { CONFIDENCE_METHOD, liveConfig, classifyRecent, savePrediction, latestSavedGuess, isFresh, latestModel: latestModelFor } = require("../ml/live");
+const { lookupReferences, referenceRecent } = require("../ml/references");
+const { CONFIDENCE_METHOD, liveConfig, classifyRecent, savePrediction, latestSavedGuess, isFresh, matchesCurrentLoad, latestModel: latestModelFor } = require("../ml/live");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -430,7 +431,8 @@ async function predictionHandler(req, res) {
     if (result.status === "LEARNING") return res.json({ ...empty, status: "LEARNING", message: "No appliance model has been trained yet" });
     const base = { ...empty, model_version: result.model.model_version };
     if (result.status === "NO_RECENT_DATA") {
-      return res.json({ ...base, status: "NO_RECENT_DATA", message: "The breaker has not reported in the last 30 seconds" });
+      return res.json({ ...base, status: "NO_RECENT_DATA", reason: result.reason,
+        message: result.reason === "SENSOR_FAULT" ? "The meter is unavailable; waiting for valid readings" : "The breaker has not reported in the last 30 seconds" });
     }
     if (result.status !== "OK") return res.json({ ...base, status: result.status, reason: result.reason, window: result.window });
 
@@ -451,6 +453,7 @@ async function predictionHandler(req, res) {
       basis: "likely appliance from added power, power factor, power variation and startup spike",
       onset_detected: result.onset_detected,
       features: result.features,
+      reference_evidence: result.reference_evidence,
       window: result.window,
     });
   } catch (err) {
@@ -470,6 +473,7 @@ function serializeGuess(g) {
     confidence: g.confidence,
     confidence_method: CONFIDENCE_METHOD,
     source: g.source || "on_demand",
+    reference_evidence: g.reference_evidence || null,
     model_version: g.model_version || null,
     power_w: g.power_w,
     measured_at: g.measured_at ? new Date(g.measured_at).toISOString() : null,
@@ -502,8 +506,15 @@ router.get("/breakers/:breaker_id/current-guess", async (req, res) => {
     if (!m) return res.json({ ...base, status: "LEARNING", message: "No appliance model has been trained yet" });
     base.model_version = m.model_version;
 
-    const latest = (await pool.query(`SELECT power, measured_at FROM breaker_latest WHERE breaker_id = $1`, [breakerId])).rows[0];
+    const latest = (await pool.query(
+      `SELECT l.power, l.measured_at, b.sensor_status FROM breaker_latest l
+       JOIN breakers b ON b.breaker_id = l.breaker_id WHERE l.breaker_id = $1`, [breakerId]
+    )).rows[0];
     const reading = latest ? { power_w: latest.power, measured_at: new Date(latest.measured_at).toISOString() } : null;
+    if (latest && (latest.sensor_status === "error" || latest.sensor_status === "offline")) {
+      return res.json({ ...base, status: "NO_RECENT_DATA", reason: "SENSOR_FAULT", reading,
+        message: "The meter is unavailable; waiting for valid readings" });
+    }
     if (!latest || Date.now() - new Date(latest.measured_at).getTime() > STALE_AFTER_MS) {
       return res.json({ ...base, status: "NO_RECENT_DATA", reading, message: "The breaker has not reported in the last 30 seconds" });
     }
@@ -512,7 +523,7 @@ router.get("/breakers/:breaker_id/current-guess", async (req, res) => {
     }
 
     const g = await latestSavedGuess(pool, breakerId);
-    if (!g || !isFresh(g, maxGuessAgeSeconds)) {
+    if (!g || !isFresh(g, maxGuessAgeSeconds) || String(g.model_id) !== String(m.id) || !matchesCurrentLoad(g, latest.power)) {
       return res.json({ ...base, status: "WAITING", reading, message: "Load detected; no guess yet (needs a few readings)" });
     }
     const guess = serializeGuess(g);
@@ -526,6 +537,7 @@ router.get("/breakers/:breaker_id/current-guess", async (req, res) => {
       age_seconds: Math.round((Date.now() - new Date(g.predicted_at).getTime()) / 1000),
       reading,
       guess,
+      reference_evidence: guess.reference_evidence,
     });
   } catch (err) {
     console.error("Current guess error:", err.message);
@@ -550,6 +562,24 @@ router.get("/breakers/:breaker_id/predictions", async (req, res) => {
     console.error("List predictions error:", err.message);
     return fail(res, 500, "INTERNAL_ERROR", "Could not load predictions");
   }
+});
+
+// Public references can suggest types even before a user has a trained model.
+// They remain read-only supporting evidence and never become a confident label.
+router.get('/appliance-references', async (req,res) => {
+  const raw=req.query.power_w;
+  if(typeof raw!=='string'||!raw.trim()||!Number.isFinite(Number(raw))||Number(raw)<0||Number(raw)>10000)
+    return fail(res,400,'VALIDATION_ERROR','power_w must be a finite number 0-10000',{field:'power_w'});
+  return res.json(await lookupReferences(pool,Number(raw)));
+});
+router.get('/breakers/:breaker_id/reference-guess',async(req,res)=>{
+  const minutes=req.query.minutes===undefined?3:Number(req.query.minutes);
+  if(!Number.isInteger(minutes)||minutes<1||minutes>30) return fail(res,400,'VALIDATION_ERROR','minutes must be an integer 1-30',{field:'minutes'});
+  try{
+    if(!(await ownsBreaker(req.userId,req.params.breaker_id)))return fail(res,404,'BREAKER_NOT_FOUND','Breaker not found');
+    return res.json({breaker_id:req.params.breaker_id,appliance_label:null,confidence:null,
+      ...await referenceRecent(pool,{breakerId:req.params.breaker_id,minutes})});
+  }catch(error){console.error('Reference guess error:',error.message);return fail(res,500,'INTERNAL_ERROR','Could not load appliance references');}
 });
 
 module.exports = router;

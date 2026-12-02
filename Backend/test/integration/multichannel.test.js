@@ -331,3 +331,19 @@ test("PATCH breaker thresholds drive per-breaker alerts; DELETE non-alias breake
   );
   assert.equal((await h.request("GET", "/api/breakers/ctrl-a-ch3", { token: userA.token })).status, 404);
 });
+
+test("v1 status-only telemetry returns the current name for the reported breaker", async () => {
+  const rename = await h.request("PATCH", "/api/devices/ctrl-a", {
+    token: userA.token, body: { nickname: "Main Panel" },
+  });
+  assert.equal(rename.status, 200);
+
+  const report = await h.telemetry(keyA, {
+    controller_id: "ctrl-a",
+    channels: [{ channel_index: 1, sensor_ok: false }],
+  });
+  assert.equal(report.status, 200);
+  assert.deepEqual(report.body.channels, [{
+    channel_index: 1, breaker_id: "ctrl-a", breaker_name: "Main Panel", result: "STATUS_ONLY",
+  }]);
+});

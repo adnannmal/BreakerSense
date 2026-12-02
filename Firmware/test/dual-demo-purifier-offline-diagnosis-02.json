@@ -1,0 +1,583 @@
+{
+  "scope": "Offline reconstruction from actual serial values and logged sample intervals; approximate relative timestamps. The augmented model uses 15 frozen local vectors plus 2 old Railway recordings, so it is not the exact Railway 17-example artifact. Frozen model and Railway unchanged.",
+  "parsed_actual_samples": 35,
+  "frozen_unknown_distance": 5.5357,
+  "training_ranges": {
+    "fan": {
+      "n": 5,
+      "power_w_range": [
+        21.149999999999995,
+        22.2
+      ],
+      "pf_range": [
+        0.961,
+        0.97
+      ]
+    },
+    "lamp": {
+      "n": 5,
+      "power_w_range": [
+        57.53,
+        61.25
+      ],
+      "pf_range": [
+        1,
+        1
+      ]
+    },
+    "phone charger": {
+      "n": 5,
+      "power_w_range": [
+        14.149999999999997,
+        24.869999999999997
+      ],
+      "pf_range": [
+        0.42,
+        0.59
+      ]
+    }
+  },
+  "prefix_results": [
+    {
+      "sample": 1196,
+      "relative_t_ms": 45013,
+      "measured_power_w": 7.1,
+      "window_step": "up",
+      "event_ok": true,
+      "baseline_w": 0,
+      "features": {
+        "power_w": 5.85,
+        "current_a": 0.0855,
+        "apparent_power_va": 10.28,
+        "power_factor": 0.565,
+        "power_cv": 0.3022,
+        "startup_spike_ratio": 1.214
+      },
+      "prediction": {
+        "candidate": "phone charger",
+        "confidence": 1,
+        "nearest_distance": 8,
+        "unknown_distance": 5.5357,
+        "runner_up": null,
+        "neighbours": [
+          {
+            "label": "phone charger",
+            "session_id": "005b609e-7f46-47c3-9cc7-1b0316a45d74",
+            "distance": 8
+          },
+          {
+            "label": "phone charger",
+            "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+            "distance": 8.234
+          },
+          {
+            "label": "phone charger",
+            "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+            "distance": 9.969
+          }
+        ],
+        "label": null,
+        "is_unknown": true,
+        "reason": "FAR_FROM_TRAINING"
+      }
+    },
+    {
+      "sample": 1197,
+      "relative_t_ms": 48013,
+      "measured_power_w": 6.9,
+      "window_step": "up",
+      "event_ok": true,
+      "baseline_w": 0,
+      "features": {
+        "power_w": 6.2,
+        "current_a": 0.09,
+        "apparent_power_va": 10.82,
+        "power_factor": 0.57,
+        "power_cv": 0.2241,
+        "startup_spike_ratio": 1.145
+      },
+      "prediction": {
+        "candidate": "phone charger",
+        "confidence": 1,
+        "nearest_distance": 7.922,
+        "unknown_distance": 5.5357,
+        "runner_up": null,
+        "neighbours": [
+          {
+            "label": "phone charger",
+            "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+            "distance": 7.922
+          },
+          {
+            "label": "phone charger",
+            "session_id": "005b609e-7f46-47c3-9cc7-1b0316a45d74",
+            "distance": 8.002
+          },
+          {
+            "label": "phone charger",
+            "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+            "distance": 9.471
+          }
+        ],
+        "label": null,
+        "is_unknown": true,
+        "reason": "FAR_FROM_TRAINING"
+      }
+    },
+    {
+      "sample": 1198,
+      "relative_t_ms": 51014,
+      "measured_power_w": 6.9,
+      "window_step": "up",
+      "event_ok": true,
+      "baseline_w": 0,
+      "features": {
+        "power_w": 6.38,
+        "current_a": 0.092,
+        "apparent_power_va": 11.06,
+        "power_factor": 0.575,
+        "power_cv": 0.1862,
+        "startup_spike_ratio": 1.114
+      },
+      "prediction": {
+        "candidate": "phone charger",
+        "confidence": 1,
+        "nearest_distance": 7.8,
+        "unknown_distance": 5.5357,
+        "runner_up": null,
+        "neighbours": [
+          {
+            "label": "phone charger",
+            "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+            "distance": 7.8
+          },
+          {
+            "label": "phone charger",
+            "session_id": "005b609e-7f46-47c3-9cc7-1b0316a45d74",
+            "distance": 8.048
+          },
+          {
+            "label": "phone charger",
+            "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+            "distance": 9.236
+          }
+        ],
+        "label": null,
+        "is_unknown": true,
+        "reason": "FAR_FROM_TRAINING"
+      }
+    },
+    {
+      "sample": 1199,
+      "relative_t_ms": 54014,
+      "measured_power_w": 6.9,
+      "window_step": "up",
+      "event_ok": true,
+      "baseline_w": 0,
+      "features": {
+        "power_w": 6.9,
+        "current_a": 0.0983,
+        "apparent_power_va": 11.82,
+        "power_factor": 0.587,
+        "power_cv": 0,
+        "startup_spike_ratio": 1.029
+      },
+      "prediction": {
+        "candidate": "phone charger",
+        "confidence": 1,
+        "nearest_distance": 7.648,
+        "unknown_distance": 5.5357,
+        "runner_up": null,
+        "neighbours": [
+          {
+            "label": "phone charger",
+            "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+            "distance": 7.648
+          },
+          {
+            "label": "phone charger",
+            "session_id": "005b609e-7f46-47c3-9cc7-1b0316a45d74",
+            "distance": 8.42
+          },
+          {
+            "label": "phone charger",
+            "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+            "distance": 8.624
+          }
+        ],
+        "label": null,
+        "is_unknown": true,
+        "reason": "FAR_FROM_TRAINING"
+      }
+    },
+    {
+      "sample": 1200,
+      "relative_t_ms": 57014,
+      "measured_power_w": 6.9,
+      "window_step": "up",
+      "event_ok": true,
+      "baseline_w": 0,
+      "features": {
+        "power_w": 6.9,
+        "current_a": 0.0985,
+        "apparent_power_va": 11.84,
+        "power_factor": 0.585,
+        "power_cv": 0,
+        "startup_spike_ratio": 1.029
+      },
+      "prediction": {
+        "candidate": "phone charger",
+        "confidence": 1,
+        "nearest_distance": 7.634,
+        "unknown_distance": 5.5357,
+        "runner_up": null,
+        "neighbours": [
+          {
+            "label": "phone charger",
+            "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+            "distance": 7.634
+          },
+          {
+            "label": "phone charger",
+            "session_id": "005b609e-7f46-47c3-9cc7-1b0316a45d74",
+            "distance": 8.398
+          },
+          {
+            "label": "phone charger",
+            "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+            "distance": 8.622
+          }
+        ],
+        "label": null,
+        "is_unknown": true,
+        "reason": "FAR_FROM_TRAINING"
+      }
+    },
+    {
+      "sample": 1201,
+      "relative_t_ms": 60015,
+      "measured_power_w": 6.9,
+      "window_step": "up",
+      "event_ok": true,
+      "baseline_w": 0,
+      "features": {
+        "power_w": 6.9,
+        "current_a": 0.0986,
+        "apparent_power_va": 11.85,
+        "power_factor": 0.584,
+        "power_cv": 0,
+        "startup_spike_ratio": 1.029
+      },
+      "prediction": {
+        "candidate": "phone charger",
+        "confidence": 1,
+        "nearest_distance": 7.628,
+        "unknown_distance": 5.5357,
+        "runner_up": null,
+        "neighbours": [
+          {
+            "label": "phone charger",
+            "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+            "distance": 7.628
+          },
+          {
+            "label": "phone charger",
+            "session_id": "005b609e-7f46-47c3-9cc7-1b0316a45d74",
+            "distance": 8.387
+          },
+          {
+            "label": "phone charger",
+            "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+            "distance": 8.621
+          }
+        ],
+        "label": null,
+        "is_unknown": true,
+        "reason": "FAR_FROM_TRAINING"
+      }
+    }
+  ],
+  "legacy_accepted_examples": [
+    {
+      "session_id": "2",
+      "label": "lamp",
+      "vector": [
+        1.7844746437625165,
+        1,
+        0.0008,
+        0
+      ],
+      "features": {
+        "power_w": 60.88,
+        "current_a": 0.5078,
+        "apparent_power_va": 60.84,
+        "power_factor": 1,
+        "power_cv": 0.0008,
+        "startup_spike_ratio": 1
+      }
+    },
+    {
+      "session_id": "3",
+      "label": "fan",
+      "vector": [
+        0.48572142648158,
+        0.124,
+        2,
+        null
+      ],
+      "features": {
+        "power_w": 3.06,
+        "current_a": 0.0258,
+        "apparent_power_va": 3.08,
+        "power_factor": 0.124,
+        "power_cv": 2.8284,
+        "startup_spike_ratio": null
+      }
+    }
+  ],
+  "saved_railway_model": {
+    "version": "load-knn-v1-20261202T035625Z",
+    "n": 17,
+    "unknown_distance": 6.0638
+  },
+  "approximate_augmented_model": {
+    "n": 17,
+    "unknown_distance": 5.7929,
+    "scales": [
+      0.215293,
+      0.209024,
+      0.513615,
+      0.204202
+    ],
+    "predictions": [
+      {
+        "sample": 1196,
+        "features": {
+          "power_w": 5.85,
+          "current_a": 0.0855,
+          "apparent_power_va": 10.28,
+          "power_factor": 0.565,
+          "power_cv": 0.3022,
+          "startup_spike_ratio": 1.214
+        },
+        "prediction": {
+          "candidate": "phone charger",
+          "confidence": 1,
+          "nearest_distance": 2.334,
+          "unknown_distance": 5.7929,
+          "runner_up": null,
+          "neighbours": [
+            {
+              "label": "phone charger",
+              "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+              "distance": 2.334
+            },
+            {
+              "label": "phone charger",
+              "session_id": "0aff1f09-8f11-4de6-a6c6-65870afa3579",
+              "distance": 3.029
+            },
+            {
+              "label": "phone charger",
+              "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+              "distance": 3.129
+            }
+          ],
+          "label": "phone charger",
+          "is_unknown": false,
+          "reason": null
+        }
+      },
+      {
+        "sample": 1197,
+        "features": {
+          "power_w": 6.2,
+          "current_a": 0.09,
+          "apparent_power_va": 10.82,
+          "power_factor": 0.57,
+          "power_cv": 0.2241,
+          "startup_spike_ratio": 1.145
+        },
+        "prediction": {
+          "candidate": "phone charger",
+          "confidence": 1,
+          "nearest_distance": 2.273,
+          "unknown_distance": 5.7929,
+          "runner_up": null,
+          "neighbours": [
+            {
+              "label": "phone charger",
+              "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+              "distance": 2.273
+            },
+            {
+              "label": "phone charger",
+              "session_id": "0aff1f09-8f11-4de6-a6c6-65870afa3579",
+              "distance": 2.798
+            },
+            {
+              "label": "phone charger",
+              "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+              "distance": 2.843
+            }
+          ],
+          "label": "phone charger",
+          "is_unknown": false,
+          "reason": null
+        }
+      },
+      {
+        "sample": 1198,
+        "features": {
+          "power_w": 6.38,
+          "current_a": 0.092,
+          "apparent_power_va": 11.06,
+          "power_factor": 0.575,
+          "power_cv": 0.1862,
+          "startup_spike_ratio": 1.114
+        },
+        "prediction": {
+          "candidate": "phone charger",
+          "confidence": 1,
+          "nearest_distance": 2.276,
+          "unknown_distance": 5.7929,
+          "runner_up": null,
+          "neighbours": [
+            {
+              "label": "phone charger",
+              "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+              "distance": 2.276
+            },
+            {
+              "label": "phone charger",
+              "session_id": "0aff1f09-8f11-4de6-a6c6-65870afa3579",
+              "distance": 2.707
+            },
+            {
+              "label": "phone charger",
+              "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+              "distance": 2.722
+            }
+          ],
+          "label": "phone charger",
+          "is_unknown": false,
+          "reason": null
+        }
+      },
+      {
+        "sample": 1199,
+        "features": {
+          "power_w": 6.9,
+          "current_a": 0.0983,
+          "apparent_power_va": 11.82,
+          "power_factor": 0.587,
+          "power_cv": 0,
+          "startup_spike_ratio": 1.029
+        },
+        "prediction": {
+          "candidate": "phone charger",
+          "confidence": 1,
+          "nearest_distance": 2.453,
+          "unknown_distance": 5.7929,
+          "runner_up": null,
+          "neighbours": [
+            {
+              "label": "phone charger",
+              "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+              "distance": 2.453
+            },
+            {
+              "label": "phone charger",
+              "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+              "distance": 2.459
+            },
+            {
+              "label": "phone charger",
+              "session_id": "0aff1f09-8f11-4de6-a6c6-65870afa3579",
+              "distance": 2.554
+            }
+          ],
+          "label": "phone charger",
+          "is_unknown": false,
+          "reason": null
+        }
+      },
+      {
+        "sample": 1200,
+        "features": {
+          "power_w": 6.9,
+          "current_a": 0.0985,
+          "apparent_power_va": 11.84,
+          "power_factor": 0.585,
+          "power_cv": 0,
+          "startup_spike_ratio": 1.029
+        },
+        "prediction": {
+          "candidate": "phone charger",
+          "confidence": 1,
+          "nearest_distance": 2.453,
+          "unknown_distance": 5.7929,
+          "runner_up": null,
+          "neighbours": [
+            {
+              "label": "phone charger",
+              "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+              "distance": 2.453
+            },
+            {
+              "label": "phone charger",
+              "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+              "distance": 2.457
+            },
+            {
+              "label": "phone charger",
+              "session_id": "0aff1f09-8f11-4de6-a6c6-65870afa3579",
+              "distance": 2.554
+            }
+          ],
+          "label": "phone charger",
+          "is_unknown": false,
+          "reason": null
+        }
+      },
+      {
+        "sample": 1201,
+        "features": {
+          "power_w": 6.9,
+          "current_a": 0.0986,
+          "apparent_power_va": 11.85,
+          "power_factor": 0.584,
+          "power_cv": 0,
+          "startup_spike_ratio": 1.029
+        },
+        "prediction": {
+          "candidate": "phone charger",
+          "confidence": 1,
+          "nearest_distance": 2.453,
+          "unknown_distance": 5.7929,
+          "runner_up": null,
+          "neighbours": [
+            {
+              "label": "phone charger",
+              "session_id": "0eb1a550-ba02-42bc-93c9-9b5dafab8e83",
+              "distance": 2.453
+            },
+            {
+              "label": "phone charger",
+              "session_id": "eb07b791-ff6b-4ee4-9f36-825faca6efeb",
+              "distance": 2.456
+            },
+            {
+              "label": "phone charger",
+              "session_id": "0aff1f09-8f11-4de6-a6c6-65870afa3579",
+              "distance": 2.554
+            }
+          ],
+          "label": "phone charger",
+          "is_unknown": false,
+          "reason": null
+        }
+      }
+    ]
+  }
+}

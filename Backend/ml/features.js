@@ -181,12 +181,18 @@ function recentEventWindow(readings, options = {}) {
   const p = rows.map((r) => r.power);
   for (let i = p.length - 2; i >= 3; i--) {
     const after = median(p.slice(i, i + 3));
-    const before = median(p.slice(i - 3, i));
+    const prior = p.slice(i - 3, i);
+    const before = median(prior);
+    const baselineTolerance = Math.max(opts.onsetMinDeltaW, 0.15 * Math.max(before, 1));
+    // A mixed before-window can put its median on a single startup/settling
+    // sample. That is not a stable prior load: keep scanning back to the real
+    // transition rather than subtracting the partial startup as a new baseline.
+    if (!prior.every(value => Math.abs(value - before) <= baselineTolerance)) continue;
     const threshold = Math.max(opts.onsetMinDeltaW, 0.15 * Math.max(after, before));
     if (Math.abs(after - before) >= threshold) {
       // Step up: keep up to 10 samples before it as the baseline, but only those at the same
       // level as just before the step (an older, different load must not leak into the baseline).
-      const tol = Math.max(opts.onsetMinDeltaW, 0.15 * Math.max(before, 1));
+      const tol = baselineTolerance;
       // The backward scan can detect the step a sample late: walk back to the first new-level sample.
       let start = i;
       while (start > 0 && i - start < 2 && Math.abs(p[start - 1] - before) > tol) start--;
