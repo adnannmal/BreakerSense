@@ -11,6 +11,12 @@ function measurementNumber(value) {
   return Number.isFinite(number) ? number : null;
 }
 
+export function isSensorFaulted(sensorStatus) {
+  const normalizedStatus =
+    typeof sensorStatus === "string" ? sensorStatus.toLowerCase() : "";
+  return normalizedStatus === "error" || normalizedStatus === "offline";
+}
+
 function makeSensor(label, value, unit, threshold, tone, fresh, digits = 1) {
   const numericValue = measurementNumber(value);
   const valid = numericValue !== null;
@@ -31,7 +37,24 @@ function makeSensor(label, value, unit, threshold, tone, fresh, digits = 1) {
   };
 }
 
-export function mapBreakerSensors(latest, thresholds, fresh) {
+export function mapBreakerSensors(latest, thresholds, fresh, sensorStatus) {
+  if (isSensorFaulted(sensorStatus)) {
+    return [
+      ["Voltage", "V", "blue"],
+      ["Current", "A", "navy"],
+      ["Real power", "W", "blue"],
+      ["Energy", "kWh", "navy"],
+      ["Frequency", "Hz", "blue"],
+      ["Power factor", "", "navy"],
+    ].map(([label, unit]) => ({
+      label,
+      value: "--",
+      unit,
+      status: "Faulted",
+      tone: "fault",
+    }));
+  }
+
   return [
     makeSensor(
       "Voltage",
@@ -70,4 +93,9 @@ export function mapBreakerSensors(latest, thresholds, fresh) {
       2
     ),
   ];
+}
+
+export function getLiveMeasurementValue(breaker, metric) {
+  if (isSensorFaulted(breaker?.health?.sensor_status)) return null;
+  return measurementNumber(breaker?.latest?.[metric]);
 }

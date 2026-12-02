@@ -8,7 +8,10 @@ import AIInsightsPanel from "./AIInsightsPanel";
 import ApplianceLearningPanel from "./ApplianceLearningPanel";
 import MeasurementsPanel from "./MeasurementsPanel";
 import { isBreakerControlDisabled } from "../utils/breakerControl";
-import { mapBreakerSensors } from "../utils/breakerTelemetry";
+import {
+  isSensorFaulted,
+  mapBreakerSensors,
+} from "../utils/breakerTelemetry";
 import "./SuccessPage.css";
 
 const EMPTY_FORM = {
@@ -412,7 +415,7 @@ function SuccessPage() {
       : "";
   const selectedBreakerLatest = selectedBreakerData?.latest;
   const sensorStatus = selectedBreakerData?.health?.sensor_status?.toLowerCase();
-  const sensorFault = sensorStatus === "error" || sensorStatus === "offline";
+  const sensorFault = isSensorFaulted(sensorStatus);
   const pendingCommand = selectedBreakerCommands.find(
     (command) => ["QUEUED", "DELIVERED"].includes(command.status)
   );
@@ -448,7 +451,9 @@ function SuccessPage() {
     name: selectedBreakerData?.name || activeMlBreaker?.name || "No breaker selected",
     location: selectedBreakerData?.location || selectedPanel?.name || "Unassigned panel",
     status: device?.status || "Unknown",
-    detail: !selectedBreakerLatest
+    detail: sensorFault
+      ? "Meter faulted — readings unavailable"
+      : !selectedBreakerLatest
       ? "Waiting for first sensor reading"
       : readingFresh
         ? "Receiving sensor measurements"
@@ -508,7 +513,8 @@ function SuccessPage() {
   const sensors = mapBreakerSensors(
     selectedBreakerLatest,
     selectedBreakerData?.thresholds,
-    selectedBreakerReadingFresh
+    selectedBreakerReadingFresh,
+    sensorStatus
   );
 
   function handleFormChange(event) {
@@ -1872,9 +1878,14 @@ function SuccessPage() {
             </div>
             <span className="muted-text">
               {sensors.filter(
-                (sensor) => sensor.value !== "--" && selectedBreakerReadingFresh
+                (sensor) =>
+                  sensor.value !== "--" &&
+                  selectedBreakerReadingFresh &&
+                  !sensorFault
               ).length}
-              {" "}reporting measurements
+              {sensorFault
+                ? " reporting measurements — meter fault"
+                : " reporting measurements"}
             </span>
           </div>
           {selectedBreakerError && (
@@ -1900,7 +1911,9 @@ function SuccessPage() {
                   {sensor.value !== "--" && sensor.unit && <span>{sensor.unit}</span>}
                 </p>
                 <p className="sensor-caption">
-                  {sensor.status === "Unavailable"
+                  {sensor.status === "Faulted"
+                    ? "Meter fault reported — live measurement unavailable"
+                    : sensor.status === "Unavailable"
                     ? "Unavailable — no measurement received"
                     : sensor.status === "Stale"
                       ? "Waiting for updated reading"

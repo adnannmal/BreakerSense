@@ -1,7 +1,10 @@
 // Runtime validation coverage for: mapping real PZEM measurements to the dashboard.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mapBreakerSensors } from "./breakerTelemetry.js";
+import {
+  getLiveMeasurementValue,
+  mapBreakerSensors,
+} from "./breakerTelemetry.js";
 
 test("maps reported PZEM fields with their units and threshold state", () => {
   const sensors = mapBreakerSensors(
@@ -62,5 +65,37 @@ test("a reported zero remains a real reading and stale readings remain labeled",
       ["--", "Unavailable"],
       ["0.00", "Stale"],
     ]
+  );
+});
+
+test("a meter fault overrides stale cached readings and suppresses live measurements", () => {
+  const oldLatest = {
+    voltage: 230,
+    current: 0.4,
+    power: 92,
+    energy_kwh: 1.2,
+    frequency: 50,
+    power_factor: 0.9,
+    stale: false,
+  };
+  const sensors = mapBreakerSensors(oldLatest, null, true, "error");
+
+  assert.equal(sensors.length, 6);
+  assert.ok(sensors.every((sensor) => sensor.value === "--"));
+  assert.ok(sensors.every((sensor) => sensor.status === "Faulted"));
+  assert.equal(
+    getLiveMeasurementValue(
+      { latest: oldLatest, health: { sensor_status: "error" } },
+      "current"
+    ),
+    null
+  );
+});
+
+test("offline sensor reports are also treated as faults", () => {
+  assert.ok(
+    mapBreakerSensors({ current: 0.3 }, null, true, "offline").every(
+      (sensor) => sensor.status === "Faulted"
+    )
   );
 });

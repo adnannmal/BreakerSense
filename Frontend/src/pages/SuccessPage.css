@@ -774,6 +774,7 @@
 
 .sensor-card--navy::before { background: #1e3a5f; }
 .sensor-card--amber::before { background: #d99432; }
+.sensor-card--fault::before { background: #b42318; }
 
 .sensor-label {
   color: var(--muted);
@@ -787,6 +788,7 @@
 }
 
 .sensor-card--amber .sensor-status { color: #b06e19; }
+.sensor-card--fault .sensor-status { color: #b42318; }
 
 .sensor-value {
   margin: 20px 0 15px !important;

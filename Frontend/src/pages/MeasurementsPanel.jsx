@@ -11,6 +11,10 @@ import { Line } from "react-chartjs-2";
 import { api } from "../api";
 import { estimateEnergyKwh } from "../utils/energyEstimate";
 import {
+  getLiveMeasurementValue,
+  isSensorFaulted,
+} from "../utils/breakerTelemetry";
+import {
   localDateTimeValue,
   parseCustomMeasurementRange,
 } from "../utils/measurementRange";
@@ -213,7 +217,8 @@ function MeasurementsPanel({ breakerId, breaker }) {
     ratePerKwh >= 0
       ? energyEstimateKwh * ratePerKwh
       : null;
-  const liveValue = numericValue(breaker?.latest?.[metric]);
+  const liveValue = getLiveMeasurementValue(breaker, metric);
+  const meterFaulted = isSensorFaulted(breaker?.health?.sensor_status);
   const chartRangeMs = series
     ? new Date(series.to).getTime() - new Date(series.from).getTime()
     : RANGE_PRESETS.find((range) => range.value === rangePreset)?.milliseconds ||
@@ -495,12 +500,15 @@ function MeasurementsPanel({ breakerId, breaker }) {
               : `${formatNumber(liveValue, metricConfig.digits)}${metricConfig.unit ? ` ${metricConfig.unit}` : ""}`}
           </strong>
           <span className="measurements-muted">
-            Observed {formatDateTime(breaker?.latest?.measured_at)}
-            {breaker?.latest?.stale === true
-              ? " · stale"
-              : breaker?.latest
-                ? " · current"
-                : " · unavailable"}
+            {meterFaulted
+              ? "Meter fault reported — live reading unavailable"
+              : `Observed ${formatDateTime(breaker?.latest?.measured_at)}${
+                  breaker?.latest?.stale === true
+                    ? " · stale"
+                    : breaker?.latest
+                      ? " · current"
+                      : " · unavailable"
+                }`}
           </span>
         </div>
         {metricConfig.energy && (

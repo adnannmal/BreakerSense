@@ -23,10 +23,9 @@ export function resolvePanelSelection({
             (breaker) => breaker.breaker_id === selection.breakerId
           )
         : null;
-    panelId =
-      found?.panel_id ||
-      (hasOwn(selection, "panelId") ? selection.panelId : null) ||
-      null;
+    panelId = found
+      ? found.panel_id || null
+      : (hasOwn(selection, "panelId") ? selection.panelId : null) || null;
     if (selection.breakerId === null) {
       const group = panelId
         ? hierarchy.panels.find((panel) => panel.panel_id === panelId)
@@ -44,15 +43,26 @@ export function resolvePanelSelection({
       : hierarchy.unassigned_breakers;
     breakerId = group[0]?.breaker_id || "";
   } else if (!initialized) {
-    const requestedBreaker = allBreakers.find(
-      (breaker) =>
-        breaker.breaker_id === initialSelection.breakerId ||
-        (initialSelection.controllerId &&
-          breaker.controller_id === initialSelection.controllerId)
-    );
+    const requestedBreaker = initialSelection.breakerId
+      ? allBreakers.find(
+          (breaker) => breaker.breaker_id === initialSelection.breakerId
+        )
+      : initialSelection.controllerId
+        ? allBreakers.find(
+            (breaker) =>
+              breaker.controller_id === initialSelection.controllerId
+          )
+        : null;
     if (requestedBreaker) {
       panelId = requestedBreaker.panel_id || null;
       breakerId = requestedBreaker.breaker_id;
+    } else if (initialSelection.breakerId) {
+      panelId = hierarchy.panels.some(
+        (panel) => panel.panel_id === initialSelection.panelId
+      )
+        ? initialSelection.panelId
+        : null;
+      breakerId = "";
     } else if (
       initialSelection.panelId &&
       hierarchy.panels.some(
@@ -79,9 +89,11 @@ export function resolvePanelSelection({
       hierarchy.panels.some(
         (panel) => panel.panel_id === currentSelection.panelId
       );
-    panelId =
-      previousBreaker?.panel_id ||
-      (previousPanelStillExists ? currentSelection.panelId : null);
+    panelId = previousBreaker
+      ? previousBreaker.panel_id || null
+      : previousPanelStillExists
+        ? currentSelection.panelId
+        : null;
     const group = panelId
       ? hierarchy.panels.find((panel) => panel.panel_id === panelId)?.breakers ||
         []
