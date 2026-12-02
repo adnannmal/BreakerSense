@@ -179,6 +179,9 @@ test("PATCH device mirrors to its breaker; DELETE removes device and its data", 
   const del = await h.request("DELETE", "/api/devices/esp32-legacy-6", { token });
   assert.equal(del.status, 200);
   assert.deepEqual(del.body.breakers_removed, ["esp32-legacy-6"]);
+  assert.deepEqual(await h.request("GET", "/api/devices", { token }).then((r) => r.body), []);
+  assert.deepEqual(await h.request("GET", "/api/breakers", { token }).then((r) => r.body.breakers), []);
+  assert.equal((await h.request("GET", "/api/dashboard/esp32-legacy-6", { token })).status, 404);
   assert.equal((await h.q(`SELECT COUNT(*)::int n FROM readings_log WHERE device_id = 'esp32-legacy-6'`))[0].n, 0);
   assert.equal((await h.sendReading(key, { device_id: "esp32-legacy-6", voltage: 120 })).status, 401);
 });

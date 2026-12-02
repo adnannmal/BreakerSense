@@ -8,8 +8,8 @@
   padding: 0 clamp(18px, 5vw, 72px) 48px;
   color: var(--auth-ink);
   background:
-    radial-gradient(ellipse at 82% 0%, rgba(208, 221, 239, 0.45), transparent 34rem),
-    #f5f7fb;
+    linear-gradient(rgba(245, 247, 251, 0.62), rgba(245, 247, 251, 0.62)),
+    url("/circuit-board-background.png") center / cover fixed;
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   text-align: left;
 }
@@ -17,7 +17,7 @@
 .auth-header {
   display: flex;
   align-items: center;
-  width: min(1050px, 100%);
+  width: min(1320px, 100%);
   min-height: 78px;
   margin: 0 auto;
   border-bottom: 1px solid var(--auth-line);
@@ -47,7 +47,7 @@
 
 .auth-main {
   display: grid;
-  width: min(1050px, 100%);
+  width: min(1320px, 100%);
   min-width: 0;
   min-height: min(680px, calc(100vh - 126px));
   margin: 0 auto;

@@ -9,6 +9,7 @@ const dashboardRoutes = require("./routes/dashboard");
 const mlRoutes = require("./routes/ml");
 const { createControllerRouter } = require("./routes/controllers");
 const { createBreakerRouter } = require("./routes/breakers");
+const panelRoutes = require("./routes/panels");
 const commandRoutes = require("./routes/commands");
 const { createDeviceV1Router } = require("./routes/deviceV1");
 const { rateLimit } = require("./middleware/rateLimit");
@@ -48,6 +49,7 @@ function createApp() {
   // New resource API (docs/API_CONTRACT.md)
   app.use("/api/controllers", createControllerRouter());
   app.use("/api/breakers", createBreakerRouter());
+  app.use("/api/panels", panelRoutes);
   app.use("/api/commands", commandRoutes);
   app.use("/api/device/v1", createDeviceV1Router());
   app.use("/api/ml", mlRoutes);

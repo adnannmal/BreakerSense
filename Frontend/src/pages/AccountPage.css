@@ -1,15 +1,15 @@
 .account-page {
-  --account-ink: #172b45;
-  --account-muted: #718096;
-  --account-line: #dbe3ec;
-  --account-navy: #1e3a5f;
+  --account-ink: var(--app-ink);
+  --account-muted: var(--app-muted);
+  --account-line: var(--app-border);
+  --account-navy: var(--app-accent);
   min-height: 100vh;
   padding: 0 clamp(20px, 5vw, 72px) 64px;
   box-sizing: border-box;
   color: var(--account-ink);
   background:
-    radial-gradient(ellipse at 82% 0%, rgba(208, 221, 239, 0.45), transparent 34rem),
-    #f5f7fb;
+    linear-gradient(var(--page-overlay), var(--page-overlay)),
+    url("/circuit-board-background.png") center / cover fixed;
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   text-align: left;
 }
@@ -21,7 +21,7 @@
 }
 
 .account-header {
-  width: min(1050px, 100%);
+  width: min(1320px, 100%);
   min-height: 78px;
   margin: 0 auto;
   display: flex;
@@ -87,7 +87,7 @@
 }
 
 .account-content {
-  width: min(900px, 100%);
+  width: min(1100px, 100%);
   margin: 0 auto;
 }
 

@@ -14,18 +14,6 @@ function AccountPage() {
 
   return (
     <div className="account-page">
-      <header className="account-header">
-        <Link className="account-brand" to="/success" viewTransition aria-label="BreakerSense home">
-          <span className="account-brand__mark" aria-hidden="true">B</span>
-          <span>BreakerSense</span>
-        </Link>
-        <nav className="account-nav" aria-label="Main navigation">
-          <Link to="/success" viewTransition>Dashboard</Link>
-          <span className="account-nav__current" aria-current="page">Account</span>
-          <button type="button" onClick={handleSignOut}>Sign out</button>
-        </nav>
-      </header>
-
       <main className="account-content">
         <div className="account-intro">
           <p className="account-eyebrow">PERSONAL SETTINGS</p>

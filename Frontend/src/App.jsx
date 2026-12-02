@@ -10,6 +10,9 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SuccessPage from "./pages/SuccessPage";
 import AccountPage from "./pages/AccountPage";
+import SettingsPage from "./pages/SettingsPage";
+import MeasurementsPage from "./pages/MeasurementsPage";
+import AppShell from "./components/AppShell";
 
 function ProtectedRoute({ children }) {
   const token = sessionStorage.getItem("token");
@@ -18,7 +21,7 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/" replace />;
   }
 
-  return children;
+  return <AppShell>{children}</AppShell>;
 }
 
 const router = createBrowserRouter([
@@ -39,6 +42,22 @@ const router = createBrowserRouter([
     element: (
       <ProtectedRoute>
         <AccountPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/settings",
+    element: (
+      <ProtectedRoute>
+        <SettingsPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/measurements",
+    element: (
+      <ProtectedRoute>
+        <MeasurementsPage />
       </ProtectedRoute>
     ),
   },

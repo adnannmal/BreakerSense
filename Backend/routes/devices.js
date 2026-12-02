@@ -9,6 +9,7 @@ const { rateLimit } = require("../middleware/rateLimit");
 const { generateDeviceKey, hashDeviceKey } = require("../security/deviceKeys");
 const { createCommand, CommandError } = require("../services/commands");
 const { BREAKER_ID_RE } = require("../services/breakers");
+const { parsePanelId, ownsPanel } = require("../services/panels");
 
 const DEFAULT_VOLTAGE_THRESHOLD = 264;
 const DEFAULT_TEMPERATURE_THRESHOLD = 60;
@@ -81,10 +82,17 @@ function createDeviceRouter() {
     try {
       const dev = await pool.query(`SELECT device_id, status FROM devices WHERE device_id = $1 AND user_id = $2`, [req.params.device_id, req.userId]);
       if (!dev.rows[0]) return res.status(404).json({ error: "Device not found" });
+      const channelOne = await pool.query(
+        `SELECT breaker_id FROM breakers
+         WHERE controller_id = $1 AND channel_number = 1 AND user_id = $2`,
+        [req.params.device_id, req.userId]
+      );
+      if (!channelOne.rows[0]) return res.status(404).json({ error: "Device has no channel-1 breaker" });
+      const breakerId = channelOne.rows[0].breaker_id;
 
       if (dev.rows[0].status === requestedStatus) {
         // Already in that (reported) state: clear any pending request, as before.
-        await pool.query(`UPDATE commands SET status = 'SUPERSEDED' WHERE breaker_id = $1 AND controller_id = $1 AND status IN ('QUEUED', 'DELIVERED')`, [req.params.device_id]);
+        await pool.query(`UPDATE commands SET status = 'SUPERSEDED' WHERE breaker_id = $1 AND status IN ('QUEUED', 'DELIVERED')`, [breakerId]);
         const r = await pool.query(
           `UPDATE devices SET requested_status = NULL, command_expires_at = NULL WHERE device_id = $1
            RETURNING device_id, status, requested_status, command_expires_at`,
@@ -93,7 +101,7 @@ function createDeviceRouter() {
         return res.json(r.rows[0]);
       }
 
-      const { command } = await createCommand(pool, { userId: req.userId, breakerId: req.params.device_id, action: requestedStatus });
+      const { command } = await createCommand(pool, { userId: req.userId, breakerId, action: requestedStatus });
       return res.json({
         device_id: req.params.device_id,
         status: dev.rows[0].status,
@@ -114,7 +122,7 @@ function createDeviceRouter() {
 
   // POST /api/devices — register a device (controller) + its channel-1 breaker, issue its API key.
   router.post("/", keyLimiter, async (req, res) => {
-    const { device_id, nickname, location, capacity_amps, voltage_threshold, current_threshold, power_threshold, temperature_threshold } = req.body || {};
+    const { device_id, breaker_id, panel_id, nickname, location, capacity_amps, voltage_threshold, current_threshold, power_threshold, temperature_threshold } = req.body || {};
 
     if (typeof device_id !== "string" || !device_id.trim()) {
       return res.status(400).json({ error: "device_id is required" });
@@ -123,6 +131,15 @@ function createDeviceRouter() {
     if (!BREAKER_ID_RE.test(deviceId)) {
       return res.status(400).json({ error: "device_id may only use letters, numbers, . _ : - (max 64)" });
     }
+    let primaryBreakerId = deviceId;
+    if (breaker_id !== undefined) {
+      if (typeof breaker_id !== "string" || !BREAKER_ID_RE.test(breaker_id) || breaker_id === deviceId) {
+        return res.status(400).json({ error: "breaker_id must be a valid logical breaker ID distinct from device_id" });
+      }
+      primaryBreakerId = breaker_id;
+    }
+    const parsedPanel = parsePanelId(panel_id);
+    if (parsedPanel.error) return res.status(400).json({ error: parsedPanel.error });
     // NOTE: a "status" field from the browser is ignored on purpose. Contactor state is only ever
     // set from what the device reports, never from a browser payload.
 
@@ -151,12 +168,17 @@ function createDeviceRouter() {
     try {
       await client.query("BEGIN");
       const taken = await client.query(
-        `SELECT 1 FROM devices WHERE device_id = $1 UNION ALL SELECT 1 FROM breakers WHERE breaker_id = $1`,
-        [deviceId]
+        `SELECT 1 FROM devices WHERE device_id IN ($1, $2)
+         UNION ALL SELECT 1 FROM breakers WHERE breaker_id IN ($1, $2)`,
+        [deviceId, primaryBreakerId]
       );
       if (taken.rows.length > 0) {
         await client.query("ROLLBACK");
         return res.status(409).json({ error: "That device_id is already registered" });
+      }
+      if (parsedPanel.value !== null && !(await ownsPanel(client, req.userId, parsedPanel.value))) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "Panel not found", code: "PANEL_NOT_FOUND" });
       }
       const result = await client.query(
         `INSERT INTO devices (device_id, user_id, nickname, location, capacity_amps, status,
@@ -168,17 +190,21 @@ function createDeviceRouter() {
           thresholds.current_threshold, thresholds.power_threshold, thresholds.temperature_threshold, hashDeviceKey(apiKey), channel.value]
       );
       await client.query(
-        `INSERT INTO breakers (breaker_id, controller_id, channel_number, user_id, name, location, rated_current_a,
+        `INSERT INTO breakers (breaker_id, controller_id, channel_number, user_id, panel_id, name, location, rated_current_a,
                                voltage_threshold, current_threshold, power_threshold, temperature_threshold)
-         VALUES ($1, $1, 1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [deviceId, req.userId, nickname || null, location || null, cap, thresholds.voltage_threshold,
+         VALUES ($1, $2, 1, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [primaryBreakerId, deviceId, req.userId, parsedPanel.value, nickname || null, location || null, cap, thresholds.voltage_threshold,
           thresholds.current_threshold, thresholds.power_threshold, thresholds.temperature_threshold]
       );
       await client.query("COMMIT");
 
       // The plaintext key is returned exactly once; only its hash is stored.
       res.set("Cache-Control", "no-store");
-      return res.status(201).json({ ...result.rows[0], api_key: apiKey });
+      return res.status(201).json({
+        ...result.rows[0],
+        channel_1_breaker_id: primaryBreakerId,
+        api_key: apiKey,
+      });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {});
       if (error.code === "23505") return res.status(409).json({ error: "That device_id is already registered" });
@@ -228,7 +254,7 @@ function createDeviceRouter() {
       if (!r.rows[0]) return res.status(404).json({ error: "Device not found" });
       await pool.query(
         `UPDATE breakers SET ${breakerSets.join(", ")}, updated_at = NOW()
-         WHERE breaker_id = $${n - 1} AND controller_id = $${n - 1} AND channel_number = 1 AND user_id = $${n}`,
+         WHERE controller_id = $${n - 1} AND channel_number = 1 AND user_id = $${n}`,
         params
       );
       return res.json(r.rows[0]);

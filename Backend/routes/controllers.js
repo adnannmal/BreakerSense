@@ -7,6 +7,7 @@ const { pool } = require("../db");
 const { requireAuth } = require("../middleware/auth");
 const { apiError } = require("../middleware/errors");
 const { BREAKER_ID_RE, BREAKER_SELECT, serializeBreaker, latestFromRow, controllerHealth, iso } = require("../services/breakers");
+const { parsePanelId, ownsPanel } = require("../services/panels");
 
 function serializeController(d, breakers) {
   return {
@@ -72,7 +73,7 @@ function createControllerRouter() {
   });
 
   // POST /api/controllers/:controller_id/breakers
-  // { breaker_id, channel_number (2-8), name?, location?, rated_current_a?, thresholds? }
+  // { breaker_id, channel_number (1-8), panel_id?, name?, location?, rated_current_a?, thresholds? }
   router.post("/:controller_id/breakers", async (req, res) => {
     const b = req.body || {};
     if (typeof b.breaker_id !== "string" || !BREAKER_ID_RE.test(b.breaker_id)) {
@@ -81,6 +82,8 @@ function createControllerRouter() {
     if (!Number.isInteger(b.channel_number) || b.channel_number < 1 || b.channel_number > 8) {
       return apiError(res, 400, "VALIDATION_ERROR", "channel_number must be an integer 1-8", { field: "channel_number" });
     }
+    const parsedPanel = parsePanelId(b.panel_id);
+    if (parsedPanel.error) return apiError(res, 400, "VALIDATION_ERROR", parsedPanel.error, { field: "panel_id" });
     for (const f of ["name", "location"]) {
       if (b[f] !== undefined && b[f] !== null && (typeof b[f] !== "string" || b[f].length > 100)) {
         return apiError(res, 400, "VALIDATION_ERROR", `${f} must be a string of at most 100 characters`, { field: f });
@@ -103,6 +106,9 @@ function createControllerRouter() {
     try {
       const owned = await pool.query(`SELECT device_id FROM devices WHERE device_id = $1 AND user_id = $2`, [req.params.controller_id, req.userId]);
       if (!owned.rows[0]) return apiError(res, 404, "CONTROLLER_NOT_FOUND", "Controller not found");
+      if (parsedPanel.value !== null && !(await ownsPanel(pool, req.userId, parsedPanel.value))) {
+        return apiError(res, 404, "PANEL_NOT_FOUND", "Panel not found");
+      }
 
       const clash = await pool.query(
         `SELECT 'breaker' AS kind FROM breakers WHERE breaker_id = $1
@@ -116,16 +122,17 @@ function createControllerRouter() {
       }
 
       await pool.query(
-        `INSERT INTO breakers (breaker_id, controller_id, channel_number, user_id, name, location, rated_current_a,
+        `INSERT INTO breakers (breaker_id, controller_id, channel_number, user_id, panel_id, name, location, rated_current_a,
                                voltage_threshold, current_threshold, power_threshold, temperature_threshold)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-        [b.breaker_id, req.params.controller_id, b.channel_number, req.userId, b.name || null, b.location || null,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        [b.breaker_id, req.params.controller_id, b.channel_number, req.userId, parsedPanel.value, b.name || null, b.location || null,
           nums.rated_current_a, nums.voltage_threshold, nums.current_threshold ?? nums.rated_current_a, nums.power_threshold, nums.temperature_threshold]
       );
       const row = await pool.query(`${BREAKER_SELECT} WHERE b.breaker_id = $1`, [b.breaker_id]);
       return res.status(201).json(serializeBreaker(row.rows[0], { latest: null }));
     } catch (err) {
       if (err.code === "23505") return apiError(res, 409, "CHANNEL_IN_USE", "Breaker id or channel already in use");
+      if (err.code === "23503") return apiError(res, 404, "PANEL_NOT_FOUND", "Panel not found");
       console.error("Create breaker error:", err.message);
       return apiError(res, 500, "INTERNAL_ERROR", "Could not create breaker");
     }

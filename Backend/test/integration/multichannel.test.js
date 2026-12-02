@@ -85,6 +85,28 @@ test("all PZEM values are stored and returned with units", async () => {
   const hist = await h.request("GET", "/api/breakers/ctrl-a-ch2/readings", { token: userA.token });
   assert.equal(hist.body.units.apparent_power, "VA");
   assert.equal(hist.body.readings.at(-1).frequency, 59.9);
+
+  const from = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const to = new Date(Date.now() + 60 * 1000).toISOString();
+  const units = {
+    voltage: "V",
+    current: "A",
+    power: "W",
+    frequency: "Hz",
+    power_factor: "",
+    energy_kwh: "kWh",
+  };
+  for (const [metric, unit] of Object.entries(units)) {
+    const measurements = await h.request(
+      "GET",
+      `/api/breakers/ctrl-a-ch2/measurements?metric=${metric}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&resolution=auto`,
+      { token: userA.token }
+    );
+    assert.equal(measurements.status, 200, metric);
+    assert.equal(measurements.body.metric, metric);
+    assert.equal(measurements.body.unit, unit);
+    assert.ok(measurements.body.points.some((point) => point.samples > 0), metric);
+  }
 });
 
 test("legacy POST /readings can address channel 2 with breaker_id, but never another controller's breaker", async () => {
@@ -243,10 +265,45 @@ test("measurements: averages per bucket, null gaps, energy from a counter that r
 });
 
 test("PATCH breaker thresholds drive per-breaker alerts; DELETE non-alias breaker", async () => {
-  const p = await h.request("PATCH", "/api/breakers/ctrl-a-ch2", { token: userA.token, body: { name: "Kitchen", thresholds: { current_threshold: 5 } } });
+  const p = await h.request("PATCH", "/api/breakers/ctrl-a-ch2", {
+    token: userA.token,
+    body: {
+      name: "Kitchen",
+      location: "North wall",
+      rated_current_a: 16,
+      thresholds: {
+        voltage_threshold: 245,
+        current_threshold: 5,
+        power_threshold: 1200,
+      },
+    },
+  });
   assert.equal(p.status, 200);
+  assert.deepEqual(
+    [p.body.name, p.body.location, p.body.rated_current_a],
+    ["Kitchen", "North wall", 16]
+  );
+  assert.deepEqual(
+    [
+      p.body.thresholds.voltage_threshold,
+      p.body.thresholds.current_threshold,
+      p.body.thresholds.power_threshold,
+    ],
+    [245, 5, 1200]
+  );
+  const saved = await h.request("GET", "/api/breakers/ctrl-a-ch2", { token: userA.token });
+  assert.deepEqual(
+    [saved.body.name, saved.body.location, saved.body.rated_current_a],
+    ["Kitchen", "North wall", 16],
+    "logical breaker settings persist when reloaded"
+  );
+  assert.equal(saved.body.thresholds.voltage_threshold, 245);
   assert.equal(p.body.thresholds.current_threshold, 5);
   assert.equal((await h.request("PATCH", "/api/breakers/ctrl-a-ch2", { token: userA.token, body: { thresholds: { bogus: 1 } } })).status, 400);
+  assert.equal((await h.request("PATCH", "/api/breakers/ctrl-a-ch2", {
+    token: userA.token,
+    body: { rated_current_a: -1 },
+  })).status, 400);
 
   await h.telemetry(keyA, { controller_id: "ctrl-a", sequence: 40, channels: [ch(1, 1000), ch(2, 1000)] }); // ~8.3 A each
   const alerts = await h.request("GET", "/alerts?breaker_id=ctrl-a-ch2", { token: userA.token });
@@ -257,7 +314,20 @@ test("PATCH breaker thresholds drive per-breaker alerts; DELETE non-alias breake
 
   const aliasDelete = await h.request("DELETE", "/api/breakers/ctrl-a", { token: userA.token });
   assert.equal(aliasDelete.status, 409);
+  assert.equal((await h.request("DELETE", "/api/breakers/ctrl-a-ch3")).status, 401);
+  assert.equal((await h.request("DELETE", "/api/breakers/ctrl-a-ch3", { token: userB.token })).status, 404);
   const del = await h.request("DELETE", "/api/breakers/ctrl-a-ch3", { token: userA.token });
   assert.equal(del.status, 200);
+  assert.deepEqual(
+    [del.body.deleted, del.body.breaker_id, del.body.controller_id, del.body.channel_number],
+    [true, "ctrl-a-ch3", "ctrl-a", 3]
+  );
   assert.equal((await h.q(`SELECT COUNT(*)::int n FROM readings_log WHERE breaker_id = 'ctrl-a-ch3'`))[0].n, 0);
+  const remaining = await h.request("GET", "/api/breakers?controller_id=ctrl-a", { token: userA.token });
+  assert.deepEqual(
+    remaining.body.breakers.map((breaker) => breaker.breaker_id),
+    ["ctrl-a", "ctrl-a-ch2"],
+    "deleting one logical breaker must preserve the controller and its other circuits"
+  );
+  assert.equal((await h.request("GET", "/api/breakers/ctrl-a-ch3", { token: userA.token })).status, 404);
 });

@@ -54,7 +54,9 @@ function serializeBreaker(row, { latest } = {}) {
   const out = {
     breaker_id: row.breaker_id,
     controller_id: row.controller_id,
+    controller_name: row.c_nickname || row.controller_id,
     channel_number: row.channel_number,
+    panel_id: row.panel_id === null || row.panel_id === undefined ? null : String(row.panel_id),
     is_legacy_alias: row.breaker_id === row.controller_id && row.channel_number === 1,
     name: row.name,
     location: row.location,
@@ -68,6 +70,7 @@ function serializeBreaker(row, { latest } = {}) {
     health: {
       controller_online: ctrl.online,
       controller_status: ctrl.status,
+      controller_last_seen_at: ctrl.last_seen_at,
       sensor_status: row.sensor_status,
       sensor_status_at: iso(row.sensor_status_at),
       last_seen_at: iso(row.last_seen_at),
@@ -84,7 +87,7 @@ function serializeBreaker(row, { latest } = {}) {
 }
 
 const BREAKER_SELECT = `
-  SELECT b.*, d.last_seen_at AS c_last_seen_at, d.status AS c_status,
+  SELECT b.*, d.last_seen_at AS c_last_seen_at, d.status AS c_status, d.nickname AS c_nickname,
          l.voltage AS l_voltage, l.current AS l_current, l.power AS l_power, l.apparent_power AS l_apparent_power,
          l.power_factor AS l_power_factor, l.frequency AS l_frequency, l.energy_kwh AS l_energy_kwh,
          l.temperature AS l_temperature, l.measured_at AS l_measured_at, l.device_recorded_at AS l_device_recorded_at

@@ -6,9 +6,9 @@
 //   ESP32 POST /api/device/v1/commands/:id/ack -> APPLIED | FAILED | REJECTED
 //   no ack before expires_at -> EXPIRED (an expired command is never handed out again)
 //
-// Legacy firmware (POST /readings/command + status in POST /readings) is supported for the
-// channel-1 alias breaker: the command is mirrored into devices.requested_status, and a matching
-// status report marks it APPLIED (ack_source = legacy_status_report).
+// Legacy firmware (POST /readings/command + status in POST /readings) is supported for channel 1:
+// the command is mirrored into devices.requested_status, and a matching status report marks it
+// APPLIED (ack_source = legacy_status_report).
 //
 // APPLIED = the controller REPORTED it set its output. Without auxiliary-contact wiring the
 // physical contactor position is UNKNOWN; never show it as confirmed.
@@ -49,8 +49,8 @@ function serializeCommand(c) {
   };
 }
 
-function isAliasBreaker(b) {
-  return b.breaker_id === b.controller_id && b.channel_number === 1;
+function isChannelOneBreaker(b) {
+  return b.channel_number === 1;
 }
 
 async function expirePending(db, controllerId) {
@@ -84,15 +84,18 @@ async function createCommand(pool, { userId, breakerId, action, idempotencyKey =
 
   if (action === "ON") {
     // Safety gates. OFF is always allowed to be queued.
-    if (breaker.contactor_state === "TRIPPED" || (isAliasBreaker(breaker) && breaker.c_status === "TRIPPED")) {
+    if (breaker.contactor_state === "TRIPPED" || (isChannelOneBreaker(breaker) && breaker.c_status === "TRIPPED")) {
       throw new CommandError(409, "BREAKER_TRIPPED", "A tripped breaker cannot be turned on remotely");
     }
-    const { onlineAfterSeconds } = config();
+    const { onlineAfterSeconds, staleAfterSeconds } = config();
     if (!isRecent(breaker.c_last_seen_at, onlineAfterSeconds)) {
       throw new CommandError(409, "CONTROLLER_OFFLINE", `Controller has not reported in the last ${onlineAfterSeconds} s; ON is not allowed`);
     }
     if (breaker.sensor_status === "error" || breaker.sensor_status === "offline") {
       throw new CommandError(409, "SENSOR_FAULT", "The breaker's meter is reporting a fault; ON is not allowed until it reads normally");
+    }
+    if (!isRecent(breaker.l_measured_at, staleAfterSeconds)) {
+      throw new CommandError(409, "STALE_MEASUREMENT", `The breaker has no measurement within the last ${staleAfterSeconds} s; ON is not allowed`);
     }
   }
 
@@ -111,7 +114,7 @@ async function createCommand(pool, { userId, breakerId, action, idempotencyKey =
       [breakerId, breaker.controller_id, breaker.channel_number, action, userId, idempotencyKey, commandTtlSeconds]
     );
     const command = inserted.rows[0];
-    if (isAliasBreaker(breaker)) {
+    if (isChannelOneBreaker(breaker)) {
       await client.query(
         `UPDATE devices SET requested_status = $1, command_expires_at = $2 WHERE device_id = $3`,
         [action, command.expires_at, breaker.controller_id]
@@ -197,14 +200,14 @@ async function ackCommand(pool, controllerId, commandId, { result, reportedState
   if (!updated.rows[0]) throw new CommandError(409, "COMMAND_STATE_CHANGED", "Command changed state, fetch it again");
   const command = updated.rows[0];
 
-  const alias = command.breaker_id === command.controller_id && command.channel_number === 1;
+  const channelOne = command.channel_number === 1;
   if (result === "APPLIED") {
     const state = reportedState && reportedState !== "UNKNOWN" ? reportedState : command.action;
     await pool.query(
       `UPDATE breakers SET contactor_state = $2, contactor_state_at = NOW(), updated_at = NOW() WHERE breaker_id = $1`,
       [command.breaker_id, state]
     );
-    if (alias) {
+    if (channelOne) {
       await pool.query(
         `UPDATE devices SET status = $2,
                 requested_status = CASE WHEN requested_status = $3 THEN NULL ELSE requested_status END,
@@ -213,7 +216,7 @@ async function ackCommand(pool, controllerId, commandId, { result, reportedState
         [command.controller_id, state, command.action]
       );
     }
-  } else if (alias) {
+  } else if (channelOne) {
     await pool.query(
       `UPDATE devices SET requested_status = NULL, command_expires_at = NULL WHERE device_id = $1 AND requested_status = $2`,
       [command.controller_id, command.action]
