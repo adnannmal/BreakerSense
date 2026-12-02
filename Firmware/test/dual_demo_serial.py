@@ -29,7 +29,7 @@ try:
     port.reset_input_buffer()
     if args.reset_board:
         send('DISARM');send('STATUS');collect(2)
-        if not re.search(r'\[DEMO\] version=pzem-v1-dual-demo-[67] armed=0 lease_remaining_ms=0 max_on_ms=30000 cooldown_ms=5000 GPIO25=LOW GPIO23=LOW',data):
+        if not re.search(r'\[DEMO\] version=pzem-v1-dual-demo-[678] armed=0 lease_remaining_ms=0 max_on_ms=30000 cooldown_ms=5000 GPIO25=LOW GPIO23=LOW',data):
             raise RuntimeError('Exact current profile not confirmed OFF/disarmed; board restart not sent')
         import sys,site
         esptool_directory=Path.home()/'.platformio/packages/tool-esptoolpy'
@@ -41,7 +41,7 @@ try:
         HardReset(port)();collect(2)
     if args.arm:
         send('STATUS');collect(2)
-        expected=r'\[DEMO\] version=pzem-v1-dual-demo-[67] armed=0 lease_remaining_ms=0 max_on_ms=30000 cooldown_ms=5000 GPIO25=LOW GPIO23=LOW'
+        expected=r'\[DEMO\] version=pzem-v1-dual-demo-[678] armed=0 lease_remaining_ms=0 max_on_ms=30000 cooldown_ms=5000 GPIO25=LOW GPIO23=LOW'
         if not re.search(expected,data):raise RuntimeError('Disarmed, both-LOW exact demo profile not identified; ARM not sent')
         for n in [1,2]:
             lines=re.findall(r'\[CHANNEL'+str(n)+r'\] ([^\r\n]+)',data)
@@ -80,13 +80,13 @@ requests=re.findall(r'HTTPS (/\S+)=(\d+) ms HTTP=(-?\d+)',data)
 intervals=[int(x) for x in re.findall(r'sample_interval=(\d+) ms',data) if int(x)]
 checks={
     'serial capture completed':not error,
-    'exact bounded profile identified':bool(states) and all(s[0] in ('pzem-v1-dual-demo-6','pzem-v1-dual-demo-7') and s[3]=='30000' and s[4]=='5000' for s in states),
+    'exact bounded profile identified':bool(states) and all(s[0] in ('pzem-v1-dual-demo-6','pzem-v1-dual-demo-7','pzem-v1-dual-demo-8') and s[3]=='30000' and s[4]=='5000' for s in states),
     'both channels answer status':all(len(lines)>=2 for lines in channels.values()),
     'storage and cutoff timers ready':all('storage=OK' in line and 'timer=OK' in line for lines in channels.values() for line in lines),
     'no crash or unexpected reset':not re.search(r'Guru Meditation|Brownout|watchdog got triggered',data) and data.count('[SYSTEM]')<=(1 if args.allow_boot or args.reset_board else 0) and len(re.findall(r'rst:',data))<=(1 if args.allow_boot or args.reset_board else 0),
 }
 if args.reset_board:
-    checks['one intentional startup observed']=data.count('[SYSTEM]')==1 and bool(re.search(r'\[SYSTEM\] pzem-v1-dual-demo-[67] disarmed=1',data))
+    checks['one intentional startup observed']=data.count('[SYSTEM]')==1 and bool(re.search(r'\[SYSTEM\] pzem-v1-dual-demo-[678] disarmed=1',data))
     checks['all three OLEDs initialized']=all(re.search(r'\[OLED\] '+str(n)+r' ready at 0x3c;',data) for n in [1,2,3])
 if not args.allow_output_on:
     checks['both GPIOs remain LOW']=bool(states) and all(s[5]==s[6]=='LOW' for s in states)

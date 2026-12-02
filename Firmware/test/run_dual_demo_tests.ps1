@@ -25,3 +25,10 @@ $taskButtonExe=Join-Path $PSScriptRoot 'demo_arm_button_test.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Button test compilation failed' }
 & $taskButtonExe
 if ($LASTEXITCODE -ne 0) { throw 'Button tests failed' }
+
+
+$taskWifiExe=Join-Path $PSScriptRoot 'wifi_fallback_test.exe'
+& $Compiler @taskPrefix '-std=c++11' '-Wall' '-Wextra' '-Werror' "-I$taskFirmware\include" (Join-Path $PSScriptRoot 'wifi_fallback_test.cpp') '-o' $taskWifiExe
+if ($LASTEXITCODE -ne 0) { throw 'Wi-Fi fallback test compilation failed' }
+& $taskWifiExe
+if ($LASTEXITCODE -ne 0) { throw 'Wi-Fi fallback tests failed' }

@@ -33,7 +33,7 @@ finally:
 checks = {
     'disarm acknowledged': '[DEMO] Both OFF; session disarmed.' in data,
     'fresh exact profile disarmed and both GPIOs LOW': bool(re.search(
-        r'\[DEMO\] version=pzem-v1-dual-demo-[67] armed=0 lease_remaining_ms=0 max_on_ms=30000 cooldown_ms=5000 GPIO25=LOW GPIO23=LOW', data)),
+        r'\[DEMO\] version=pzem-v1-dual-demo-[678] armed=0 lease_remaining_ms=0 max_on_ms=30000 cooldown_ms=5000 GPIO25=LOW GPIO23=LOW', data)),
     'both channel statuses OFF': all(re.search(r'\[CHANNEL' + str(n) + r'\] GPIO=OFF', data) for n in (1, 2)),
 }
 print(json.dumps(checks, indent=2))

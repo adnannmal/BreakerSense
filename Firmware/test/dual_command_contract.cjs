@@ -12,7 +12,7 @@ const {startHarness}=require(path.resolve(process.argv[2],'test-support/harness'
   const ch=(n,state,power)=>({channel_index:n,sensor_ok:true,reported_output_state:state,voltage_v:120,current_a:power/120,power_w:power,energy_kwh:n,frequency_hz:60,power_factor:1});
   let sequence=1;
   const telemetry=async(a,b)=>{
-   const r=await h.telemetry(key,{controller_id:id,sequence:sequence++,firmware_version:'pzem-v1-dual-demo-6',channels:[ch(1,a,60),ch(2,b,23)]});
+   const r=await h.telemetry(key,{controller_id:id,sequence:sequence++,firmware_version:'pzem-v1-dual-demo-8',channels:[ch(1,a,60),ch(2,b,23)]});
    assert.equal(r.status,200);assert.deepEqual(r.body.channels.map(c=>c.result),['STORED','STORED']);
   };
   const state=async()=>Promise.all([id,second].map(async x=>(await h.request('GET',`/api/breakers/${x}`,{token:owner.token})).body.reported_contactor_state));
@@ -21,7 +21,7 @@ const {startHarness}=require(path.resolve(process.argv[2],'test-support/harness'
   const ack=async(command,fixture)=>{const r=await h.request('POST',`/api/device/v1/commands/${command.command_id}/ack`,{apiKey:key,body:{...f[fixture],controller_id:id}});assert.equal(r.status,200);return r.body;};
   await telemetry('OFF','OFF');
   const capability=await h.request('GET',`/api/controllers/${id}`,{token:owner.token});
-  assert.equal(capability.status,200);assert.equal(capability.body.firmware_version,'pzem-v1-dual-demo-6');
+  assert.equal(capability.status,200);assert.equal(capability.body.firmware_version,'pzem-v1-dual-demo-8');
   const one=await queue(id,'ON'),two=await queue(second,'ON');
   assert.deepEqual((await poll()).map(c=>c.channel_index).sort(),[1,2]);
   await ack(one,'on1');assert.deepEqual(await state(),['ON','OFF']);

@@ -34,13 +34,13 @@ node node_modules/vite/bin/vite.js --mode demo --host 127.0.0.1 --port 5183 --st
 
 - [ ] Turn ON the enclosed PZEM AC feed and the 24 V DC supply. Both outputs and the bulb must remain OFF.
 - [ ] Wait for fresh voltage/frequency on both meters and healthy sensor status. Current/power should be zero while both contactors are OFF.
-- [ ] Confirm firmware `pzem-v1-dual-demo-7`, healthy backend communication and both outputs OFF.
+- [ ] Confirm firmware `pzem-v1-dual-demo-8`, healthy backend communication and both outputs OFF.
 
 ## 4. Arm locally, then operate through Railway
 
 **Computer-free arming:** after normal startup and healthy meter/backend readings, hold the ESP32 **BOOT** button for at least **3 seconds**, then release. OLED 3 changes from `DISARMED: hold BOOT` to `ARMED <seconds>s`. Arming alone leaves both outputs OFF. A short BOOT press disarms and turns both outputs OFF; pressing BOOT while already armed only disarms. Never hold BOOT while powering on or pressing EN/RESET, because GPIO0 is the download-mode strap.
 
-The PowerBoost 1000C output can power the controller without computer USB. Wi-Fi, Railway telemetry, ML readings and dashboard command polling continue. The local dashboard still needs its Vite host computer running, or use a deployed compatible dashboard.
+Keep computer USB connected for now: the current PowerBoost-only fixture failed its USB-removal connection check. The v8 Wi-Fi fallback update does not establish a fix for that power-path failure. The local dashboard still needs its Vite host computer running, or use a deployed compatible dashboard.
 
 Optional serial arming when USB is connected, after both meters/backend are healthy:
 
@@ -114,3 +114,15 @@ preserved. No commit, push or Railway deployment has been made by this preparati
 A private source/index backup is retained in the Codex workspace under
 `private-backups/before-standalone-v7-main-sync`. Regression results and the
 physical-test status are in `Firmware/test/standalone-v7-local-validation.json`.
+
+
+## Saved Wi-Fi networks (v8)
+
+Before the demo, set `WIFI_SSID`/`WIFI_PASSWORD` and optional
+`WIFI_BACKUP_SSID`/`WIFI_BACKUP_PASSWORD` in ignored `Firmware/include/secrets.h`,
+then build/upload `esp32dev_dual_demo` once. Home gets the first 20-second attempt,
+then hotspot gets 20 seconds; alternate until connected. Keep the phone's 2.4 GHz
+hotspot enabled when it is needed. A healthy hotspot is retained. Both saved
+credentials travel with the installed image; no computer reflash is needed at the
+venue. Internet access, NTP and Railway connectivity still need verification.
+Publish the frontend's explicit v8 capability support with this firmware source.

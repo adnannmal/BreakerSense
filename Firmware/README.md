@@ -3,13 +3,14 @@
 ## Current two-breaker standalone demo
 
 The demonstrated two-breaker fixture uses **`esp32dev_dual_demo`**, firmware
-`pzem-v1-dual-demo-7`. Build/upload that explicit PlatformIO environment; the
+`pzem-v1-dual-demo-8`. Build/upload that explicit PlatformIO environment; the
 default `esp32dev` profile remains ON-disabled. Its pin map is in
 [HARDWARE_WIRING.md](HARDWARE_WIRING.md), and the operating sequence is in
 [../DEMO_STARTUP_CHECKLIST.md](../DEMO_STARTUP_CHECKLIST.md).
 
-The installed program runs from the existing PowerBoost 1000C 5V/GND connection
-without computer USB. After normal startup, hold **BOOT for at least 3 seconds,
+The firmware runs without a serial monitor. The current PowerBoost-only fixture
+failed its USB-removal continuity check; keep computer USB connected until its power
+path has been verified. Wi-Fi fallback does not establish a fix for that failure. After normal startup, hold **BOOT for at least 3 seconds,
 then release** to request a 5-minute arming lease. Both meters, network/time,
 storage and cutoff timers must pass the existing checks. Both outputs remain
 OFF until separate authenticated dashboard ON commands. Each ON is limited to
@@ -20,7 +21,7 @@ Never hold BOOT through power-on or EN/RESET: GPIO0 selects download mode then.
 OLED 3 shows DISARMED or the remaining arming time. Readings and Railway command
 polling work without a USB serial connection. The local dashboard still requires
 its Vite host to run; the controller can also use a deployed compatible dashboard.
-Firmware v7 must be accompanied by the frontend's explicit v7 capability support.
+Firmware v8 must be accompanied by the frontend's explicit v8 capability support.
 No Wi-Fi credentials, device keys, firmware binaries or local database directories
 belong in Git.
 
@@ -67,3 +68,25 @@ The firmware output is not safety-rated. Use only a verified isolated low-voltag
 indicator during development; the output is disabled by default in firmware. Do not
 connect it to mains or rely on it for electrical protection. Have any real installation
 reviewed by a qualified professional.
+
+
+## Home Wi-Fi and phone-hotspot fallback
+
+Keep the primary `WIFI_SSID` and `WIFI_PASSWORD` values in the ignored
+`include/secrets.h`. Optional `WIFI_BACKUP_SSID` and `WIFI_BACKUP_PASSWORD` macros
+hold the phone hotspot credentials. Empty or omitted backup SSID means primary-only.
+Use a 2.4 GHz hotspot supported by this ESP32. Credentials are compiled in; after
+entering both networks, build/upload once before the demo. No reflash is required
+to choose between those saved networks. Changing credentials later requires another
+build/upload. The example file contains placeholders only; never commit secrets.h.
+
+At startup and after a detected Wi-Fi disconnect, try HOME for 20 seconds, then
+HOTSPOT for 20 seconds; alternate while neither connects. Retain a working link,
+including a working hotspot, without periodically disconnecting it to probe home.
+Selection is based on Wi-Fi association/IP connection, not Railway HTTP failures:
+a backend outage does not trigger a network change. A socket already in progress
+can delay the next retry until its bounded timeout returns. Connection management
+runs only in the network worker, with no connection-wait loop in the control task.
+Serial logs name HOME/HOTSPOT, never SSIDs or passwords. Existing sensor/network
+health guards, local arming, 30-second output cutoffs and cooldowns remain intact;
+reconnecting does not itself arm or turn on a breaker.

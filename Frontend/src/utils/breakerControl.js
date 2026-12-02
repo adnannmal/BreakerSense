@@ -1,5 +1,5 @@
-export const DUAL_DEMO_FIRMWARE = "pzem-v1-dual-demo-7";
-const SUPPORTED_DUAL_DEMO_FIRMWARE = new Set(["pzem-v1-dual-demo-6", DUAL_DEMO_FIRMWARE]);
+export const DUAL_DEMO_FIRMWARE = "pzem-v1-dual-demo-8";
+const SUPPORTED_DUAL_DEMO_FIRMWARE = new Set(["pzem-v1-dual-demo-6", "pzem-v1-dual-demo-7", DUAL_DEMO_FIRMWARE]);
 
 export function getControllerControlSupport(controller, expectedId, channel) {
   const matching = Boolean(expectedId) && controller?.controller_id === expectedId;

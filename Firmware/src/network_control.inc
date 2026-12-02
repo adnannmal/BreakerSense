@@ -189,10 +189,17 @@ bool sendAck(const reliability::Ack &ack) {
     netEvent(EventKind::Failure); return false;
 }
 void networkWorker(void *) {
+#ifndef BREAKER_LOCAL_BENCH
+    startWiFi();
+#endif
     uint32_t lastPoll = 0, lastTry = 0, backoff = 0;
     bool pollDue = true, haveAck = false;
     reliability::Ack pendingAck{};
     for (;;) {
+        // Wi-Fi driver calls stay on this worker, outside the control loop.
+#ifndef BREAKER_LOCAL_BENCH
+        maintainWiFi();
+#endif
         const uint32_t now = millis();
         bool ready = WiFi.status() == WL_CONNECTED && time(nullptr) >= 1700000000;
 #ifdef BREAKER_LOCAL_BENCH

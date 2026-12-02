@@ -19,6 +19,7 @@
 #include "device_protocol.h"
 #include "meter_sampling.h"
 #include "secrets.h"
+#include "wifi_fallback.h"
 #include "railway_cert.h"
 #ifndef BREAKER_ENABLE_OLED
 #define BREAKER_ENABLE_OLED 1
@@ -83,7 +84,7 @@ reliability::Controller controller(hardware, ENABLE_OUTPUT_ON);
 bool &outputCommandedOn = controller.on;
 using MeterReading = reliability::Reading;
 MeterReading lastReading{};
-uint32_t lastSample = 0, lastWifiRetry = 0, lastSampleStarted = 0;
+uint32_t lastSample = 0, lastSampleStarted = 0;
 uint32_t readingEpoch = 0;
 bool sampled = false;
 bool watchdogReady = false;
@@ -103,18 +104,10 @@ static_assert(POWER_SENSE_GPIO != PZEM2_RX_PIN && POWER_SENSE_GPIO != PZEM2_TX_P
 int powerSenseSample = -1, stablePowerSense = -1;
 uint32_t powerSenseChangedAt = 0;
 const char *reportedOutputState() { return controller.on ? "ON" : "OFF"; }
+#include "wifi_networks.inc"
 #include "network_control.inc"
 #include "oled_status.inc"
 
-void maintainWiFi() {
-#ifdef BREAKER_LOCAL_BENCH
-    return;
-#endif
-    if (WiFi.status() == WL_CONNECTED || !reliability::elapsed(millis(), lastWifiRetry, 10000)) return;
-    lastWifiRetry = millis();
-    WiFi.reconnect();
-    Serial.println("[WiFi] Reconnect requested.");
-}
 bool readPZEM(MeterReading &r) {
     return meter_sampling::read(pzem, r);
 }
@@ -344,13 +337,6 @@ void setup() {
         networkStarted = xTaskCreatePinnedToCore(networkWorker, "https", 12288, nullptr, tskIDLE_PRIORITY, nullptr, 0) == pdPASS;
     if (!networkStarted) { controller.stop(); controller.latched = true; Serial.println("[FAULT] Network worker allocation failed; output stays OFF."); }
     controller.runtimeReady = networkStarted && watchdogReady;
-#ifndef BREAKER_LOCAL_BENCH
-    WiFi.persistent(false);
-    WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(true);
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-    configTime(0, 0, "time.cloudflare.com", "pool.ntp.org", "time.google.com");
-#endif
     Serial.printf("[SYSTEM] %s ON_enabled=%d storage=%s physical=UNKNOWN\n", FIRMWARE_VERSION,
                   ENABLE_OUTPUT_ON, controller.storageOk ? "OK" : "FAULT");
     Serial.println("Commands: ON, OFF, READ, STATUS, TIMING, RESET");
@@ -365,7 +351,6 @@ void loop() {
     refreshHealth();
     monitorPowerSource();
     handleSerialCommands();
-    maintainWiFi();
     if (networkStarted) { handleNetworkEvents(); handleRemoteCommands(); }
     refreshHealth();
     if (before != controller.on) publishSnapshot();

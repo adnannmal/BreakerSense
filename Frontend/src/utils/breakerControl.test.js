@@ -70,14 +70,14 @@ test("does not block an OFF command solely because telemetry is stale or offline
 });
 
 
-test("both known dual demo versions support two channels; unknown images cannot enable ON", () => {
-  for (const version of ["pzem-v1-dual-demo-6", "pzem-v1-dual-demo-7"]) {
+test("all known dual demo versions support two channels; unknown images cannot enable ON", () => {
+  for (const version of ["pzem-v1-dual-demo-6", "pzem-v1-dual-demo-7", "pzem-v1-dual-demo-8"]) {
     for (const channel of [1, 2]) {
       assert.deepEqual(getControllerControlSupport({controller_id: "a", firmware_version: version}, "a", channel),
         {channelSupported: true, onSupported: true, boundedDemo: true});
     }
   }
-  for (const version of ["pzem-v1-dual-6-wifi-probe", "pzem-v1-dual-demo-8", "", undefined]) {
+  for (const version of ["pzem-v1-dual-6-wifi-probe", "pzem-v1-dual-demo-9", "", undefined]) {
     assert.equal(getControllerControlSupport({controller_id: "a", firmware_version: version}, "a", 2).onSupported, false);
   }
   assert.equal(getControllerControlSupport({controller_id: "other", firmware_version: "pzem-v1-dual-demo-7"}, "a", 2).onSupported, false);

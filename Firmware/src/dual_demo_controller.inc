@@ -19,6 +19,7 @@
 #include "device_protocol.h"
 #include "meter_sampling.h"
 #include "secrets.h"
+#include "wifi_fallback.h"
 #include "railway_cert.h"
 #include <Wire.h>
 #include <Adafruit_SSD1306.h>
@@ -31,7 +32,7 @@ static_assert(BREAKER_ENABLE_OUTPUT_ON==1 && BREAKER_ENABLE_SECOND_PZEM==1 && BR
 #endif
 
 namespace {
-constexpr char FIRMWARE_VERSION[]="pzem-v1-dual-demo-7";
+constexpr char FIRMWARE_VERSION[]="pzem-v1-dual-demo-8";
 constexpr int DEMO_ARM_BUTTON_PIN=0;
 demo_arm_button::Button demoArmButton;
 constexpr bool ENABLE_OUTPUT_ON=true;
@@ -81,8 +82,9 @@ PZEM004Tv30 pzem(Serial2,16,17),pzem2(Serial1,26,27);
 using MeterReading=reliability::Reading;
 MeterReading lastReading;
 meter_sampling::Sample secondMeter;
-uint32_t readingEpoch=0,lastSample=0,lastSampleStarted=0,lastWifiRetry=0;
+uint32_t readingEpoch=0,lastSample=0,lastSampleStarted=0;
 const char *reportedOutputState(){return port1.high() ? "ON":"OFF";}
+#include "wifi_networks.inc"
 #include "network_control.inc"
 #include "oled_status.inc"
 
@@ -258,8 +260,6 @@ void setup() {
     ackQueue=xQueueCreate(16,sizeof(reliability::Ack));eventQueue=xQueueCreate(16,sizeof(NetEvent));
     if(sampleQueue && commandQueue && ackQueue && eventQueue)
         networkStarted=xTaskCreatePinnedToCore(networkWorker,"https",12288,nullptr,tskIDLE_PRIORITY,nullptr,0)==pdPASS;
-    WiFi.persistent(false);WiFi.mode(WIFI_STA);WiFi.setAutoReconnect(true);WiFi.begin(WIFI_SSID,WIFI_PASSWORD);
-    configTime(0,0,"time.cloudflare.com","pool.ntp.org","time.google.com");
     refreshHealth();disarm();
     Serial.printf("[SYSTEM] %s disarmed=1 max_on_ms=30000 lease_ms=300000 storage1=%s storage2=%s physical=UNKNOWN\n",
         FIRMWARE_VERSION,controller.storageOk ? "OK":"FAULT",controller2.storageOk ? "OK":"FAULT");
@@ -269,7 +269,6 @@ void loop() {
     if(watchdogReady)esp_task_wdt_reset();
     refreshHealth();monitorDemo();monitorArmButton();handleSerial();
     if(networkStarted){handleNetworkEvents();handleCommands();}
-    if(WiFi.status()!=WL_CONNECTED && reliability::elapsed(millis(),lastWifiRetry,10000)){lastWifiRetry=millis();WiFi.reconnect();}
     const uint32_t now=millis();
     if(!sampled || reliability::elapsed(now,lastSample,reliability::SAMPLE_MS)){lastSample=now;sampleMeters();}
     refreshHealth();monitorDemo();publishOled();delay(2);
