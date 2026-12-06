@@ -15,6 +15,7 @@
 
 const { config } = require("../config");
 const { loadOwnedBreaker, isRecent, iso } = require("./breakers");
+const { onBlockedReason } = require("./controlStatus");
 
 const ACTIONS = ["ON", "OFF"];
 const ACK_RESULTS = ["APPLIED", "FAILED", "REJECTED"];
@@ -87,6 +88,10 @@ async function createCommand(pool, { userId, breakerId, action, idempotencyKey =
     if (breaker.contactor_state === "TRIPPED" || (isChannelOneBreaker(breaker) && breaker.c_status === "TRIPPED")) {
       throw new CommandError(409, "BREAKER_TRIPPED", "A tripped breaker cannot be turned on remotely");
     }
+    if (breaker.fault_state === "TRIPPED" || breaker.fault_latched === true) {
+      const b = onBlockedReason(breaker, null);
+      throw new CommandError(409, b.code, b.message, b.details);
+    }
     const { onlineAfterSeconds, staleAfterSeconds } = config();
     if (!isRecent(breaker.c_last_seen_at, onlineAfterSeconds)) {
       throw new CommandError(409, "CONTROLLER_OFFLINE", `Controller has not reported in the last ${onlineAfterSeconds} s; ON is not allowed`);
@@ -97,6 +102,14 @@ async function createCommand(pool, { userId, breakerId, action, idempotencyKey =
     if (!isRecent(breaker.l_measured_at, staleAfterSeconds)) {
       throw new CommandError(409, "STALE_MEASUREMENT", `The breaker has no measurement within the last ${staleAfterSeconds} s; ON is not allowed`);
     }
+    // Firmware-reported latched fault, and (for protection-capable profiles only) fresh fault
+    // status + applied protection config. Legacy demo profiles keep their existing behaviour.
+    const pending = await pool.query(
+      `SELECT version FROM protection_configs WHERE breaker_id = $1 AND status IN ('PENDING', 'DELIVERED') ORDER BY version DESC LIMIT 1`,
+      [breakerId]
+    );
+    const blocked = onBlockedReason(breaker, pending.rows[0] || null);
+    if (blocked) throw new CommandError(409, blocked.code, blocked.message, blocked.details);
   }
 
   const { commandTtlSeconds } = config();

@@ -1,18 +1,97 @@
+const crypto = require("node:crypto");
 const express = require("express");
 const { pool } = require("../db");
 const { requireAuth } = require("../middleware/auth");
+const { rateLimit } = require("../middleware/rateLimit");
+const { withTransaction } = require("../services/tx");
+const { emailConfig, isValidEmail } = require("../services/email/senders");
+const { enqueueAccountEmail, cancelPending, serializeDelivery, maskEmail, ALERT_KINDS } = require("../services/email/outbox");
+const { verificationEmail, testEmail } = require("../services/email/templates");
 
 const router = express.Router();
-const DEFAULT_PREFERENCES = { in_app_enabled: true };
-const NOTIFICATION_CAPABILITIES = {
-  in_app: true,
-  appliance_updates: false,
-  anomaly_alerts: false,
-  email: false,
-};
 const SEVERITIES = new Set(["Low", "Medium", "High"]);
+const PREFERENCE_KEYS = new Set(["in_app_enabled", "email_enabled", "email_recovery_enabled"]);
+const CODE_TTL_MINUTES = 30;
+const CODE_MAX_ATTEMPTS = 5;
+const RESEND_MIN_SECONDS = 60;
+
+// Email is a capability only when a provider and sender are configured on the server.
+function capabilities() {
+  return { in_app: true, appliance_updates: false, anomaly_alerts: false, email: emailConfig().configured };
+}
 
 router.use(requireAuth);
+
+// Legacy-style errors on this router: { error: "message", code }
+const fail = (res, status, code, error, extra = {}) => res.status(status).json({ error, code, ...extra });
+
+const emailLimiter = rateLimit({ name: "email", windowMs: 15 * 60_000, max: 6, key: (req) => req.userId, legacy: true });
+const verifyLimiter = rateLimit({ name: "email_verify", windowMs: 15 * 60_000, max: 15, key: (req) => req.userId, legacy: true });
+
+async function loadPreferences(db, userId) {
+  const r = await db.query(`SELECT * FROM notification_preferences WHERE user_id = $1`, [userId]);
+  return r.rows[0] || null;
+}
+
+function serializePreferences(p) {
+  const cfg = emailConfig();
+  const verified = Boolean(p?.email_address && p?.email_verified_at);
+  return {
+    in_app_enabled: p ? p.in_app_enabled : true,
+    email_enabled: Boolean(p?.email_enabled) && verified,
+    email_recovery_enabled: p ? p.email_recovery_enabled !== false : true,
+    email: {
+      address: p?.email_address || null,
+      verified,
+      verified_at: p?.email_verified_at ? new Date(p.email_verified_at).toISOString() : null,
+      verification_pending: Boolean(p?.email_address && !p?.email_verified_at && p?.email_verification_hash),
+      verification_expires_at: p?.email_verification_expires_at && !verified ? new Date(p.email_verification_expires_at).toISOString() : null,
+    },
+    // Distinct states: provider configured -> recipient verified -> enabled -> (per message)
+    // queued -> provider accepted. Actual inbox receipt is not observable by the server.
+    email_status: {
+      provider_configured: cfg.configured,
+      provider: cfg.configured ? cfg.provider : null,
+      unavailable_reason: cfg.configured ? null : cfg.reason,
+      recipient_verified: verified,
+      enabled: Boolean(p?.email_enabled) && verified && cfg.configured,
+    },
+    ...(p?.updated_at && { updated_at: p.updated_at }),
+    capabilities: capabilities(),
+  };
+}
+
+function codeHash(userId, address, code) {
+  return crypto.createHmac("sha256", process.env.JWT_SECRET).update(`${userId}:${address}:${code}`).digest("hex");
+}
+
+function newCode() {
+  // 8 characters from an unambiguous alphabet (~40 bits); attempts are capped per code.
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.randomBytes(8);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+}
+
+async function issueVerification(db, userId, address) {
+  const code = newCode();
+  await db.query(
+    `UPDATE notification_preferences
+     SET email_verification_hash = $2, email_verification_expires_at = NOW() + make_interval(mins => $3::int),
+         email_verification_sent_at = NOW(), email_verification_attempts = 0, updated_at = NOW()
+     WHERE user_id = $1`,
+    [userId, codeHash(userId, address, code), CODE_TTL_MINUTES]
+  );
+  const { subject, text } = verificationEmail(code, CODE_TTL_MINUTES);
+  await cancelPending(db, userId, "SUPERSEDED_BY_NEW_CODE", { kinds: ["VERIFY"] });
+  return enqueueAccountEmail(db, {
+    userId,
+    recipient: address,
+    kind: "VERIFY",
+    deliveryKey: `u${userId}:verify:${crypto.randomUUID()}`,
+    subject,
+    text,
+  });
+}
 
 function parseAlertId(value) {
   if (!/^[1-9]\d*$/.test(value)) return null;
@@ -68,45 +147,214 @@ router.get("/unread-count", async (req, res) => {
 
 router.get("/preferences", async (req, res) => {
   try {
-    const result = await pool.query(
-      "SELECT in_app_enabled FROM notification_preferences WHERE user_id = $1",
-      [req.userId]
-    );
-    res.json({
-      ...(result.rows[0] || DEFAULT_PREFERENCES),
-      capabilities: NOTIFICATION_CAPABILITIES,
-    });
+    res.json(serializePreferences(await loadPreferences(pool, req.userId)));
   } catch (err) {
     console.error("Fetch notification preferences error:", err.message);
     res.status(500).json({ error: "Could not load notification preferences" });
   }
 });
 
+// PUT /alerts/preferences { in_app_enabled?, email_enabled?, email_recovery_enabled? }
 router.put("/preferences", async (req, res) => {
   const body = req.body || {};
-  const { in_app_enabled: enabled } = body;
-  if (typeof enabled !== "boolean") {
-    return res.status(400).json({ error: "in_app_enabled must be a boolean" });
+  const keys = Object.keys(body);
+  if (!keys.length || keys.some((key) => !PREFERENCE_KEYS.has(key))) {
+    return fail(res, 400, "VALIDATION_ERROR", `Only ${[...PREFERENCE_KEYS].join(", ")} can be changed here`);
   }
-  if (Object.keys(body).some((key) => key !== "in_app_enabled")) {
-    return res.status(400).json({ error: "Only the in-app notification preference is supported" });
+  for (const key of keys) {
+    if (typeof body[key] !== "boolean") return fail(res, 400, "VALIDATION_ERROR", `${key} must be a boolean`);
   }
   try {
-    const result = await pool.query(
-      `INSERT INTO notification_preferences (user_id, in_app_enabled)
-       VALUES ($1, $2)
-       ON CONFLICT (user_id) DO UPDATE
-       SET in_app_enabled = EXCLUDED.in_app_enabled, updated_at = NOW()
-       RETURNING in_app_enabled, updated_at`,
-      [req.userId, enabled]
-    );
-    res.json({
-      ...result.rows[0],
-      capabilities: NOTIFICATION_CAPABILITIES,
+    const out = await withTransaction(pool, async (db) => {
+      await db.query(`INSERT INTO notification_preferences (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`, [req.userId]);
+      const current = (await db.query(`SELECT * FROM notification_preferences WHERE user_id = $1 FOR UPDATE`, [req.userId])).rows[0];
+      if (body.email_enabled === true) {
+        const cfg = emailConfig();
+        if (!cfg.configured) return { error: [400, "EMAIL_NOT_CONFIGURED", "Email notifications are not available on this server"] };
+        if (!current.email_address || !current.email_verified_at) {
+          return { error: [409, "EMAIL_NOT_VERIFIED", "Add and verify a recipient address before enabling email"] };
+        }
+      }
+      const r = await db.query(
+        `UPDATE notification_preferences
+         SET in_app_enabled = COALESCE($2, in_app_enabled), email_enabled = COALESCE($3, email_enabled),
+             email_recovery_enabled = COALESCE($4, email_recovery_enabled), updated_at = NOW()
+         WHERE user_id = $1 RETURNING *`,
+        [req.userId, body.in_app_enabled ?? null, body.email_enabled ?? null, body.email_recovery_enabled ?? null]
+      );
+      if (body.email_enabled === false) await cancelPending(db, req.userId, "EMAIL_DISABLED", { kinds: ALERT_KINDS });
+      return { row: r.rows[0] };
     });
+    if (out.error) return fail(res, ...out.error);
+    res.json(serializePreferences(out.row));
   } catch (err) {
     console.error("Update notification preferences error:", err.message);
     res.status(500).json({ error: "Could not save notification preferences" });
+  }
+});
+
+// PUT /alerts/preferences/email { address } — set/replace the recipient; sends a confirmation code.
+// Until the code is confirmed no notification goes to the address, and email is switched off.
+router.put("/preferences/email", emailLimiter, async (req, res) => {
+  const address = typeof req.body?.address === "string" ? req.body.address.trim().toLowerCase() : null;
+  if (!isValidEmail(address)) return fail(res, 400, "VALIDATION_ERROR", "address must be a valid email address", { field: "address" });
+  if (!emailConfig().configured) return fail(res, 409, "EMAIL_NOT_CONFIGURED", "Email notifications are not available on this server");
+  try {
+    const out = await withTransaction(pool, async (db) => {
+      await db.query(`INSERT INTO notification_preferences (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`, [req.userId]);
+      const current = (await db.query(`SELECT * FROM notification_preferences WHERE user_id = $1 FOR UPDATE`, [req.userId])).rows[0];
+      if (current.email_address === address && current.email_verified_at) return { unchanged: true, row: current };
+      await db.query(
+        `UPDATE notification_preferences
+         SET email_address = $2, email_verified_at = NULL, email_enabled = FALSE, updated_at = NOW()
+         WHERE user_id = $1`,
+        [req.userId, address]
+      );
+      await cancelPending(db, req.userId, "RECIPIENT_CHANGED", { exceptRecipient: address });
+      await cancelPending(db, req.userId, "RECIPIENT_CHANGED", { kinds: ALERT_KINDS });
+      const outboxId = await issueVerification(db, req.userId, address);
+      return { row: (await loadPreferences(db, req.userId)), outboxId };
+    });
+    res.status(out.unchanged ? 200 : 202).json({
+      ...serializePreferences(out.row),
+      ...(out.outboxId && { verification_email: { id: String(out.outboxId), status: "QUEUED" } }),
+    });
+  } catch (err) {
+    console.error("Set email recipient error:", err.message);
+    res.status(500).json({ error: "Could not save the email address" });
+  }
+});
+
+// POST /alerts/preferences/email/resend — new code for the pending (unverified) address.
+router.post("/preferences/email/resend", emailLimiter, async (req, res) => {
+  if (!emailConfig().configured) return fail(res, 409, "EMAIL_NOT_CONFIGURED", "Email notifications are not available on this server");
+  try {
+    const out = await withTransaction(pool, async (db) => {
+      const p = (await db.query(`SELECT * FROM notification_preferences WHERE user_id = $1 FOR UPDATE`, [req.userId])).rows[0];
+      if (!p?.email_address) return { error: [409, "NO_RECIPIENT", "No email address has been added"] };
+      if (p.email_verified_at) return { error: [409, "ALREADY_VERIFIED", "This address is already verified"] };
+      if (p.email_verification_sent_at && Date.now() - new Date(p.email_verification_sent_at).getTime() < RESEND_MIN_SECONDS * 1000) {
+        return { error: [429, "RESEND_TOO_SOON", `Wait ${RESEND_MIN_SECONDS} seconds between codes`] };
+      }
+      const outboxId = await issueVerification(db, req.userId, p.email_address);
+      return { row: await loadPreferences(db, req.userId), outboxId };
+    });
+    if (out.error) return fail(res, ...out.error);
+    res.status(202).json({ ...serializePreferences(out.row), verification_email: { id: String(out.outboxId), status: "QUEUED" } });
+  } catch (err) {
+    console.error("Resend verification error:", err.message);
+    res.status(500).json({ error: "Could not resend the code" });
+  }
+});
+
+// POST /alerts/preferences/email/verify { code }
+router.post("/preferences/email/verify", verifyLimiter, async (req, res) => {
+  const code = typeof req.body?.code === "string" ? req.body.code.trim().toUpperCase() : "";
+  if (!/^[A-Z0-9]{8}$/.test(code)) return fail(res, 400, "VALIDATION_ERROR", "code must be the 8-character code from the email", { field: "code" });
+  try {
+    const out = await withTransaction(pool, async (db) => {
+      const p = (await db.query(`SELECT * FROM notification_preferences WHERE user_id = $1 FOR UPDATE`, [req.userId])).rows[0];
+      if (!p?.email_address || p.email_verified_at || !p.email_verification_hash) {
+        return { error: [409, "NO_PENDING_VERIFICATION", "There is no address waiting for verification"] };
+      }
+      if (p.email_verification_attempts >= CODE_MAX_ATTEMPTS) {
+        return { error: [409, "CODE_LOCKED", "Too many wrong codes; request a new one"] };
+      }
+      if (new Date(p.email_verification_expires_at).getTime() < Date.now()) {
+        return { error: [409, "CODE_EXPIRED", "The code has expired; request a new one"] };
+      }
+      const expected = Buffer.from(p.email_verification_hash, "hex");
+      const actual = Buffer.from(codeHash(req.userId, p.email_address, code), "hex");
+      if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+        await db.query(
+          `UPDATE notification_preferences SET email_verification_attempts = email_verification_attempts + 1 WHERE user_id = $1`,
+          [req.userId]
+        );
+        return { commitThenError: [400, "INVALID_CODE", "That code is not correct", { attempts_left: CODE_MAX_ATTEMPTS - p.email_verification_attempts - 1 }] };
+      }
+      const r = await db.query(
+        `UPDATE notification_preferences
+         SET email_verified_at = NOW(), email_verification_hash = NULL, email_verification_expires_at = NULL,
+             email_verification_attempts = 0, updated_at = NOW()
+         WHERE user_id = $1 RETURNING *`,
+        [req.userId]
+      );
+      return { row: r.rows[0] };
+    });
+    if (out.error) return fail(res, ...out.error);
+    if (out.commitThenError) {
+      const [status, code2, msg, extra] = out.commitThenError;
+      return fail(res, status, code2, msg, extra);
+    }
+    res.json(serializePreferences(out.row));
+  } catch (err) {
+    console.error("Verify email error:", err.message);
+    res.status(500).json({ error: "Could not verify the code" });
+  }
+});
+
+// DELETE /alerts/preferences/email — remove the recipient; email off; pending mail cancelled.
+router.delete("/preferences/email", async (req, res) => {
+  try {
+    const row = await withTransaction(pool, async (db) => {
+      await db.query(`INSERT INTO notification_preferences (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`, [req.userId]);
+      await cancelPending(db, req.userId, "RECIPIENT_CHANGED");
+      const r = await db.query(
+        `UPDATE notification_preferences
+         SET email_address = NULL, email_verified_at = NULL, email_enabled = FALSE, email_verification_hash = NULL,
+             email_verification_expires_at = NULL, email_verification_attempts = 0, updated_at = NOW()
+         WHERE user_id = $1 RETURNING *`,
+        [req.userId]
+      );
+      return r.rows[0];
+    });
+    res.json(serializePreferences(row));
+  } catch (err) {
+    console.error("Remove email recipient error:", err.message);
+    res.status(500).json({ error: "Could not remove the email address" });
+  }
+});
+
+// POST /alerts/preferences/email/test — queue a test message to the VERIFIED address.
+// 202 means queued, not delivered; poll GET /alerts/email-deliveries for provider acceptance.
+router.post("/preferences/email/test", emailLimiter, async (req, res) => {
+  if (!emailConfig().configured) return fail(res, 409, "EMAIL_NOT_CONFIGURED", "Email notifications are not available on this server");
+  try {
+    const out = await withTransaction(pool, async (db) => {
+      const p = await loadPreferences(db, req.userId);
+      if (!p?.email_address || !p.email_verified_at) return { error: [409, "EMAIL_NOT_VERIFIED", "Verify a recipient address first"] };
+      const { subject, text } = testEmail();
+      const id = await enqueueAccountEmail(db, {
+        userId: req.userId,
+        recipient: p.email_address,
+        kind: "TEST",
+        deliveryKey: `u${req.userId}:test:${crypto.randomUUID()}`,
+        subject,
+        text,
+      });
+      return { id, recipient: p.email_address };
+    });
+    if (out.error) return fail(res, ...out.error);
+    res.status(202).json({ id: String(out.id), status: "QUEUED", recipient: maskEmail(out.recipient) });
+  } catch (err) {
+    console.error("Queue test email error:", err.message);
+    res.status(500).json({ error: "Could not queue the test email" });
+  }
+});
+
+// GET /alerts/email-deliveries?limit=20 — this account's outbox (no message bodies).
+router.get("/email-deliveries", async (req, res) => {
+  const limit = req.query.limit === undefined ? 20 : Number(req.query.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(res, 400, "VALIDATION_ERROR", "limit must be 1-100");
+  try {
+    const r = await pool.query(
+      `SELECT * FROM email_outbox WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2`,
+      [req.userId, limit]
+    );
+    res.json({ deliveries: r.rows.map(serializeDelivery) });
+  } catch (err) {
+    console.error("List email deliveries error:", err.message);
+    res.status(500).json({ error: "Could not load email deliveries" });
   }
 });
 

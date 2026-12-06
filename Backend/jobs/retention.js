@@ -7,10 +7,16 @@ async function pruneReadingsLog(pool, days = config().readingsRetentionDays) {
   return r.rowCount;
 }
 
+// Telemetry idempotency receipts only need to outlive any realistic firmware retry window.
+async function pruneTelemetryReceipts(pool, hours = config().telemetryReceiptRetentionHours) {
+  const r = await pool.query(`DELETE FROM telemetry_receipts WHERE received_at < NOW() - make_interval(hours => $1::int)`, [hours]);
+  return r.rowCount;
+}
+
 function startRetentionJob(pool, { intervalMs = 60 * 60 * 1000 } = {}) {
   const run = () =>
-    pruneReadingsLog(pool)
-      .then((n) => n && console.log(`Retention: pruned ${n} readings_log rows`))
+    Promise.all([pruneReadingsLog(pool), pruneTelemetryReceipts(pool)])
+      .then(([n, m]) => (n || m) && console.log(`Retention: pruned ${n} readings_log rows, ${m} telemetry receipts`))
       .catch((e) => console.error("Retention job error:", e.message));
   const timer = setInterval(run, intervalMs);
   timer.unref();
@@ -18,4 +24,4 @@ function startRetentionJob(pool, { intervalMs = 60 * 60 * 1000 } = {}) {
   return timer;
 }
 
-module.exports = { pruneReadingsLog, startRetentionJob };
+module.exports = { pruneReadingsLog, pruneTelemetryReceipts, startRetentionJob };

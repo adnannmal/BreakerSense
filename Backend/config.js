@@ -22,6 +22,8 @@ function config() {
     readingsRetentionDays: int("READINGS_RETENTION_DAYS", 7),
     // Device-reported recorded_at further than this from server time is ignored.
     maxClockSkewSeconds: int("MAX_CLOCK_SKEW_SECONDS", 300),
+    // Durable telemetry duplicate detection window (controller + sequence + device timestamp).
+    telemetryReceiptRetentionHours: int("TELEMETRY_RECEIPT_RETENTION_HOURS", 168),
   };
 }
 

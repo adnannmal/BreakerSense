@@ -1,6 +1,7 @@
 // Shared breaker/controller lookups and JSON shapes for the new resource API.
 
 const { config } = require("../config");
+const { channelCapabilities, serializeControlStatus } = require("./controlStatus");
 
 const BREAKER_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
 
@@ -79,6 +80,18 @@ function serializeBreaker(row, { latest } = {}) {
     reported_contactor_state: row.contactor_state,
     reported_contactor_state_at: iso(row.contactor_state_at),
     physical_feedback_state: "UNKNOWN",
+    // Additive (migration 11). warning_limits are the same values as `thresholds`: dashboard /
+    // email warning levels only. They never configure the controller's electrical protection.
+    warning_limits: {
+      applies_to: "notifications_only",
+      current_a: row.current_threshold,
+      voltage_v: row.voltage_threshold,
+      power_w: row.power_threshold,
+      temperature_c: row.temperature_threshold,
+    },
+    control_status: serializeControlStatus(row),
+    capabilities: channelCapabilities(row, { mlAvailable: row.c_has_model === undefined ? null : Boolean(row.c_has_model) }),
+    protection_config: serializeProtectionSummary(row),
     created_at: iso(row.created_at),
     updated_at: iso(row.updated_at),
   };
@@ -86,14 +99,34 @@ function serializeBreaker(row, { latest } = {}) {
   return out;
 }
 
+function serializeProtectionSummary(row) {
+  const caps = channelCapabilities(row);
+  const requested = row.pc_version ?? null;
+  return {
+    remote_configuration_supported: caps.protection_config_remote,
+    applied_version: row.protection_applied_version ?? null,
+    applied_at: iso(row.protection_applied_at),
+    requested_version: requested,
+    requested_status: row.pc_status ?? null,
+    // true only when the controller acknowledged the newest requested version
+    in_sync: requested === null ? null : row.protection_applied_version === requested && row.pc_status === "APPLIED",
+  };
+}
+
 const BREAKER_SELECT = `
   SELECT b.*, d.last_seen_at AS c_last_seen_at, d.status AS c_status, d.nickname AS c_nickname,
+         d.firmware_version AS c_firmware_version,
+         EXISTS (SELECT 1 FROM ml_models mm WHERE mm.user_id = b.user_id) AS c_has_model,
+         pc.version AS pc_version, pc.status AS pc_status,
          l.voltage AS l_voltage, l.current AS l_current, l.power AS l_power, l.apparent_power AS l_apparent_power,
          l.power_factor AS l_power_factor, l.frequency AS l_frequency, l.energy_kwh AS l_energy_kwh,
          l.temperature AS l_temperature, l.measured_at AS l_measured_at, l.device_recorded_at AS l_device_recorded_at
   FROM breakers b
   JOIN devices d ON d.device_id = b.controller_id
-  LEFT JOIN breaker_latest l ON l.breaker_id = b.breaker_id`;
+  LEFT JOIN breaker_latest l ON l.breaker_id = b.breaker_id
+  LEFT JOIN LATERAL (
+    SELECT version, status FROM protection_configs p WHERE p.breaker_id = b.breaker_id ORDER BY version DESC LIMIT 1
+  ) pc ON TRUE`;
 
 function latestFromRow(row) {
   return serializeLatest({
@@ -123,6 +156,7 @@ module.exports = {
   controllerHealth,
   serializeLatest,
   serializeBreaker,
+  serializeProtectionSummary,
   latestFromRow,
   loadOwnedBreaker,
 };

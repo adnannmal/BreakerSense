@@ -2,6 +2,8 @@
 //   POST /telemetry               multi-channel readings / heartbeat
 //   POST /commands/poll           pending ON/OFF commands for this controller
 //   POST /commands/:command_id/ack APPLIED | FAILED | REJECTED
+//   POST /events                  durable controller events (fault trip/reset, output changes,
+//                                 demo timeout, protection-config acks) — contract v0
 // The controller is identified by body.controller_id + its key. Channel -> breaker mapping is
 // done on the server; a controller can never address another controller's breakers.
 
@@ -13,9 +15,48 @@ const { rateLimit } = require("../middleware/rateLimit");
 const { apiError } = require("../middleware/errors");
 const { parseMeasurements, hasMeasurement, V1_FIELDS } = require("../validation/readings");
 const { recordReport } = require("../services/ingest");
+const { withTransaction } = require("../services/tx");
+const { MAX_EVENTS, parseEvent, ingestEvent } = require("../services/deviceEvents");
+const { pollPendingForController } = require("../services/protection");
+const { firmwareCapabilities } = require("../services/controlStatus");
 const { pollCommands, ackCommand, serializeCommand, CommandError } = require("../services/commands");
 
 const MAX_CHANNELS = 8;
+
+// Optional, additive per-channel fault status (contract v0). Absent = unknown/unsupported, which
+// leaves the stored fault status untouched. Never used to grant capabilities.
+//   fault_state: "CLEAR" | "TRIPPED", fault_code, fault_latched: bool, fault_event_id,
+//   protection_config_version (the version the firmware has APPLIED)
+const FAULT_CODES = new Set(["OVER_CURRENT", "OVER_VOLTAGE", "UNDER_VOLTAGE", "OVER_POWER", "OVER_TEMPERATURE", "SENSOR_FAILURE", "OTHER"]);
+function parseChannelFault(ch, i) {
+  const at = (f) => `channels[${i}].${f}`;
+  const has = (k) => ch[k] !== undefined && ch[k] !== null;
+  if (!has("fault_state")) {
+    for (const k of ["fault_code", "fault_latched", "fault_event_id", "protection_config_version"]) {
+      if (has(k)) return { error: `${at(k)} requires ${at("fault_state")}`, field: at(k) };
+    }
+    return { value: null };
+  }
+  if (!["CLEAR", "TRIPPED"].includes(ch.fault_state)) return { error: `${at("fault_state")} must be CLEAR or TRIPPED`, field: at("fault_state") };
+  if (has("fault_code") && !FAULT_CODES.has(ch.fault_code)) return { error: `${at("fault_code")} is not a known fault code`, field: at("fault_code") };
+  if (ch.fault_state === "TRIPPED" && !has("fault_code")) return { error: `${at("fault_code")} is required when TRIPPED`, field: at("fault_code") };
+  if (has("fault_latched") && typeof ch.fault_latched !== "boolean") return { error: `${at("fault_latched")} must be true or false`, field: at("fault_latched") };
+  if (has("fault_event_id") && (typeof ch.fault_event_id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(ch.fault_event_id))) {
+    return { error: `${at("fault_event_id")} is invalid`, field: at("fault_event_id") };
+  }
+  if (has("protection_config_version") && (!Number.isInteger(ch.protection_config_version) || ch.protection_config_version < 0)) {
+    return { error: `${at("protection_config_version")} must be a non-negative integer`, field: at("protection_config_version") };
+  }
+  return {
+    value: {
+      state: ch.fault_state,
+      code: ch.fault_code ?? null,
+      latched: has("fault_latched") ? ch.fault_latched : null,
+      eventId: ch.fault_event_id ?? null,
+      appliedVersion: ch.protection_config_version ?? null,
+    },
+  };
+}
 
 function parseTelemetry(body) {
   const { sequence, recorded_at, firmware_version, channels } = body || {};
@@ -26,10 +67,12 @@ function parseTelemetry(body) {
     return { error: "firmware_version must be a string of at most 32 characters", field: "firmware_version" };
   }
   let recordedAt = null;
+  let recordedKey = "";
   const warnings = [];
   if (recorded_at !== undefined && recorded_at !== null) {
     const d = typeof recorded_at === "string" ? new Date(recorded_at) : new Date(NaN);
     if (Number.isNaN(d.getTime())) return { error: "recorded_at must be an ISO 8601 timestamp", field: "recorded_at" };
+    recordedKey = d.toISOString();
     if (Math.abs(d.getTime() - Date.now()) > config().maxClockSkewSeconds * 1000) warnings.push("recorded_at_ignored_clock_skew");
     else recordedAt = d;
   }
@@ -60,14 +103,17 @@ function parseTelemetry(body) {
     if (state !== null && !["ON", "OFF", "UNKNOWN"].includes(state)) {
       return { error: `channels[${i}].reported_output_state must be ON, OFF or UNKNOWN`, field: `channels[${i}].reported_output_state` };
     }
+    const fault = parseChannelFault(ch, i);
+    if (fault.error) return fault;
     parsed.push({
       channel_index: idx,
       values: m.values,
       sensorStatus: ch.sensor_ok === false ? "error" : hasMeasurement(m.values) ? "online" : null,
       contactorState: state === "UNKNOWN" ? null : state,
+      fault: fault.value,
     });
   }
-  return { sequence: sequence ?? null, recordedAt, firmwareVersion: firmware_version ?? null, channels: parsed, warnings };
+  return { sequence: sequence ?? null, recordedAt, recordedKey, firmwareVersion: firmware_version ?? null, channels: parsed, warnings };
 }
 
 function createDeviceV1Router() {
@@ -85,46 +131,71 @@ function createDeviceV1Router() {
     if (t.error) return apiError(res, 400, "VALIDATION_ERROR", t.error, { field: t.field });
 
     try {
-      // Exact retry of the last packet (same sequence) is acknowledged but not stored twice.
-      if (t.sequence !== null && req.device.last_sequence !== null && Number(req.device.last_sequence) === t.sequence) {
-        return res.json({ controller_id: req.deviceId, duplicate: true, sequence: t.sequence, server_time: new Date().toISOString() });
-      }
-      await pool.query(
-        `UPDATE devices SET last_sequence = COALESCE($2, last_sequence), firmware_version = COALESCE($3, firmware_version) WHERE device_id = $1`,
-        [req.deviceId, t.sequence, t.firmwareVersion]
-      );
-
-      const { rows: breakers } = await pool.query(`SELECT * FROM breakers WHERE controller_id = $1`, [req.deviceId]);
-      const byChannel = new Map(breakers.map((b) => [b.channel_number, b]));
-
-      const results = [];
-      for (const ch of t.channels) {
-        const breaker = byChannel.get(ch.channel_index);
-        if (!breaker) {
-          results.push({ channel_index: ch.channel_index, breaker_id: null, result: "CHANNEL_NOT_ASSIGNED" });
-          continue;
+      // One transaction for the whole packet: receipt, sequence, every channel, alerts and any
+      // email outbox rows commit together, or nothing does and the device gets a 500 to retry.
+      const result = await withTransaction(pool, async (db) => {
+        if (t.sequence !== null) {
+          // Durable idempotency: a sample is (controller, sequence, device timestamp). An exact
+          // retry is acknowledged as a duplicate and not stored twice, even after a restart.
+          const receipt = await db.query(
+            `INSERT INTO telemetry_receipts (controller_id, sequence, recorded_key) VALUES ($1, $2, $3)
+             ON CONFLICT DO NOTHING RETURNING sequence`,
+            [req.deviceId, t.sequence, t.recordedKey]
+          );
+          if (!receipt.rows.length) return { duplicate: true };
         }
-        const out = await recordReport(pool, {
-          breaker,
-          values: ch.values,
-          contactorState: ch.contactorState,
-          sensorStatus: ch.sensorStatus,
-          sequence: t.sequence,
-          deviceRecordedAt: t.recordedAt,
-          source: "v1",
-        });
-        results.push({
-          channel_index: ch.channel_index,
-          breaker_id: breaker.breaker_id,
-          breaker_name: breaker.name || breaker.breaker_id,
-          result: out.stored ? (out.latest_updated ? "STORED" : "STORED_OUT_OF_ORDER") : "STATUS_ONLY",
-        });
+        await db.query(
+          `UPDATE devices SET last_sequence = COALESCE($2, last_sequence), firmware_version = COALESCE($3, firmware_version) WHERE device_id = $1`,
+          [req.deviceId, t.sequence, t.firmwareVersion]
+        );
+
+        // A reported applied protection version is only trusted from a verified profile that reports it.
+        const fw = await db.query(`SELECT firmware_version FROM devices WHERE device_id = $1`, [req.deviceId]);
+        const reportsProtection = firmwareCapabilities(fw.rows[0]?.firmware_version).protection_config_reported;
+
+        const { rows: breakers } = await db.query(`SELECT * FROM breakers WHERE controller_id = $1 ORDER BY channel_number`, [req.deviceId]);
+        const byChannel = new Map(breakers.map((b) => [b.channel_number, b]));
+
+        const results = [];
+        // Lock order is by channel number, so concurrent packets cannot deadlock.
+        for (const ch of [...t.channels].sort((a, b) => a.channel_index - b.channel_index)) {
+          const breaker = byChannel.get(ch.channel_index);
+          if (!breaker) {
+            results.push({ channel_index: ch.channel_index, breaker_id: null, result: "CHANNEL_NOT_ASSIGNED" });
+            continue;
+          }
+          const out = await recordReport(db, {
+            breaker,
+            values: ch.values,
+            contactorState: ch.contactorState,
+            sensorStatus: ch.sensorStatus,
+            sequence: t.sequence,
+            deviceRecordedAt: t.recordedAt,
+            source: "v1",
+            fault: ch.fault && !reportsProtection ? { ...ch.fault, appliedVersion: null } : ch.fault,
+          });
+          results.push({
+            channel_index: ch.channel_index,
+            breaker_id: breaker.breaker_id,
+            breaker_name: breaker.name || breaker.breaker_id,
+            result: out.stored ? (out.latest_updated ? "STORED" : "STORED_OUT_OF_ORDER") : "STATUS_ONLY",
+            ...(out.current === false && { live_state_updated: false }),
+          });
+        }
+        // Keep the device's channel order in the response.
+        const order = new Map(t.channels.map((c, i) => [c.channel_index, i]));
+        results.sort((a, b) => order.get(a.channel_index) - order.get(b.channel_index));
+        return { duplicate: false, results };
+      });
+
+      if (result.duplicate) {
+        return res.json({ controller_id: req.deviceId, duplicate: true, sequence: t.sequence, server_time: new Date().toISOString() });
       }
       return res.json({
         controller_id: req.deviceId,
         sequence: t.sequence,
         duplicate: false,
-        channels: results,
+        channels: result.results,
         warnings: t.warnings,
         server_time: new Date().toISOString(),
       });
@@ -134,10 +205,51 @@ function createDeviceV1Router() {
     }
   });
 
+  // POST /events { controller_id, events: [ ... up to 20 ] }
+  // Per-event acknowledgment: ACCEPTED | DUPLICATE (already stored, identical) | CONFLICT (same
+  // event_id, different contents; original kept) | INVALID (malformed; will never be accepted).
+  // The firmware may drop an event once it is ACCEPTED, DUPLICATE, CONFLICT or INVALID; anything
+  // else (HTTP 5xx, timeout) must be retried with the same event_id. Acks are sent only after commit.
+  router.post("/events", async (req, res) => {
+    const events = req.body?.events;
+    if (!Array.isArray(events) || events.length === 0 || events.length > MAX_EVENTS) {
+      return apiError(res, 400, "VALIDATION_ERROR", `events must be a list of 1-${MAX_EVENTS} events`, { field: "events" });
+    }
+    const parsed = events.map((e) => parseEvent(e));
+    const ids = parsed.filter((p) => p.value).map((p) => p.value.event_id);
+    if (new Set(ids).size !== ids.length) {
+      return apiError(res, 400, "VALIDATION_ERROR", "the same event_id appears twice in one request", { field: "events" });
+    }
+    try {
+      const acks = await withTransaction(pool, async (db) => {
+        const out = [];
+        // Lock breakers in channel order to avoid deadlocks between concurrent batches.
+        const order = parsed.map((p, i) => ({ p, i })).sort((a, b) => (a.p.value?.channel_index ?? 0) - (b.p.value?.channel_index ?? 0));
+        for (const { p, i } of order) {
+          if (p.error) {
+            const id = typeof events[i]?.event_id === "string" ? events[i].event_id.slice(0, 64) : null;
+            out[i] = { index: i, event_id: id, result: "INVALID", error: { code: "VALIDATION_ERROR", message: p.error } };
+            continue;
+          }
+          out[i] = { index: i, ...(await ingestEvent(db, req.deviceId, p.value)) };
+        }
+        return out;
+      });
+      return res.json({ controller_id: req.deviceId, contract_version: "v0", results: acks, server_time: new Date().toISOString() });
+    } catch (err) {
+      console.error("v1 events error:", err.message);
+      return apiError(res, 500, "INTERNAL_ERROR", "Could not store events; retry with the same event_id");
+    }
+  });
+
   router.post("/commands/poll", async (req, res) => {
     try {
       const commands = await pollCommands(pool, req.deviceId);
+      const fw = await pool.query(`SELECT firmware_version FROM devices WHERE device_id = $1`, [req.deviceId]);
+      // Only for verified protection-capable firmware; absent for current demo firmware.
+      const protectionConfigs = await pollPendingForController(pool, req.deviceId, fw.rows[0]?.firmware_version);
       return res.json({
+        ...(protectionConfigs && { protection_configs: protectionConfigs }),
         controller_id: req.deviceId,
         commands: commands.map((c) => ({
           command_id: c.command_id,

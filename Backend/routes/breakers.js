@@ -8,6 +8,9 @@ const { apiError } = require("../middleware/errors");
 const { BREAKER_SELECT, serializeBreaker, latestFromRow, loadOwnedBreaker, iso } = require("../services/breakers");
 const { createCommand, serializeCommand, expirePending, CommandError } = require("../services/commands");
 const { parsePanelId, ownsPanel } = require("../services/panels");
+const { MEASUREMENT_SCOPES, ML_MODES } = require("../services/controlStatus");
+const { getForOwner, requestConfig, ProtectionError } = require("../services/protection");
+const { serializeEvent, EVENT_TYPES } = require("../services/deviceEvents");
 
 const METRICS = {
   voltage: { unit: "V", aggregation: "avg" },
@@ -113,6 +116,20 @@ function createBreakerRouter() {
       }
       params.push(body[f] || null);
       sets.push(`${f} = $${params.length}`);
+    }
+    if (body.ml_inference !== undefined) {
+      if (!ML_MODES.has(body.ml_inference)) {
+        return apiError(res, 400, "VALIDATION_ERROR", `ml_inference must be one of ${[...ML_MODES].join(", ")}`, { field: "ml_inference" });
+      }
+      params.push(body.ml_inference === "enabled" ? null : body.ml_inference);
+      sets.push(`ml_inference = $${params.length}`);
+    }
+    if (body.measurement_scope !== undefined) {
+      if (body.measurement_scope !== null && !MEASUREMENT_SCOPES.has(body.measurement_scope)) {
+        return apiError(res, 400, "VALIDATION_ERROR", `measurement_scope must be null or one of ${[...MEASUREMENT_SCOPES].join(", ")}`, { field: "measurement_scope" });
+      }
+      params.push(body.measurement_scope);
+      sets.push(`measurement_scope = $${params.length}`);
     }
     if (body.panel_id !== undefined) {
       const parsedPanel = parsePanelId(body.panel_id);
@@ -325,6 +342,53 @@ function createBreakerRouter() {
     } catch (err) {
       console.error("List commands error:", err.message);
       return apiError(res, 500, "INTERNAL_ERROR", "Could not load commands");
+    }
+  });
+
+  // GET /api/breakers/:breaker_id/protection-config — desired vs firmware-applied protection.
+  router.get("/:breaker_id/protection-config", async (req, res) => {
+    try {
+      const out = await getForOwner(pool, req.userId, req.params.breaker_id);
+      if (!out) return apiError(res, 404, "BREAKER_NOT_FOUND", "Breaker not found");
+      return res.json(out);
+    } catch (err) {
+      console.error("Get protection config error:", err.message);
+      return apiError(res, 500, "INTERNAL_ERROR", "Could not load protection configuration");
+    }
+  });
+
+  // PUT /api/breakers/:breaker_id/protection-config { settings: {...} }
+  // 202: stored as PENDING; it is NOT active until the controller acknowledges that version.
+  router.put("/:breaker_id/protection-config", commandLimiter, async (req, res) => {
+    try {
+      const out = await requestConfig(pool, req.userId, req.params.breaker_id, req.body?.settings);
+      return res.status(202).json(out);
+    } catch (err) {
+      if (err instanceof ProtectionError) return apiError(res, err.status, err.code, err.message, err.details);
+      console.error("Request protection config error:", err.message);
+      return apiError(res, 500, "INTERNAL_ERROR", "Could not save protection configuration");
+    }
+  });
+
+  // GET /api/breakers/:breaker_id/events?limit=50&type=FAULT_TRIPPED — controller event history, newest first.
+  router.get("/:breaker_id/events", async (req, res) => {
+    const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) return apiError(res, 400, "VALIDATION_ERROR", "limit must be 1-200", { field: "limit" });
+    if (req.query.type !== undefined && !EVENT_TYPES.has(req.query.type)) {
+      return apiError(res, 400, "VALIDATION_ERROR", `type must be one of ${[...EVENT_TYPES].join(", ")}`, { field: "type" });
+    }
+    try {
+      const row = await loadOwnedBreaker(pool, req.userId, req.params.breaker_id);
+      if (!row) return apiError(res, 404, "BREAKER_NOT_FOUND", "Breaker not found");
+      const r = await pool.query(
+        `SELECT * FROM device_events WHERE breaker_id = $1 AND ($2::text IS NULL OR event_type = $2::text)
+         ORDER BY received_at DESC, id DESC LIMIT $3`,
+        [row.breaker_id, req.query.type ?? null, limit]
+      );
+      return res.json({ breaker_id: row.breaker_id, events: r.rows.map(serializeEvent) });
+    } catch (err) {
+      console.error("List breaker events error:", err.message);
+      return apiError(res, 500, "INTERNAL_ERROR", "Could not load events");
     }
   });
 
