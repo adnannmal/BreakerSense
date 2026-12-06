@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "PROTECTION_CONFIG_UNSUPPORTED",
+    "message": "This controller's verified firmware does not accept remote protection configuration; its protection is configured locally",
+    "details": {
+      "firmware_profile": "dual-demo-legacy"
+    }
+  }
+}

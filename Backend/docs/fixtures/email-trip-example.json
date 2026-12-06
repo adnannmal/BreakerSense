@@ -1,0 +1,4 @@
+{
+  "subject": "[BreakerSense] TRIPPED: Over-current on Bench outlet",
+  "text": "The controller tripped Bench outlet (controller esp32-1, channel 2): Over-current.\n\nPanel: not assigned\nBreaker: Bench outlet (esp32-1-ch2)\nController / channel: esp32-1 / 2\nFault reason: Over-current (OVER_CURRENT)\nMeasured at trip: Current 0.45A\nTrip limit: Current 0.3A\nProtection config version: 1\nOccurred: 2026-12-06T15:33:49.564Z\nReceived: 2026-12-06T15:33:49.570Z\nReported output state: OFF\nFault latched: yes (reset required at the controller)\n\nReported output state is what the controller reported for its output pin. BreakerSense has no\ncontact-feedback hardware, so the physical contact position is not measured.\nManage email notifications in the BreakerSense dashboard."
+}
