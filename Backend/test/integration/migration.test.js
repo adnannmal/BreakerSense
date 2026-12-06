@@ -46,7 +46,7 @@ after(async () => h && h.close());
 
 test("all versions applied once; re-running is a no-op", async () => {
   const v = await h.q(`SELECT version FROM breakersense_schema_migrations ORDER BY version`);
-  assert.deepEqual(v.map((r) => r.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(v.map((r) => r.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   assert.deepEqual(await h.runMigrations(), []);
 });
 
