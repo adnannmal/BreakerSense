@@ -305,7 +305,10 @@ test("PATCH breaker thresholds drive per-breaker alerts; DELETE non-alias breake
     body: { rated_current_a: -1 },
   })).status, 400);
 
-  await h.telemetry(keyA, { controller_id: "ctrl-a", sequence: 40, channels: [ch(1, 1000), ch(2, 1000)] }); // ~8.3 A each
+  // Warnings need ALERT_MIN_SAMPLES (3) consecutive readings over the limit (anti-flapping).
+  for (const sequence of [40, 41, 42]) {
+    await h.telemetry(keyA, { controller_id: "ctrl-a", sequence, channels: [ch(1, 1000), ch(2, 1000)] }); // ~8.3 A each
+  }
   const alerts = await h.request("GET", "/alerts?breaker_id=ctrl-a-ch2", { token: userA.token });
   assert.equal(alerts.body.length, 1);
   assert.match(alerts.body[0].message, /Kitchen/);

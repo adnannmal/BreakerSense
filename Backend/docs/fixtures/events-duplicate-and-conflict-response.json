@@ -1,0 +1,21 @@
+{
+  "controller_id": "esp32-1",
+  "contract_version": "v0",
+  "results": [
+    {
+      "index": 0,
+      "event_id": "esp32-1-b7f3-000042",
+      "result": "CONFLICT",
+      "error": {
+        "code": "EVENT_ID_CONFLICT",
+        "message": "event_id was already used with different contents"
+      }
+    },
+    {
+      "index": 1,
+      "event_id": "esp32-1-b7f3-000043",
+      "result": "DUPLICATE"
+    }
+  ],
+  "server_time": "2026-12-06T15:33:49.600Z"
+}

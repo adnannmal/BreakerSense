@@ -31,6 +31,21 @@ async function ownsBreaker(userId, breakerId) {
   return r.rows.length > 0;
 }
 
+// Breakers with ml_inference 'disabled' or 'experimental' (e.g. a transformer-assembly input with
+// no validated training data) get no live or on-demand appliance labels.
+async function mlInferenceMode(breakerId) {
+  const r = await pool.query(`SELECT ml_inference FROM breakers WHERE breaker_id = $1`, [breakerId]);
+  return r.rows[0]?.ml_inference || "enabled";
+}
+
+function notConfigured(res, breakerId, mode) {
+  return res.json({
+    breaker_id: breakerId, status: "NOT_CONFIGURED", ml_inference: mode, appliance_label: null, is_unknown: null,
+    confidence: null, model_version: null,
+    message: "Appliance identification is not configured for this breaker (no validated training data for what it measures)",
+  });
+}
+
 async function loadOwnedSession(userId, id) {
   if (!isId(id)) return null;
   const r = await pool.query(`SELECT * FROM ml_learning_sessions WHERE id = $1 AND user_id = $2`, [id, userId]);
@@ -425,6 +440,8 @@ async function predictionHandler(req, res) {
 
   try {
     if (!(await ownsBreaker(req.userId, breakerId))) return fail(res, 404, "BREAKER_NOT_FOUND", "Breaker not found");
+    const mode = await mlInferenceMode(breakerId);
+    if (mode !== "enabled") return notConfigured(res, breakerId, mode);
 
     const empty = { breaker_id: breakerId, appliance_label: null, is_unknown: null, confidence: null, model_version: null };
     const result = await classifyRecent(pool, { userId: req.userId, breakerId, minutes });
@@ -490,6 +507,8 @@ router.get("/breakers/:breaker_id/current-guess", async (req, res) => {
   const breakerId = req.params.breaker_id;
   try {
     if (!(await ownsBreaker(req.userId, breakerId))) return fail(res, 404, "BREAKER_NOT_FOUND", "Breaker not found");
+    const mode = await mlInferenceMode(breakerId);
+    if (mode !== "enabled") return notConfigured(res, breakerId, mode);
     const { maxGuessAgeSeconds } = liveConfig();
     const base = {
       breaker_id: breakerId,

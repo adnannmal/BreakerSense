@@ -1,0 +1,13 @@
+{
+  "breaker_id": "esp32-1-ch2",
+  "remote_configuration_supported": false,
+  "firmware_profile": "dual-demo-legacy",
+  "source": "firmware_local_or_unsupported",
+  "applied_version": null,
+  "applied_at": null,
+  "applied": null,
+  "requested": null,
+  "in_sync": null,
+  "history": [],
+  "warning_limits_note": "Breaker thresholds (warning_limits) are notification settings and are separate from this configuration."
+}

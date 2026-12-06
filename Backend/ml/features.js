@@ -33,6 +33,9 @@ const DEFAULTS = {
   offFraction: 0.3,       // power falling below 30% of the added level = appliance turned off
   minSteadySamples: 3,
   noLoadW: 1.5,           // added power below this = nothing is running
+  // Raw-load guard: the steady window must actually contain the load, not one stray sample
+  // averaged over idle readings (e.g. 7 x 0 W + 1 x 24.5 W is not a "3 W appliance").
+  minLoadedFraction: 0.6,
 };
 
 function num(v) {
@@ -124,6 +127,19 @@ function extractApplianceEvent(readings, options = {}) {
 
   if (addedP < opts.noLoadW) {
     return { ...base, ok: false, reason: "NO_LOAD_DETECTED", onset_detected: onsetDetected, power_w: round(addedP, 2) };
+  }
+
+  const loadedSamples = win.filter((r) => r.power - baselineP >= opts.noLoadW).length;
+  if (loadedSamples < opts.minSteadySamples || loadedSamples / win.length < opts.minLoadedFraction) {
+    return {
+      ...base,
+      ok: false,
+      reason: "INSUFFICIENT_LOAD_SAMPLES",
+      onset_detected: onsetDetected,
+      loaded_samples: loadedSamples,
+      window_samples: win.length,
+      power_w: round(addedP, 2),
+    };
   }
 
   const meanS = mean(win.map((r) => r.apparent));

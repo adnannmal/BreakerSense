@@ -93,7 +93,8 @@ test("dashboard still returns device, latest, history and alerts", async () => {
   for (const current of [1, 2, 3]) {
     await h.sendReading(key, { device_id: "esp32-legacy-3", voltage: 120, current, power: 120 * current });
   }
-  await h.sendReading(key, { device_id: "esp32-legacy-3", voltage: 120, current: 15, power: 1800 }); // over 10 A
+  // over 10 A for 3 consecutive readings (warning alerts need ALERT_MIN_SAMPLES = 3)
+  for (let i = 0; i < 3; i++) await h.sendReading(key, { device_id: "esp32-legacy-3", voltage: 120, current: 15, power: 1800 });
 
   const d = await h.request("GET", "/api/dashboard/esp32-legacy-3?hours=6", { token });
   assert.equal(d.status, 200);

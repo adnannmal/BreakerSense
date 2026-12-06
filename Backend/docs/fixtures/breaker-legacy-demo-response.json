@@ -1,0 +1,91 @@
+{
+  "breaker_id": "esp32-1",
+  "controller_id": "esp32-1",
+  "controller_name": "esp32-1 name",
+  "channel_number": 1,
+  "panel_id": null,
+  "is_legacy_alias": true,
+  "name": "esp32-1 name",
+  "location": null,
+  "rated_current_a": 20,
+  "thresholds": {
+    "voltage_threshold": 264,
+    "current_threshold": 20,
+    "power_threshold": null,
+    "temperature_threshold": 60
+  },
+  "health": {
+    "controller_online": true,
+    "controller_status": "online",
+    "controller_last_seen_at": "2026-12-06T15:33:49.458Z",
+    "sensor_status": "online",
+    "sensor_status_at": "2026-12-06T15:33:49.459Z",
+    "last_seen_at": "2026-12-06T15:33:49.459Z"
+  },
+  "reported_contactor_state": "OFF",
+  "reported_contactor_state_at": "2026-12-06T15:33:49.459Z",
+  "physical_feedback_state": "UNKNOWN",
+  "warning_limits": {
+    "applies_to": "notifications_only",
+    "current_a": 20,
+    "voltage_v": 264,
+    "power_w": null,
+    "temperature_c": 60
+  },
+  "control_status": {
+    "state": "OFF",
+    "fault_code": null,
+    "latched": null,
+    "fault_event_id": null,
+    "observed_at": "2026-12-06T15:33:49.459Z",
+    "reset_required": null,
+    "fault_status": "UNKNOWN",
+    "fault_status_source": null,
+    "fault_status_received_at": null
+  },
+  "capabilities": {
+    "firmware_version": "pzem-v1-dual-demo-8",
+    "firmware_profile": "dual-demo-legacy",
+    "profile_verified": true,
+    "remote_on_off": true,
+    "local_arming_required": true,
+    "fault_telemetry": false,
+    "fault_events": false,
+    "protection_config_remote": false,
+    "protection_config_reported": false,
+    "remote_fault_reset": false,
+    "local_fault_reset": null,
+    "physical_contact_feedback": false,
+    "measurement_scope": null,
+    "ml_inference": "enabled",
+    "ml_available": false
+  },
+  "protection_config": {
+    "remote_configuration_supported": false,
+    "applied_version": null,
+    "applied_at": null,
+    "requested_version": null,
+    "requested_status": null,
+    "in_sync": null
+  },
+  "created_at": "2026-12-06T15:33:49.365Z",
+  "updated_at": "2026-12-06T15:33:49.459Z",
+  "latest": {
+    "measured_at": "2026-12-06T15:33:49.459Z",
+    "device_recorded_at": "2026-12-06T15:33:49.455Z",
+    "voltage": 120.2,
+    "current": 0,
+    "power": 0,
+    "apparent_power": 0,
+    "apparent_power_source": "computed_v_times_i",
+    "power_factor": 0.95,
+    "frequency": 60,
+    "energy_kwh": 0.42,
+    "temperature": null,
+    "age_seconds": 0,
+    "stale": false
+  },
+  "active_alert_count": 0,
+  "last_alert": null,
+  "uptime_pct": 100
+}

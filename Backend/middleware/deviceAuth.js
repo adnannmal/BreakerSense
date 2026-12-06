@@ -37,7 +37,7 @@ async function requireDeviceAuth(req, res, next) {
     req.device = device;
     next();
   } catch (error) {
-    console.error("Device authentication database error");
+    console.error("Device authentication database error", error.message);
     return res.status(500).json({ error: "Device authentication unavailable" });
   }
 }

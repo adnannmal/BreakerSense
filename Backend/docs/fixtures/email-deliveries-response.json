@@ -1,0 +1,40 @@
+{
+  "deliveries": [
+    {
+      "id": "2",
+      "kind": "FAULT_TRIPPED",
+      "status": "SENT",
+      "recipient": "d***@example.test",
+      "subject": "[BreakerSense] TRIPPED: Over-current on Bench outlet",
+      "alert_id": 1,
+      "device_event_id": "2",
+      "attempts": 1,
+      "next_attempt_at": null,
+      "last_error": null,
+      "provider": "fake",
+      "provider_accepted": true,
+      "provider_message_id": "fake-2",
+      "cancelled_reason": null,
+      "created_at": "2026-12-06T15:33:49.570Z",
+      "sent_at": "2026-12-06T15:33:49.670Z"
+    },
+    {
+      "id": "1",
+      "kind": "VERIFY",
+      "status": "SENT",
+      "recipient": "d***@example.test",
+      "subject": "[BreakerSense] Confirm this address for notifications",
+      "alert_id": null,
+      "device_event_id": null,
+      "attempts": 1,
+      "next_attempt_at": null,
+      "last_error": null,
+      "provider": "fake",
+      "provider_accepted": true,
+      "provider_message_id": "fake-1",
+      "cancelled_reason": null,
+      "created_at": "2026-12-06T15:33:49.516Z",
+      "sent_at": "2026-12-06T15:33:49.541Z"
+    }
+  ]
+}

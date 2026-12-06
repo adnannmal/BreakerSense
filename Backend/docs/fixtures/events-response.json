@@ -1,0 +1,30 @@
+{
+  "controller_id": "esp32-1",
+  "contract_version": "v0",
+  "results": [
+    {
+      "index": 0,
+      "event_id": "esp32-1-b7f3-000042",
+      "result": "ACCEPTED",
+      "breaker_id": "esp32-1-ch2",
+      "status_effect": "APPLIED"
+    },
+    {
+      "index": 1,
+      "event_id": "esp32-1-b7f3-000043",
+      "result": "ACCEPTED",
+      "breaker_id": "esp32-1",
+      "status_effect": "HISTORY_ONLY"
+    },
+    {
+      "index": 2,
+      "event_id": "esp32-1-b7f3-000044",
+      "result": "INVALID",
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "fault_code must be one of OVER_CURRENT, OVER_VOLTAGE, UNDER_VOLTAGE, OVER_POWER, OVER_TEMPERATURE, SENSOR_FAILURE, OTHER"
+      }
+    }
+  ],
+  "server_time": "2026-12-06T15:33:49.592Z"
+}

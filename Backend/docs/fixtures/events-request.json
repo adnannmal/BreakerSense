@@ -1,0 +1,41 @@
+{
+  "controller_id": "esp32-1",
+  "events": [
+    {
+      "event_id": "esp32-1-b7f3-000042",
+      "channel_index": 2,
+      "event_type": "FAULT_TRIPPED",
+      "fault_code": "OVER_CURRENT",
+      "occurred_at": "2026-12-06T15:33:49.564Z",
+      "boot_id": "b7f3",
+      "uptime_ms": 123456,
+      "measured": {
+        "current_a": 0.45
+      },
+      "limit": {
+        "current_a": 0.3
+      },
+      "reported_output_state": "OFF",
+      "latched": true,
+      "protection_config_version": 1
+    },
+    {
+      "event_id": "esp32-1-b7f3-000043",
+      "channel_index": 1,
+      "event_type": "DEMO_TIMEOUT_OFF",
+      "occurred_at": null,
+      "boot_id": "b7f3",
+      "uptime_ms": 125000,
+      "reported_output_state": "OFF"
+    },
+    {
+      "event_id": "esp32-1-b7f3-000044",
+      "channel_index": 1,
+      "event_type": "FAULT_TRIPPED",
+      "fault_code": "MELTED",
+      "occurred_at": null,
+      "boot_id": "b7f3",
+      "uptime_ms": 125100
+    }
+  ]
+}

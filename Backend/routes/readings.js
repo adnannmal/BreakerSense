@@ -4,6 +4,7 @@ const { requireAuth } = require("../middleware/auth");
 const { requireDeviceAuth } = require("../middleware/deviceAuth");
 const { parseReading } = require("../validation/readings");
 const { recordReport } = require("../services/ingest");
+const { withTransaction } = require("../services/tx");
 
 const router = express.Router();
 
@@ -61,13 +62,16 @@ router.post("/", requireDeviceAuth, async (req, res) => {
       return res.status(403).json({ error: "breaker_id does not belong to this device", code: "BREAKER_NOT_ON_CONTROLLER" });
     }
 
-    const out = await recordReport(pool, {
-      breaker,
-      values: parsed.values,
-      contactorState: parsed.status,
-      sensorStatus: parsed.sensorStatus,
-      source: "legacy",
-    });
+    // One transaction: a failure part-way never leaves half a report stored behind a 500.
+    const out = await withTransaction(pool, (db) =>
+      recordReport(db, {
+        breaker,
+        values: parsed.values,
+        contactorState: parsed.status,
+        sensorStatus: parsed.sensorStatus,
+        source: "legacy",
+      })
+    );
 
     if (!out.stored) {
       return res.status(200).json({
