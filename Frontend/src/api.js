@@ -118,6 +118,11 @@ export function createApiClient({
     });
   },
 
+  getController: (controllerId) =>
+    request(`/api/controllers/${encodeURIComponent(controllerId)}`, {
+      headers: authHeaders(),
+    }),
+
   getPanels: () =>
     request("/api/panels", {
       headers: authHeaders(),
@@ -155,11 +160,28 @@ export function createApiClient({
       headers: authHeaders(),
     }),
 
+  getBreakerEvents: (breakerId, { limit = 20, type = "", signal } = {}) => {
+    const query = new URLSearchParams({ limit: String(limit) });
+    if (type) query.set("type", type);
+    return request(
+      `/api/breakers/${encodeURIComponent(breakerId)}/events?${query}`,
+      {
+        headers: authHeaders(),
+        signal,
+      }
+    );
+  },
+
   updateBreaker: (breakerId, settings) =>
     request(`/api/breakers/${encodeURIComponent(breakerId)}`, {
       method: "PATCH",
       headers: authHeaders(),
       body: JSON.stringify(settings),
+    }),
+
+  getProtectionConfig: (breakerId) =>
+    request(`/api/breakers/${encodeURIComponent(breakerId)}/protection-config`, {
+      headers: authHeaders(),
     }),
 
   getMlModelStatus: () =>
@@ -312,6 +334,48 @@ export function createApiClient({
       headers: authHeaders(),
       body: JSON.stringify(preferences),
     }),
+
+  setEmailRecipient: (address) =>
+    request("/alerts/preferences/email", {
+      method: "PUT",
+      headers: authHeaders(),
+      body: JSON.stringify({ address }),
+    }),
+
+  verifyEmailRecipient: (code) =>
+    request("/alerts/preferences/email/verify", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ code }),
+    }),
+
+  resendEmailVerification: () =>
+    request("/alerts/preferences/email/resend", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({}),
+    }),
+
+  removeEmailRecipient: () =>
+    request("/alerts/preferences/email", {
+      method: "DELETE",
+      headers: authHeaders(),
+    }),
+
+  queueTestEmail: () =>
+    request("/alerts/preferences/email/test", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({}),
+    }),
+
+  getEmailDeliveries: (limit = 20, options = {}) => {
+    const query = new URLSearchParams({ limit: String(limit) });
+    return request(`/alerts/email-deliveries?${query}`, {
+      headers: authHeaders(),
+      signal: options.signal,
+    });
+  },
 
   addDevice: (device) =>
     request("/api/devices", {

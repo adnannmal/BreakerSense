@@ -17,7 +17,16 @@ export function isSensorFaulted(sensorStatus) {
   return normalizedStatus === "error" || normalizedStatus === "offline";
 }
 
-function makeSensor(label, value, unit, threshold, tone, fresh, digits = 1) {
+function makeSensor(
+  label,
+  value,
+  unit,
+  threshold,
+  tone,
+  fresh,
+  digits = 1,
+  sensorStatusUnknown = false
+) {
   const numericValue = measurementNumber(value);
   const valid = numericValue !== null;
   const overLimit =
@@ -32,6 +41,8 @@ function makeSensor(label, value, unit, threshold, tone, fresh, digits = 1) {
         ? "Stale"
         : overLimit
           ? "Watch"
+          : sensorStatusUnknown
+            ? "Unverified"
           : "Normal",
     tone: overLimit ? "amber" : tone,
   };
@@ -55,6 +66,9 @@ export function mapBreakerSensors(latest, thresholds, fresh, sensorStatus) {
     }));
   }
 
+  const sensorStatusUnknown =
+    typeof sensorStatus !== "string" ||
+    sensorStatus.toLowerCase() !== "online";
   return [
     makeSensor(
       "Voltage",
@@ -62,7 +76,9 @@ export function mapBreakerSensors(latest, thresholds, fresh, sensorStatus) {
       "V",
       thresholds?.voltage_threshold,
       "blue",
-      fresh
+      fresh,
+      1,
+      sensorStatusUnknown
     ),
     makeSensor(
       "Current",
@@ -71,7 +87,8 @@ export function mapBreakerSensors(latest, thresholds, fresh, sensorStatus) {
       thresholds?.current_threshold,
       "navy",
       fresh,
-      2
+      2,
+      sensorStatusUnknown
     ),
     makeSensor(
       "Real power",
@@ -79,10 +96,30 @@ export function mapBreakerSensors(latest, thresholds, fresh, sensorStatus) {
       "W",
       thresholds?.power_threshold,
       "blue",
-      fresh
+      fresh,
+      1,
+      sensorStatusUnknown
     ),
-    makeSensor("Energy", latest?.energy_kwh, "kWh", null, "navy", fresh, 3),
-    makeSensor("Frequency", latest?.frequency, "Hz", null, "blue", fresh, 2),
+    makeSensor(
+      "Energy",
+      latest?.energy_kwh,
+      "kWh",
+      null,
+      "navy",
+      fresh,
+      3,
+      sensorStatusUnknown
+    ),
+    makeSensor(
+      "Frequency",
+      latest?.frequency,
+      "Hz",
+      null,
+      "blue",
+      fresh,
+      2,
+      sensorStatusUnknown
+    ),
     makeSensor(
       "Power factor",
       latest?.power_factor,
@@ -90,7 +127,8 @@ export function mapBreakerSensors(latest, thresholds, fresh, sensorStatus) {
       null,
       "navy",
       fresh,
-      2
+      2,
+      sensorStatusUnknown
     ),
   ];
 }

@@ -219,6 +219,8 @@ function MeasurementsPanel({ breakerId, breaker }) {
       : null;
   const liveValue = getLiveMeasurementValue(breaker, metric);
   const meterFaulted = isSensorFaulted(breaker?.health?.sensor_status);
+  const sensorHealthVerified =
+    breaker?.health?.sensor_status?.toLowerCase() === "online";
   const chartRangeMs = series
     ? new Date(series.to).getTime() - new Date(series.from).getTime()
     : RANGE_PRESETS.find((range) => range.value === rangePreset)?.milliseconds ||
@@ -502,13 +504,17 @@ function MeasurementsPanel({ breakerId, breaker }) {
           <span className="measurements-muted">
             {meterFaulted
               ? "Meter fault reported — live reading unavailable"
-              : `Observed ${formatDateTime(breaker?.latest?.measured_at)}${
-                  breaker?.latest?.stale === true
-                    ? " · stale"
-                    : breaker?.latest
-                      ? " · current"
-                      : " · unavailable"
-                }`}
+              : !sensorHealthVerified && breaker?.latest
+                ? `Observed ${formatDateTime(breaker.latest.measured_at)} · ${
+                    breaker.latest.stale === true ? "stale; " : ""
+                  }sensor health unverified`
+                : `Observed ${formatDateTime(breaker?.latest?.measured_at)}${
+                    breaker?.latest?.stale === true
+                      ? " · stale"
+                      : breaker?.latest
+                        ? " · current"
+                        : " · unavailable"
+                  }`}
           </span>
         </div>
         {metricConfig.energy && (

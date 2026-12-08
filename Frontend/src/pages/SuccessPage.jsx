@@ -6,8 +6,15 @@ import usePanelHierarchy from "../hooks/usePanelHierarchy";
 import { AlertsCenterProvider, AlertsHistory, NotificationBell } from "./AlertsCenter";
 import AIInsightsPanel from "./AIInsightsPanel";
 import ApplianceLearningPanel from "./ApplianceLearningPanel";
+import BreakerEventHistory from "./BreakerEventHistory";
 import MeasurementsPanel from "./MeasurementsPanel";
-import { isBreakerControlDisabled } from "../utils/breakerControl";
+import {
+  getBreakerReportedState,
+  getBreakerControlTarget,
+  getControllerControlSupport,
+  isBackendRemoteOnSupported,
+  isBreakerControlDisabled,
+} from "../utils/breakerControl";
 import {
   isSensorFaulted,
   mapBreakerSensors,
@@ -132,6 +139,7 @@ function SuccessPage() {
     panelError,
   } = hierarchy;
   const [devices, setDevices] = useState([]);
+  const [controllerControlState, setControllerControlState] = useState(null);
   const [selectedBreakerState, setSelectedBreakerState] = useState(null);
   const [breakerCommandsState, setBreakerCommandsState] = useState(null);
   const [commandOperations, setCommandOperations] = useState({});
@@ -187,6 +195,63 @@ function SuccessPage() {
   const activeMlBreakerId = selectedBreakerId;
   const activeMlBreaker = selectedBreaker;
   const selectedDeviceId = activeMlBreaker?.controller_id || "";
+  const controllerControlData =
+    controllerControlState?.controllerId === selectedDeviceId
+      ? controllerControlState.data
+      : null;
+  const controllerControlLoading =
+    Boolean(selectedDeviceId) &&
+    (controllerControlState?.controllerId !== selectedDeviceId ||
+      controllerControlState.loading);
+  const controllerControlError =
+    controllerControlState?.controllerId === selectedDeviceId
+      ? controllerControlState.error
+      : "";
+
+  useEffect(() => {
+    if (!selectedDeviceId) {
+      setControllerControlState(null);
+      return undefined;
+    }
+
+    let active = true;
+    setControllerControlState({
+      controllerId: selectedDeviceId,
+      data: null,
+      loading: true,
+      error: "",
+    });
+
+    api.getController(selectedDeviceId)
+      .then((controllerData) => {
+        if (controllerData?.controller_id !== selectedDeviceId) {
+          throw new Error("The server returned a different controller than requested.");
+        }
+        if (active) {
+          setControllerControlState({
+            controllerId: selectedDeviceId,
+            data: controllerData,
+            loading: false,
+            error: "",
+          });
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setControllerControlState({
+            controllerId: selectedDeviceId,
+            data: null,
+            loading: false,
+            error: error.message,
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedDeviceId]);
+
   const activeMlBreakerLabel = activeMlBreaker
     ? `${activeMlBreaker.name || `Channel ${activeMlBreaker.channel_number}`} · ${activeMlBreaker.controller_name || activeMlBreaker.controller_id} · channel ${activeMlBreaker.channel_number}`
     : "";
@@ -419,21 +484,36 @@ function SuccessPage() {
   const pendingCommand = selectedBreakerCommands.find(
     (command) => ["QUEUED", "DELIVERED"].includes(command.status)
   );
-  const controllerChannelSupported = activeMlBreaker?.channel_number === 1;
+  const pendingCommandAction = pendingCommand?.action || null;
+  const controlSupport = getControllerControlSupport(
+    controllerControlData,
+    selectedDeviceId,
+    activeMlBreaker?.channel_number
+  );
+  const controllerChannelSupported = controlSupport.channelSupported;
   const controller = devices.find((item) => item.device_id === selectedDeviceId);
+  const selectedCapabilities =
+    selectedBreakerData?.capabilities || activeMlBreaker?.capabilities || {};
+  const remoteOnCapabilitySupported =
+    isBackendRemoteOnSupported(selectedCapabilities);
+  const reportedBreakerState = getBreakerReportedState(
+    selectedBreakerData || activeMlBreaker
+  );
   const device = activeMlBreaker
     ? {
         device_id: activeMlBreaker.controller_id,
         nickname: activeMlBreaker.controller_name || controller?.nickname,
         location: controller?.location,
-        status: selectedBreakerData?.reported_contactor_state || activeMlBreaker.reported_contactor_state,
+        status: reportedBreakerState,
         requested_status: pendingCommand?.action || null,
         last_seen_at: selectedBreakerData?.health?.controller_last_seen_at,
       }
     : null;
   const selectedBreakerReadingFresh =
     Boolean(selectedBreakerLatest) && selectedBreakerLatest.stale === false;
-  const readingFresh = selectedBreakerReadingFresh;
+  const sensorHealthy = sensorStatus === "online";
+  const readingFresh =
+    selectedBreakerReadingFresh && sensorHealthy && !sensorFault;
   const deviceConnected = selectedBreakerData?.health?.controller_online === true;
   const isDeleting = Boolean(deletingResourceId);
   const isDeletingController = deletingResourceId === selectedDeviceId;
@@ -454,10 +534,12 @@ function SuccessPage() {
     detail: sensorFault
       ? "Meter faulted — readings unavailable"
       : !selectedBreakerLatest
-      ? "Waiting for first sensor reading"
-      : readingFresh
-        ? "Receiving sensor measurements"
-        : "Sensor readings are stale",
+        ? "Waiting for first sensor reading"
+        : !selectedBreakerReadingFresh
+          ? "Sensor readings are stale"
+          : !sensorHealthy
+            ? "Measurements received; sensor health is unverified"
+            : "Receiving sensor measurements",
     uptime:
       selectedBreakerData?.uptime_pct == null
         ? "--"
@@ -467,48 +549,71 @@ function SuccessPage() {
       (selectedBreakerData ? "No recent alerts" : "Unavailable"),
   };
   const commandPending = Boolean(pendingCommand);
-  const commandTarget =
-    normalizedStatus === "ON" || normalizedStatus === "TRIPPED" ? "OFF" : "ON";
+  const commandTarget = getBreakerControlTarget(
+    normalizedStatus,
+    pendingCommandAction
+  );
   const controlDisabled = isBreakerControlDisabled({
     isCommanding,
     isDeleting,
-    commandPending,
+    pendingCommandAction,
     commandListLoading,
     commandListError,
     hasBreaker: Boolean(device),
     controllerChannelSupported,
+    onFirmwareSupported:
+      controlSupport.onSupported && remoteOnCapabilitySupported,
     status: normalizedStatus,
     deviceConnected,
+    sensorHealthy,
     sensorFault,
     readingFresh,
   });
   const controlDisabledReason = !device
     ? "Select a registered breaker to control it."
-    : !controllerChannelSupported
-      ? "Remote control is unavailable: the checked-in ESP32 firmware supports channel 1 only."
-      : isDeleting
-        ? "Equipment removal is in progress."
-        : commandListLoading
-          ? "Loading this breaker's current command state."
-          : commandListError
-            ? "Cannot verify whether another command is pending. Refresh command status before retrying."
+    : isDeleting
+      ? "Equipment removal is in progress."
       : isCommanding
         ? "Submitting the command to the server."
-      : commandPending
-        ? pendingCommand.status === "QUEUED"
-          ? `Waiting for the controller to poll the ${device.requested_status} request.`
-          : `The controller received the ${device.requested_status} request; waiting for firmware acknowledgment.`
-        : normalizedStatus === "TRIPPED"
-          ? "A tripped breaker must be inspected and reset before it can be turned on."
-          : !["ON", "OFF"].includes(normalizedStatus)
-            ? "The breaker has not reported a controllable state."
-            : commandTarget === "ON" && !deviceConnected
-              ? "The ESP32 controller is offline; turning on is unavailable."
-              : commandTarget === "ON" && sensorFault
-                ? "The breaker meter is faulted; turning on is unavailable."
-            : commandTarget === "ON" && !readingFresh
-              ? "A recent device reading is required before turning on."
-              : "";
+        : commandTarget === "OFF"
+          ? pendingCommandAction === "OFF"
+            ? "An OFF request is already pending."
+            : pendingCommandAction === "ON"
+              ? "Requesting OFF will replace the pending ON request."
+              : normalizedStatus === "TRIPPED"
+                ? "The breaker is reported tripped. An OFF request will not reset a physical latch."
+                : !deviceConnected
+                  ? "The controller is offline. An OFF request may remain queued and is not confirmation of switching."
+                  : !["ON", "OFF"].includes(normalizedStatus)
+                    ? "The reported output state is unknown. An OFF request is not confirmation of switching."
+                    : ""
+          : controllerControlLoading
+            ? "Checking the controller firmware before allowing ON."
+            : controllerControlError
+              ? `Cannot verify controller firmware: ${controllerControlError}`
+          : commandListLoading
+            ? "Loading this breaker's command state before allowing ON."
+            : commandListError
+              ? "Cannot verify pending commands. Refresh command status before requesting ON."
+              : !controllerChannelSupported
+                ? `Remote switching is unavailable for channel ${activeMlBreaker?.channel_number ?? "unknown"} with this controller.`
+                : !remoteOnCapabilitySupported
+                  ? "Remote ON is unavailable: the backend does not report this capability as supported."
+                  : !controlSupport.onSupported
+                  ? `Remote ON is unavailable: controller firmware "${controllerControlData?.firmware_version || "unknown"}" is not verified for this channel.`
+                : normalizedStatus === "TRIPPED"
+                  ? "A tripped breaker must be inspected and reset before it can be turned on."
+                  : normalizedStatus !== "OFF"
+                    ? "The breaker has not reported an OFF state."
+                    : !deviceConnected
+                      ? "The ESP32 controller is offline; turning on is unavailable."
+                      : sensorFault
+                        ? "The breaker meter is faulted; turning on is unavailable."
+                        : !sensorHealthy
+                          ? "Sensor health is unverified; turning on is unavailable."
+                          : !readingFresh
+                            ? "A recent device reading is required before turning on."
+                            : "";
 
   const sensors = mapBreakerSensors(
     selectedBreakerLatest,
@@ -1651,7 +1756,7 @@ function SuccessPage() {
           </div>
           <div className="breaker-control">
             <div className="breaker-control__copy">
-              <strong>Contactor control</strong>
+              <strong>Remote switching request</strong>
               <p>
                 {controlDisabledReason ||
                   `The breaker is reported ${normalizedStatus?.toLowerCase() || "unknown"}.`}
@@ -1662,12 +1767,19 @@ function SuccessPage() {
               type="button"
               onClick={handleToggleBreaker}
               disabled={controlDisabled}
+              aria-label={
+                pendingCommandAction === "ON"
+                  ? "Cancel pending ON request by requesting OFF"
+                  : `Request breaker ${commandTarget}`
+              }
             >
               {isCommanding
                 ? "Sending..."
-                : commandPending
-                  ? `${commandStatusLabel(pendingCommand.status)}...`
-                  : `Turn ${commandTarget.toLowerCase()}`}
+                : pendingCommandAction === "ON" && commandTarget === "OFF"
+                  ? "Cancel pending ON · Request OFF"
+                  : pendingCommandAction === "OFF"
+                    ? `${commandStatusLabel(pendingCommand.status)}...`
+                    : `Request ${commandTarget}`}
             </button>
           </div>
           {commandPending && (
@@ -1689,6 +1801,84 @@ function SuccessPage() {
             is not independently verified. Remote control does not replace the
             mechanical breaker or local disconnect.
           </p>
+          {selectedBreakerData && (
+            <dl className="breaker-state-details" aria-label="Reported breaker state details">
+              <div>
+                <dt>Control state</dt>
+                <dd>{selectedBreakerData.control_status?.state || "UNKNOWN"}</dd>
+              </div>
+              <div>
+                <dt>Fault status</dt>
+                <dd>
+                  {["CLEAR", "TRIPPED"].includes(selectedBreakerData.control_status?.fault_status)
+                    ? selectedBreakerData.control_status.fault_status
+                    : "Unknown / not reported"}
+                </dd>
+              </div>
+              <div>
+                <dt>Fault status source</dt>
+                <dd>
+                  {selectedBreakerData.control_status?.fault_status_source
+                    ? selectedBreakerData.control_status.fault_status_source
+                    : "Unknown / not reported"}
+                </dd>
+              </div>
+              <div>
+                <dt>Latch state</dt>
+                <dd>
+                  {selectedBreakerData.control_status?.latched === true
+                    ? "Latched"
+                    : selectedBreakerData.control_status?.latched === false
+                      ? "Firmware reports not latched"
+                      : "Unknown / not reported"}
+                </dd>
+              </div>
+              <div>
+                <dt>Reported output</dt>
+                <dd>{selectedBreakerData.reported_contactor_state || "Unknown / not reported"}</dd>
+              </div>
+              <div>
+                <dt>Physical feedback</dt>
+                <dd>{selectedBreakerData.physical_feedback_state || "Unknown / not reported"}</dd>
+              </div>
+              {selectedBreakerData.control_status?.fault_code && (
+                <div>
+                  <dt>Fault code</dt>
+                  <dd>{selectedBreakerData.control_status.fault_code}</dd>
+                </div>
+              )}
+              {selectedBreakerData.control_status?.reset_required != null && (
+                <div>
+                  <dt>Reset requirement</dt>
+                  <dd>
+                    {selectedBreakerData.control_status.reset_required
+                      ? "Reported as required"
+                      : "Firmware reports not required"}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Remote fault reset</dt>
+                <dd>
+                  {selectedCapabilities.remote_fault_reset === true
+                    ? "Supported"
+                    : selectedCapabilities.remote_fault_reset === false
+                      ? "Unavailable"
+                      : "Unknown / not reported"}
+                </dd>
+              </div>
+              <div>
+                <dt>Local arming</dt>
+                <dd>
+                  {selectedCapabilities.local_arming_required === true
+                    ? "Required"
+                    : selectedCapabilities.local_arming_required === false
+                      ? "Not required"
+                      : "Unknown / not reported"}
+                </dd>
+              </div>
+            </dl>
+          )}
           <section className="command-history" aria-labelledby="command-history-heading">
             <div className="command-history__heading">
               <h3 id="command-history-heading">Recent remote commands</h3>
@@ -1866,6 +2056,10 @@ function SuccessPage() {
           breakerId={activeMlBreakerId}
           breaker={selectedBreakerData}
         />
+        <BreakerEventHistory
+          breakerId={activeMlBreakerId}
+          capabilities={selectedCapabilities}
+        />
 
         <section className="sensor-section" aria-labelledby="sensors-heading">
           <div className="section-title-row">
@@ -1884,8 +2078,14 @@ function SuccessPage() {
                   !sensorFault
               ).length}
               {sensorFault
-                ? " reporting measurements — meter fault"
-                : " reporting measurements"}
+                ? " readings suppressed — meter fault"
+                : !selectedBreakerLatest
+                  ? " measurements unavailable"
+                  : !selectedBreakerReadingFresh
+                    ? " readings — latest sample stale"
+                    : !sensorHealthy
+                  ? " measurements present — sensor health unverified"
+                  : " reporting measurements"}
             </span>
           </div>
           {selectedBreakerError && (

@@ -27,6 +27,24 @@ function alertBreakerName(alert) {
   return alert.breaker_name || alert.nickname || alert.breaker_id || "Unknown breaker";
 }
 
+function isFaultAlert(alert) {
+  return String(alert.alert_kind || "").toUpperCase() === "FAULT";
+}
+
+function isAlertResolved(alert) {
+  return alert.resolved === true || Boolean(alert.resolved_at);
+}
+
+function resolvedReasonLabel(reason) {
+  const labels = {
+    BELOW_RESET_LEVEL: "Warning dropped below its reset level",
+    FAULT_RESET_REPORTED: "Firmware reported a fault reset",
+    TELEMETRY_REPORTS_CLEAR: "Telemetry reported the fault clear",
+    SUPERSEDED_BY_NEWER_STATUS: "A newer fault status superseded this report",
+  };
+  return labels[reason] || "Resolution reason unavailable";
+}
+
 function useAlertsCenter() {
   const context = useContext(AlertsCenterContext);
   if (!context) throw new Error("AlertsCenter components require AlertsCenterProvider");
@@ -289,7 +307,7 @@ function AlertActions({ alert, compact = false }) {
           {activeAction === `read:${alert.id}` ? "Marking read..." : "Mark read"}
         </button>
       )}
-      {!alert.resolved && !alert.is_acknowledged && (
+      {!isAlertResolved(alert) && !alert.is_acknowledged && (
         <button
           type="button"
           disabled={busy || Boolean(activeAction)}
@@ -304,36 +322,398 @@ function AlertActions({ alert, compact = false }) {
 }
 
 function AlertItem({ alert, compact = false }) {
-  const status = alert.resolved ? "Resolved" : "Active";
-  const metric = alert.metric ? `${alert.metric} threshold` : "Electrical alert";
+  const resolved = isAlertResolved(alert);
+  const fault = isFaultAlert(alert);
+  const status = resolved ? "Resolved" : "Active";
+  const metric = fault
+    ? "Fault event"
+    : alert.metric
+      ? `${alert.metric} threshold`
+      : alert.alert_kind
+        ? `${String(alert.alert_kind).replace(/_/g, " ")} alert`
+        : "Electrical alert";
   return (
-    <article className={`alert-center__item${alert.resolved ? " alert-center__item--resolved" : ""}`}>
+    <article className={`alert-center__item${resolved ? " alert-center__item--resolved" : ""}${fault ? " alert-center__item--fault" : ""}`}>
       <div className="alert-center__item-main">
         <div className="alert-center__item-heading">
           <strong>{alertBreakerName(alert)}</strong>
+          {fault && <span className="alert-center__kind-badge">Fault</span>}
           <span className={`alert-center__severity alert-center__severity--${String(alert.severity || "medium").toLowerCase()}`}>
             {alert.severity || "Unspecified"}
           </span>
-          <span className={`alert-center__status alert-center__status--${alert.resolved ? "resolved" : "active"}`}>
+          <span className={`alert-center__status alert-center__status--${resolved ? "resolved" : "active"}`}>
             {status}
           </span>
         </div>
         <span className="alert-center__kind">{metric}</span>
         <p>{alert.message || alert.title || "Alert details unavailable."}</p>
+        {alert.fault_code && (
+          <p className="alert-center__evidence">Fault code: {alert.fault_code}</p>
+        )}
+        {alert.unit && (alert.observed_value != null || alert.threshold_value != null) && (
+          <p className="alert-center__evidence">
+            {alert.observed_value != null && `Observed: ${alert.observed_value} ${alert.unit}`}
+            {alert.observed_value != null && alert.threshold_value != null && " · "}
+            {alert.threshold_value != null && `Limit: ${alert.threshold_value} ${alert.unit}`}
+          </p>
+        )}
+        {alert.device_event_id != null && (
+          <p className="alert-center__evidence">
+            Event record ID: {alert.device_event_id}
+          </p>
+        )}
         {alert.appliance_label && (
           <p className="alert-center__evidence">
             Model-assisted appliance label: {alert.appliance_label}
           </p>
         )}
-        {Number(alert.occurrence_count) > 1 && (
+        {alert.occurred_at && fault && (
           <p className="alert-center__evidence">
-            {alert.occurrence_count} occurrences; last occurrence {formatAlertTime(alert.last_occurrence_at)}
+            Latest trip time: {formatAlertTime(alert.occurred_at)}
           </p>
         )}
-        <time dateTime={alert.created_at}>{formatAlertTime(alert.created_at)}</time>
+        {alert.last_occurrence_at && (
+          <p className="alert-center__evidence">
+            {Number(alert.occurrence_count) > 1
+              ? `${alert.occurrence_count} occurrences; latest occurrence `
+              : "Latest occurrence "}
+            {formatAlertTime(alert.last_occurrence_at)}
+          </p>
+        )}
+        {resolved && (
+          <p className="alert-center__evidence">
+            Resolved {formatAlertTime(alert.resolved_at)}
+            {alert.resolved_reason && ` · ${resolvedReasonLabel(alert.resolved_reason)}`}
+          </p>
+        )}
+        <p className="alert-center__first-seen">
+          First seen: <time dateTime={alert.created_at}>{formatAlertTime(alert.created_at)}</time>
+        </p>
       </div>
       <AlertActions alert={alert} compact={compact} />
     </article>
+  );
+}
+
+function EmailDeliveryHistory({ refreshKey }) {
+  const [deliveryState, setDeliveryState] = useState({ status: "loading", deliveries: [], error: "" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    api.getEmailDeliveries(10, { signal: controller.signal })
+      .then((result) => {
+        if (!Array.isArray(result?.deliveries)) {
+          throw new Error("The server returned an unexpected email delivery response.");
+        }
+        if (active) {
+          setDeliveryState({ status: "loaded", deliveries: result.deliveries, error: "" });
+        }
+      })
+      .catch((requestError) => {
+        if (active && requestError.name !== "AbortError") {
+          setDeliveryState({ status: "error", deliveries: [], error: requestError.message });
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [refreshKey]);
+
+  return (
+    <div className="alert-center__deliveries">
+      <h4>Recent email delivery attempts</h4>
+      {deliveryState.status === "loading" && (
+        <p className="alert-center__email-status" role="status">Loading delivery attempts...</p>
+      )}
+      {deliveryState.status === "error" && (
+        <p className="alert-center__error" role="alert">{deliveryState.error}</p>
+      )}
+      {deliveryState.status === "loaded" && deliveryState.deliveries.length === 0 && (
+        <p className="alert-center__email-status">No delivery attempts are recorded.</p>
+      )}
+      {deliveryState.deliveries.length > 0 && (
+        <ul>
+          {deliveryState.deliveries.map((delivery) => (
+            <li key={delivery.id}>
+              <strong>{delivery.kind || "Email"} · {delivery.status || "Status unknown"}</strong>
+              <span>{formatAlertTime(delivery.created_at)}</span>
+              {delivery.status === "SENT" && delivery.provider_accepted && (
+                <span>Accepted by provider; inbox receipt is not confirmed.</span>
+              )}
+              {delivery.last_error && <span role="alert">{delivery.last_error}</span>}
+              {delivery.cancelled_reason && <span>{delivery.cancelled_reason}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function EmailPreferences({ preferences, refreshPreferences }) {
+  const [addressDraft, setAddressDraft] = useState(null);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [busyAction, setBusyAction] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [deliveryRefresh, setDeliveryRefresh] = useState(0);
+
+  const email = preferences?.email || {};
+  const emailStatus = preferences?.email_status || {};
+  const address = addressDraft ?? email.address ?? "";
+  const emailCapabilityReported = typeof preferences?.capabilities?.email === "boolean";
+  const emailCapabilitySupported =
+    !emailCapabilityReported || preferences?.capabilities?.email === true;
+  const providerConfigured = emailStatus.provider_configured === true;
+  const recipientVerified = emailStatus.recipient_verified === true || email.verified === true;
+  const hasRecipient = Boolean(email.address);
+  const recipientUnchanged = address.trim() === (email.address || "");
+  const canConfigureEmail = providerConfigured && emailCapabilitySupported;
+  const canEnableEmail = canConfigureEmail && recipientVerified;
+
+  async function performEmailAction(action, operation, successMessage) {
+    if (busyAction) return null;
+    setBusyAction(action);
+    setError("");
+    setMessage("");
+    try {
+      const result = await operation();
+      refreshPreferences();
+      setDeliveryRefresh((version) => version + 1);
+      setMessage(successMessage(result));
+      return result;
+    } catch (requestError) {
+      setError(requestError.message);
+      return null;
+    } finally {
+      setBusyAction("");
+    }
+  }
+
+  function handleSaveRecipient(event) {
+    event.preventDefault();
+    const normalized = address.trim();
+    if (!normalized) {
+      setError("Enter an email address.");
+      return;
+    }
+    setAddressDraft(normalized);
+    performEmailAction(
+      "save-recipient",
+      () => api.setEmailRecipient(normalized),
+      (result) => result?.verification_email?.status === "QUEUED"
+        ? "Verification email queued. A queued status does not confirm delivery or inbox receipt."
+        : "Email address saved. Verify it before enabling email notifications."
+    );
+  }
+
+  function handleVerify(event) {
+    event.preventDefault();
+    const normalized = verificationCode.trim();
+    if (!normalized) {
+      setError("Enter the verification code.");
+      return;
+    }
+    performEmailAction(
+      "verify",
+      () => api.verifyEmailRecipient(normalized),
+      () => "Email address verified."
+    ).then((result) => {
+      if (result) setVerificationCode("");
+    });
+  }
+
+  function handlePreferenceChange(event) {
+    const { name, checked } = event.target;
+    performEmailAction(
+      name,
+      () => api.updateNotificationPreferences({ [name]: checked }),
+      () => "Email notification preference saved."
+    );
+  }
+
+  function handleRemoveRecipient() {
+    if (!window.confirm("Remove this email address from notification preferences?")) return;
+    performEmailAction(
+      "remove-recipient",
+      () => api.removeEmailRecipient(),
+      () => "Email address removed."
+    ).then((result) => {
+      if (result) setAddressDraft("");
+    });
+  }
+
+  function handleTestEmail() {
+    if (!window.confirm("Queue a test email to the verified notification address?")) return;
+    performEmailAction(
+      "test-email",
+      () => api.queueTestEmail(),
+      (result) => {
+        const status = result?.delivery?.status || result?.status || "QUEUED";
+        return `Test email status: ${status}. Queued or provider-accepted mail is not proof of inbox receipt.`;
+      }
+    );
+  }
+
+  return (
+    <div className="alert-center__email">
+      <div className="alert-center__email-status" aria-live="polite">
+        <p>
+          <strong>Email provider:</strong>{" "}
+          {!preferences
+            ? "Checking availability..."
+            : providerConfigured
+              ? `Configured${emailStatus.provider ? ` (${emailStatus.provider})` : ""}`
+              : "Unavailable"}
+        </p>
+        <p>
+          <strong>Recipient:</strong>{" "}
+          {!preferences
+            ? "Checking..."
+            : !hasRecipient
+            ? "Not set"
+            : recipientVerified
+              ? "Verified"
+              : email.verification_pending
+                ? "Verification pending"
+                : "Not verified"}
+        </p>
+        {emailStatus.unavailable_reason && (
+          <p>{emailStatus.unavailable_reason}</p>
+        )}
+        {preferences && !providerConfigured && (
+          <p>Email controls are unavailable until an email provider is configured on the backend.</p>
+        )}
+        {preferences && providerConfigured && !emailCapabilitySupported && (
+          <p>Email notifications are not supported for this account.</p>
+        )}
+      </div>
+
+      <form className="alert-center__email-form" onSubmit={handleSaveRecipient}>
+        <label>
+          Notification email address
+          <input
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            value={address}
+            onChange={(event) => setAddressDraft(event.target.value)}
+            disabled={!canConfigureEmail || Boolean(busyAction)}
+            placeholder="name@example.com"
+            required
+          />
+        </label>
+        <div className="alert-center__email-actions">
+          <button
+            type="submit"
+            disabled={!canConfigureEmail || Boolean(busyAction) || !address.trim() || recipientUnchanged}
+          >
+            {busyAction === "save-recipient" ? "Saving..." : "Save email"}
+          </button>
+          {hasRecipient && (
+            <button type="button" onClick={handleRemoveRecipient} disabled={Boolean(busyAction)}>
+              {busyAction === "remove-recipient" ? "Removing..." : "Remove email"}
+            </button>
+          )}
+        </div>
+      </form>
+
+      {hasRecipient && !recipientVerified && canConfigureEmail && (
+        <div className="alert-center__email-verification">
+          <form onSubmit={handleVerify}>
+            <label>
+              Verification code
+              <input
+                value={verificationCode}
+                onChange={(event) => setVerificationCode(event.target.value)}
+                autoComplete="one-time-code"
+                maxLength={32}
+                disabled={Boolean(busyAction)}
+                required
+              />
+            </label>
+            <div className="alert-center__email-actions">
+              <button type="submit" disabled={Boolean(busyAction) || !verificationCode.trim()}>
+                {busyAction === "verify" ? "Verifying..." : "Verify address"}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(busyAction)}
+                onClick={() => performEmailAction(
+                  "resend",
+                  () => api.resendEmailVerification(),
+                  (result) => result?.verification_email?.status === "QUEUED"
+                    ? "Verification email queued; delivery is not confirmed."
+                    : "Verification request submitted."
+                )}
+              >
+                {busyAction === "resend" ? "Requesting..." : "Resend verification"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <label className="alert-center__preference-toggle">
+        <input
+          type="checkbox"
+          name="email_enabled"
+          checked={preferences?.email_enabled === true}
+          disabled={
+            !preferences ||
+            Boolean(busyAction) ||
+            (!canEnableEmail && preferences?.email_enabled !== true)
+          }
+          onChange={handlePreferenceChange}
+        />
+        <span>
+          <strong>Email electrical alerts</strong>
+          <small>
+            {!canEnableEmail && preferences?.email_enabled !== true
+              ? "Unavailable until a provider is configured and the recipient is verified."
+              : emailStatus.enabled === true
+                ? "Enabled on the backend."
+                : "Saved preference; delivery is currently inactive."}
+          </small>
+        </span>
+      </label>
+      <label className="alert-center__preference-toggle">
+        <input
+          type="checkbox"
+          name="email_recovery_enabled"
+          checked={preferences?.email_recovery_enabled === true}
+          disabled={
+            !preferences ||
+            Boolean(busyAction) ||
+            (!canEnableEmail && preferences?.email_recovery_enabled !== true)
+          }
+          onChange={handlePreferenceChange}
+        />
+        <span>
+          <strong>Email when an alert is resolved</strong>
+          <small>Resolution emails depend on the verified email provider and saved email preference.</small>
+        </span>
+      </label>
+
+      {canEnableEmail && (
+        <button
+          className="alert-center__test-email"
+          type="button"
+          onClick={handleTestEmail}
+          disabled={Boolean(busyAction)}
+        >
+          {busyAction === "test-email" ? "Queueing test..." : "Send test email"}
+        </button>
+      )}
+
+      {message && <p className="alert-center__success" role="status">{message}</p>}
+      {error && <p className="alert-center__error" role="alert">{error}</p>}
+
+      {canConfigureEmail && <EmailDeliveryHistory refreshKey={deliveryRefresh} />}
+    </div>
   );
 }
 
@@ -616,8 +996,11 @@ export function AlertsHistory({ selectedBreakerId = "" }) {
         <div className="alert-center__unavailable">
           <p><strong>Appliance updates:</strong> unavailable - no backend notification event feed is configured.</p>
           <p><strong>Anomaly alerts:</strong> unavailable - no live anomaly event API is configured.</p>
-          <p><strong>Email:</strong> unavailable - no email preference or delivery endpoint is configured.</p>
         </div>
+        <EmailPreferences
+          preferences={preferences}
+          refreshPreferences={refreshPreferences}
+        />
       </div>
     </section>
   );

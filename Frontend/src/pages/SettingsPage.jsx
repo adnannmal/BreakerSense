@@ -76,6 +76,9 @@ function SettingsPage() {
     Boolean(selectedBreakerId) && (!currentSettingsState || currentSettingsState.loading);
   const settingsError = currentSettingsState?.error || "";
   const savedSettings = currentSettingsState?.savedSettings || null;
+  const breakerData = currentSettingsState?.breakerData || null;
+  const protectionConfig = currentSettingsState?.protectionConfig || null;
+  const protectionError = currentSettingsState?.protectionError || "";
   const isDirty =
     savedSettings !== null &&
     Object.keys(EMPTY_SETTINGS).some(
@@ -97,12 +100,27 @@ function SettingsPage() {
           throw new Error("The server returned settings for a different breaker.");
         }
         const values = settingsFromBreaker(result);
+        let fullProtectionConfig = result.protection_config || null;
+        let protectionConfigError = "";
+        if (result.capabilities?.protection_config_remote === true) {
+          try {
+            fullProtectionConfig = await api.getProtectionConfig(selectedBreakerId);
+            if (fullProtectionConfig?.breaker_id !== selectedBreakerId) {
+              throw new Error("The server returned protection settings for a different breaker.");
+            }
+          } catch (error) {
+            protectionConfigError = error.message;
+          }
+        }
         if (active) {
           setSettingsState({
             breakerId: selectedBreakerId,
             loading: false,
             error: "",
             savedSettings: values,
+            breakerData: result,
+            protectionConfig: fullProtectionConfig,
+            protectionError: protectionConfigError,
           });
           setDraft(values);
         }
@@ -113,6 +131,9 @@ function SettingsPage() {
             loading: false,
             error: error.message,
             savedSettings: null,
+            breakerData: null,
+            protectionConfig: null,
+            protectionError: "",
           });
         }
       }
@@ -221,6 +242,9 @@ function SettingsPage() {
         loading: false,
         error: "",
         savedSettings: values,
+        breakerData: result,
+        protectionConfig: currentSettingsState?.protectionConfig || result.protection_config || null,
+        protectionError: currentSettingsState?.protectionError || "",
       });
       setDraft(values);
       setSaveMessage("Settings saved. The dashboard will use the saved warning thresholds.");
@@ -450,6 +474,72 @@ function SettingsPage() {
 
           {settingsError && !savedSettings && (
             <p className="settings-error" role="alert">{settingsError}</p>
+          )}
+
+          {breakerData && !loadingSettings && (
+            <section className="settings-protection" aria-labelledby="protection-heading">
+              <div>
+                <p className="settings-eyebrow">READ-ONLY HARDWARE STATUS</p>
+                <h3 id="protection-heading">Protection configuration</h3>
+              </div>
+              {protectionError && (
+                <p className="settings-error" role="alert">
+                  Protection status could not be loaded: {protectionError}
+                </p>
+              )}
+              {breakerData.capabilities?.protection_config_remote === false ||
+              protectionConfig?.remote_configuration_supported === false ? (
+                <p className="settings-hint">
+                  Remote protection configuration is unsupported by this controller firmware.
+                  Hardware trip settings and remote fault reset are unavailable.
+                </p>
+              ) : breakerData.capabilities?.protection_config_remote === true &&
+                protectionConfig?.remote_configuration_supported === true ? (
+                <>
+                  <p className="settings-hint">
+                    Configuration is available for viewing only. This page does not edit hardware trip limits or reset faults.
+                  </p>
+                  <dl className="settings-protection__details">
+                    <div>
+                      <dt>Requested version</dt>
+                      <dd>{protectionConfig.requested?.version ?? breakerData.protection_config?.requested_version ?? "None reported"}</dd>
+                    </div>
+                    <div>
+                      <dt>Requested status</dt>
+                      <dd>{protectionConfig.requested?.status ?? breakerData.protection_config?.requested_status ?? "None reported"}</dd>
+                    </div>
+                    <div>
+                      <dt>Applied version</dt>
+                      <dd>{protectionConfig.applied?.version ?? protectionConfig.applied_version ?? breakerData.protection_config?.applied_version ?? "None reported"}</dd>
+                    </div>
+                    <div>
+                      <dt>Synchronization</dt>
+                      <dd>
+                        {protectionConfig.in_sync ?? breakerData.protection_config?.in_sync
+                          ? "In sync"
+                          : protectionConfig.in_sync === false ||
+                              breakerData.protection_config?.in_sync === false
+                            ? "Not in sync"
+                            : "Unknown"}
+                      </dd>
+                    </div>
+                  </dl>
+                  {Array.isArray(protectionConfig.history) && protectionConfig.history.length > 0 && (
+                    <ul className="settings-protection__history">
+                      {protectionConfig.history.slice(0, 10).map((entry, index) => (
+                        <li key={entry.version ?? entry.requested_at ?? index}>
+                          Version {entry.version ?? "unknown"} · {entry.status || "Status unavailable"}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              ) : (
+                <p className="settings-hint">
+                  Protection configuration support has not been reported. Hardware trip settings and remote reset are unavailable.
+                </p>
+              )}
+            </section>
           )}
         </section>
       </main>

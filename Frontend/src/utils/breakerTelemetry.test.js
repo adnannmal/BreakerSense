@@ -21,7 +21,8 @@ test("maps reported PZEM fields with their units and threshold state", () => {
       current_threshold: 0.5,
       power_threshold: 200,
     },
-    true
+    true,
+    "online"
   );
 
   assert.deepEqual(
@@ -57,13 +58,25 @@ test("missing and invalid measurements remain unavailable rather than becoming z
 });
 
 test("a reported zero remains a real reading and stale readings remain labeled", () => {
-  const sensors = mapBreakerSensors({ current: 0 }, null, false);
+  const sensors = mapBreakerSensors({ current: 0 }, null, false, "online");
 
   assert.deepEqual(
     sensors.slice(0, 2).map(({ value, status }) => [value, status]),
     [
       ["--", "Unavailable"],
       ["0.00", "Stale"],
+    ]
+  );
+});
+
+test("fresh measurements without a healthy sensor status are not labeled normal", () => {
+  const sensors = mapBreakerSensors({ voltage: 230, current: 0.4 }, null, true);
+
+  assert.deepEqual(
+    sensors.slice(0, 2).map(({ value, status }) => [value, status]),
+    [
+      ["230.0", "Unverified"],
+      ["0.40", "Unverified"],
     ]
   );
 });
