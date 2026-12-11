@@ -78,6 +78,8 @@ const profiles = new Map([
   ["pzem-v1-dual-demo-6", LEGACY_DUAL_DEMO],
   ["pzem-v1-dual-demo-7", LEGACY_DUAL_DEMO],
   ["pzem-v1-dual-demo-8", LEGACY_DUAL_DEMO],
+  // Supervised public fixture with fixed local limits and local-only fault reset.
+  ["pzem-v1-dual-protect-11", Object.freeze({ ...UNVERIFIED, ...LOCAL_DUAL_PROTECTION, verified: true })],
 ]);
 
 // Add a profile only after Adnan's firmware for that exact version string is verified.

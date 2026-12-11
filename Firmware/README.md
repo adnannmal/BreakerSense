@@ -1,44 +1,22 @@
 # ESP32 setup
 
-## Local fault-reporting development profile
+## Current public two-breaker demo
 
-`esp32dev_dual_protection` adds candidate local electrical-trip evaluation to the
-fault-reporting profile. Its limits are intentionally unconfigured, so ARM/ON
-stay blocked until calibration. See [PROTECTION_BENCH.txt](PROTECTION_BENCH.txt)
-for the completed software work and the hardware readings still required.
+The default environment is **`esp32dev_dual_protection`**, firmware
+`pzem-v1-dual-protect-11`, with fixed local power limits of **75 W on channel 1**
+and **12 W on channel 2**. It uses Railway, the saved home-first/hotspot fallback,
+persistent fault latches and local-only reset. Both outputs boot OFF/disarmed;
+each authenticated ON is limited to 30 seconds.
 
-`esp32dev_dual_fault` builds candidate firmware `pzem-v1-dual-fault-9` with
-persistent per-channel fault latches, a durable event outbox, local-only reset
-and fault-aware OLED pages. See [FAULT_REPORTING.md](FAULT_REPORTING.md) for
-operation, tests and integration limits. This candidate is not the installed
-demo profile and does not itself enable electrical threshold detection. Backend
-capability registration, frontend integration and live fault/email validation
-remain pending. The default environment stays ON-disabled.
+Use [PUBLIC_DEMO.md](PUBLIC_DEMO.md) for the current fixture, startup, local BOOT
+controls, USB-free rehearsal and email checks. It supersedes the older fixture
+descriptions in the development handoffs and startup checklist. Battery operation
+was verified by the operator; the earlier USB-removal failure is historical.
 
-## Current two-breaker standalone demo
-
-The demonstrated two-breaker fixture uses **`esp32dev_dual_demo`**, firmware
-`pzem-v1-dual-demo-8`. Build/upload that explicit PlatformIO environment; the
-default `esp32dev` profile remains ON-disabled. Its pin map is in
-[HARDWARE_WIRING.md](HARDWARE_WIRING.md), and the operating sequence is in
-[../DEMO_STARTUP_CHECKLIST.md](../DEMO_STARTUP_CHECKLIST.md).
-
-The firmware runs without a serial monitor. The current PowerBoost-only fixture
-failed its USB-removal continuity check; keep computer USB connected until its power
-path has been verified. Wi-Fi fallback does not establish a fix for that failure. After normal startup, hold **BOOT for at least 3 seconds,
-then release** to request a 5-minute arming lease. Both meters, network/time,
-storage and cutoff timers must pass the existing checks. Both outputs remain
-OFF until separate authenticated dashboard ON commands. Each ON is limited to
-30 seconds, with a 5-second cooldown. A short BOOT press disarms both outputs.
-Pressing BOOT while already armed only disarms; rearming requires a fresh hold.
-Never hold BOOT through power-on or EN/RESET: GPIO0 selects download mode then.
-
-OLED 3 shows DISARMED or the remaining arming time. Readings and Railway command
-polling work without a USB serial connection. The local dashboard still requires
-its Vite host to run; the controller can also use a deployed compatible dashboard.
-Firmware v8 must be accompanied by the frontend's explicit v8 capability support.
-No Wi-Fi credentials, device keys, firmware binaries or local database directories
-belong in Git.
+`esp32dev_dual_demo` (v8), `esp32dev_dual_fault` (v9) and the ON-disabled
+`esp32dev` development profile remain separately selectable. The instructions
+below describe registration and the general `esp32dev` setup; select the explicit
+protection environment for this demo. Never commit `include/secrets.h` or binaries.
 
 ## 1. Register the breaker
 
@@ -80,7 +58,7 @@ contactor behavior.
 ## Safety
 
 The firmware output is not safety-rated. Use only a verified isolated low-voltage test
-indicator during development; the output is disabled by default in firmware. Do not
+indicator during development; the general `esp32dev` development profile disables ON. The public demo boots OFF/disarmed and requires local arming. Do not
 connect it to mains or rely on it for electrical protection. Have any real installation
 reviewed by a qualified professional.
 

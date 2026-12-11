@@ -28,7 +28,7 @@ function ForgotPasswordPage() {
     <div className="auth-page">
       <header className="auth-header">
         <Link className="auth-brand" to="/" viewTransition aria-label="BreakerSense home">
-          <span className="auth-brand__mark" aria-hidden="true">B</span>
+          <img className="auth-brand__mark" src="/brand/breakersense-logo.png" alt="" aria-hidden="true" width="31" height="31" />
           <span>BreakerSense</span>
         </Link>
       </header>

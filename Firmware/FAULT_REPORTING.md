@@ -1,3 +1,6 @@
+> This document describes the v9 reporting milestone. The current default v11
+> profile adds local electrical power trips; see [PUBLIC_DEMO.md](PUBLIC_DEMO.md).
+
 # Local latches, fault events and OLED status
 
 The opt-in `esp32dev_dual_fault` environment builds `pzem-v1-dual-fault-9`.

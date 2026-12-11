@@ -1,3 +1,6 @@
+> Historical v8 checklist. Use [Firmware/PUBLIC_DEMO.md](Firmware/PUBLIC_DEMO.md)
+> for the current v11 loads, local protection limits and public rehearsal.
+
 # BreakerSense demo startup and shutdown
 
 Final fixture: one ESP32, three OLEDs, two PZEMs, two MOSFET/contactors; breaker 1 has no appliance and breaker 2 has the bulb. Existing Railway account/model. Code changes remain local.

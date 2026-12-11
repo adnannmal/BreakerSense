@@ -76,7 +76,7 @@ function AppShell({ children }) {
           to={withSelection("/success")}
           aria-label="BreakerSense overview"
         >
-          <span className="app-shell-brand__mark" aria-hidden="true">B</span>
+          <img className="app-shell-brand__mark" src="/brand/breakersense-logo.png" alt="" aria-hidden="true" width="32" height="32" />
           <span>BreakerSense</span>
         </Link>
         <label className="app-shell-theme">

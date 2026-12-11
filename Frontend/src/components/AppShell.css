@@ -30,14 +30,13 @@
 }
 
 .app-shell-brand__mark {
-  display: grid;
+  display: block;
   width: 32px;
   height: 32px;
-  place-items: center;
-  border-radius: 9px;
-  color: #fff;
-  background: #1e3a5f;
+  flex-shrink: 0;
+  object-fit: contain;
 }
+
 
 .app-shell-theme {
   display: flex;

@@ -41,7 +41,7 @@ static_assert(BREAKER_ENABLE_OUTPUT_ON==1 && BREAKER_ENABLE_SECOND_PZEM==1 && BR
 namespace {
 #if BREAKER_FAULT_REPORTING
 #if BREAKER_LOCAL_PROTECTION
-constexpr char FIRMWARE_VERSION[]="pzem-v1-dual-protect-10";
+constexpr char FIRMWARE_VERSION[]="pzem-v1-dual-protect-11";
 protection_policy::Policy localProtection[]={protection_policy::Policy(protection_limits::channel(1)),protection_policy::Policy(protection_limits::channel(2))};
 protection_policy::Decision protectionDecision[2];
 reliability::Reason protectionBeforeOn(unsigned n);
@@ -268,10 +268,16 @@ void sampleMeters() {
     const uint32_t start=millis(),interval=sampled ? start-lastSampleStarted:0;
     lastSampleStarted=start;
     controller.meterOk=meter_sampling::read(pzem,lastReading);controller.sensorAt=millis();
+    if(!controller.meterOk)Serial.printf("[METER_DIAG1] invalid V=%.3f A=%.4f W=%.3f kWh=%.4f Hz=%.3f PF=%.3f read_ms=%lu\n",
+        lastReading.voltage,lastReading.current,lastReading.power,lastReading.energy,lastReading.frequency,lastReading.powerFactor,
+        static_cast<unsigned long>(millis()-start));
 #if BREAKER_LOCAL_PROTECTION
     enforceProtection(1);
 #endif
-    MeterReading candidate;const bool valid=meter_sampling::read(pzem2,candidate);
+    MeterReading candidate;const uint32_t secondStart=millis();const bool valid=meter_sampling::read(pzem2,candidate);
+    if(!valid)Serial.printf("[METER_DIAG2] invalid V=%.3f A=%.4f W=%.3f kWh=%.4f Hz=%.3f PF=%.3f read_ms=%lu\n",
+        candidate.voltage,candidate.current,candidate.power,candidate.energy,candidate.frequency,candidate.powerFactor,
+        static_cast<unsigned long>(millis()-secondStart));
     secondMeter.update(candidate,valid,millis());controller2.meterOk=secondMeter.valid;controller2.sensorAt=secondMeter.at;
 #if BREAKER_LOCAL_PROTECTION
     enforceProtection(2);
@@ -443,6 +449,7 @@ void setup() {
     refreshHealth();disarm();
     Serial.printf("[SYSTEM] %s disarmed=1 max_on_ms=30000 lease_ms=300000 storage1=%s storage2=%s physical=UNKNOWN\n",
         FIRMWARE_VERSION,controller.storageOk ? "OK":"FAULT",controller2.storageOk ? "OK":"FAULT");
+    Serial.println("[METER_DIAG] Raw invalid-sample logging enabled; controller policy unchanged.");
     startOled();status();
 }
 void loop() {

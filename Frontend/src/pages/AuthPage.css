@@ -35,15 +35,13 @@
 }
 
 .auth-brand__mark {
-  display: grid;
+  display: block;
   width: 31px;
   height: 31px;
-  place-items: center;
-  border-radius: 9px;
-  color: #fff;
-  background: var(--auth-navy);
-  font-size: 16px;
+  flex-shrink: 0;
+  object-fit: contain;
 }
+
 
 .auth-main {
   display: grid;

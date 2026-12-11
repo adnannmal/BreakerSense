@@ -1,3 +1,7 @@
+Historical development/calibration handoff. For the current v11 fixture and
+75 W / 12 W limits, use PUBLIC_DEMO.md. The older load and v8/v10 state below
+are retained as historical measurements, not current operating instructions.
+
 BreakerSense local protection candidate - bench handoff
 
 CURRENT CHANNEL ASSIGNMENT (operator update, 2026-12-06)

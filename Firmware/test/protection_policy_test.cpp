@@ -10,7 +10,20 @@ reliability::Reading reading(float watts=20,float amps=0.2f,float volts=120){
 }
 protection_policy::Config config(){protection_policy::Config c;c.configured=true;c.currentMax=1;c.powerMax=50;c.voltageMax=135;c.voltageMin=100;c.delayMs=3000;return c;}
 int main(){
-    CHECK(!protection_limits::channel(1).valid());CHECK(!protection_limits::channel(2).valid());
+    // The default public fixture has deliberately low, fixed demonstration limits.
+    const auto lamp=protection_limits::channel(1),lionel=protection_limits::channel(2);
+    CHECK(lamp.valid());CHECK(lionel.valid());
+    CHECK(lamp.powerMax==75.0f);CHECK(lionel.powerMax==12.0f);
+    CHECK(lamp.delayMs==3000);CHECK(lionel.delayMs==3000);
+    CHECK(isnan(lamp.currentMax)&&isnan(lamp.voltageMin)&&isnan(lamp.voltageMax));
+    CHECK(isnan(lionel.currentMax)&&isnan(lionel.voltageMin)&&isnan(lionel.voltageMax));
+    CHECK(!protection_limits::channel(0).valid());CHECK(!protection_limits::channel(3).valid());
+    protection_policy::Policy lampFixture(lamp),lionelFixture(lionel);
+    CHECK(lampFixture.beforeOn(reading(60.7f),true)==Reason::None);
+    CHECK(lampFixture.beforeOn(reading(24.8f),true)==Reason::None);
+    CHECK(lampFixture.beforeOn(reading(76),true)==Reason::OverPower);
+    CHECK(lionelFixture.beforeOn(reading(6.8f),true)==Reason::None);
+    CHECK(lionelFixture.beforeOn(reading(28.6f),true)==Reason::OverPower);
     protection_policy::Policy empty;CHECK(empty.beforeOn(reading(),true)==Reason::Configuration);
     auto c=config();CHECK(c.valid());
     for(unsigned metric=0;metric<4;++metric){

@@ -1,7 +1,7 @@
 export const DUAL_DEMO_FIRMWARE = "pzem-v1-dual-demo-8";
 const SUPPORTED_DUAL_DEMO_FIRMWARE = new Set(["pzem-v1-dual-demo-6", "pzem-v1-dual-demo-7", DUAL_DEMO_FIRMWARE]);
 export function isBoundedFirmware(version) {
-  return SUPPORTED_DUAL_DEMO_FIRMWARE.has(version) || ["pzem-v1-dual-fault-9", "pzem-v1-dual-protect-10"].includes(version);
+  return SUPPORTED_DUAL_DEMO_FIRMWARE.has(version) || ["pzem-v1-dual-fault-9", "pzem-v1-dual-protect-10", "pzem-v1-dual-protect-11", "pzem-v1-dual-protect-10-local"].includes(version);
 }
 
 export function getControllerControlSupport(controller, expectedId, channel, capabilities) {
