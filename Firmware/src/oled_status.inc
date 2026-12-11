@@ -63,16 +63,22 @@ void oledWorker(void *) {
                     screens[i]->setTextColor(SSD1306_WHITE);
                     screens[i]->setTextWrap(false);
                     screens[i]->ssd1306_command(SSD1306_SETCONTRAST);
-                    screens[i]->ssd1306_command(0x40);
+                    screens[i]->ssd1306_command(snapshot.compact ? 0xAF:0x40);
                     Serial.printf("[OLED] %u ready at 0x%02x; SDA=%u SCL=%u\n", i + 1, address, OLED_SDA[i], OLED_SCL[i]);
                 }
             }
             if (initialized[i]) {
-                const auto page = oled_pages::render(i, snapshot, millis());
                 screens[i]->clearDisplay();
-                for (unsigned row = 0; row < 8; ++row) {
-                    screens[i]->setCursor(0, row * 8);
-                    screens[i]->print(page.lines[row]);
+                if(snapshot.compact){
+                    const auto page=oled_pages::compact(i,snapshot,millis());
+                    for(unsigned row=0;row<4;++row){
+                        screens[i]->setTextSize(page.size[row]);screens[i]->setCursor(0,page.y[row]);screens[i]->print(page.text[row]);
+                    }
+                }else{
+                    const auto page=oled_pages::render(i,snapshot,millis());screens[i]->setTextSize(1);
+                    for (unsigned row = 0; row < 8; ++row) {
+                        screens[i]->setCursor(0, row * 8);screens[i]->print(page.lines[row]);
+                    }
                 }
                 screens[i]->display();
             }
@@ -92,6 +98,10 @@ void publishOled() {
     if (!oledQueue || (oledPublished && !reliability::elapsed(millis(), oledPublishedAt, 1000))) return;
     oledPublishedAt = millis(); oledPublished = true;
     oled_pages::Status s;
+#if BREAKER_REMOTE_CONTROL
+    s.compact=true;
+    for(unsigned i=0;i<2;++i)memcpy(s.names[i],remoteStore.channel(i+1).name,sizeof(s.names[i]));
+#endif
     s.at = oledPublishedAt; s.reading = lastReading;
     s.sensorAt = controller.sensorAt; s.meter = sampled && controller.meterOk;
 #if BREAKER_ENABLE_SECOND_PZEM

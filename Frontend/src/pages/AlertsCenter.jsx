@@ -412,7 +412,7 @@ export function NotificationBell({ selectedBreakerId = "" }) {
             <button type="button" disabled={unreadCount === 0 || Boolean(activeAction)} onClick={markAllRead}>
               {activeAction === "read-all" ? "Marking all read..." : "Mark all read"}
             </button>
-            <a href="#alerts-history" onClick={() => setOpen(false)}>View alert history</a>
+            <a href={selectedBreakerId ? `/activity?breaker_id=${encodeURIComponent(selectedBreakerId)}` : "/activity"} onClick={() => setOpen(false)}>View alert history</a>
           </div>
         </div>
       )}

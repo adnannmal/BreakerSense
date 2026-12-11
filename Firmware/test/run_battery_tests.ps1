@@ -1,7 +1,9 @@
 param([Parameter(Mandatory=$true)][string]$Compiler)
 $ErrorActionPreference='Stop'
 $taskFirmware=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$taskJson=Join-Path $taskFirmware '.pio\libdeps\esp32dev_dual_demo\ArduinoJson\src'
+$taskJson=Join-Path $taskFirmware '.pio\libdeps\esp32dev\ArduinoJson\src'
+if (!(Test-Path -LiteralPath $taskJson)) { $taskJson=Join-Path $taskFirmware '.pio\libdeps\esp32dev_dual_demo\ArduinoJson\src' }
+if (!(Test-Path -LiteralPath $taskJson)) { throw 'Build esp32dev with PlatformIO first to install ArduinoJson.' }
 foreach ($taskName in @('battery_monitor_test','reliability_test','protocol_test','oled_pages_test','dual_demo_test','demo_arm_button_test','wifi_fallback_test','fault_reporting_test')) {
   $taskExe=Join-Path $PSScriptRoot "$taskName.exe"
   $taskFlags=@()

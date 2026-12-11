@@ -1,1 +1,8 @@
-<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;padding:24px;color:#17243a"><h1 style="font-size:22px;color:#245bd6">BreakerSense</h1><h2 style="font-size:18px">{{subject}}</h2><div style="white-space:pre-wrap;line-height:1.6">{{message}}</div><hr style="border:0;border-top:1px solid #dce2ec;margin-top:24px"><p style="font-size:12px;color:#657086">Notification reference: {{notification_id}}</p></div>
+<!-- Server-generated HTML: all user text is escaped by services/email/design.js.
+     Apply to the hosted EmailJS template only after reviewing the local preview. -->
+{{#message_html}}
+{{{message_html}}}
+{{/message_html}}
+{{^message_html}}
+<div style="font-family:Arial,sans-serif;max-width:590px;margin:auto;padding:28px;color:#173440"><h1 style="font-size:22px;color:#127c70">BreakerSense</h1><h2>{{subject}}</h2><div style="white-space:pre-wrap;line-height:1.7">{{message}}</div><p style="font-size:11px;color:#687c88">Reference: {{notification_id}}</p></div>
+{{/message_html}}

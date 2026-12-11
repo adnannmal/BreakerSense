@@ -7,12 +7,14 @@ import {
 import LoginPage from "./pages/LoginPage";
 import CreateAccountPage from "./pages/CreateAccountPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/ResetPasswordPage";
-import SuccessPage from "./pages/SuccessPage";
+import SuccessPage from "./pages/OverviewPage";
 import AccountPage from "./pages/AccountPage";
-import SettingsPage from "./pages/SettingsPage";
-import MeasurementsPage from "./pages/MeasurementsPage";
-import AppShell from "./components/AppShell";
+import SettingsPage from "./pages/ControlSettingsPage";
+import MeasurementsPage from "./pages/ReadingHistoryPage";
+import AppShell from "./components/RefreshShell";
+import AppliancesPage from "./pages/AppliancesPage";
+import ActivityPage from "./pages/ActivityPage";
+import AppearanceProvider from "./context/AppearanceProvider";
 
 function ProtectedRoute({ children }) {
   const token = sessionStorage.getItem("token");
@@ -27,7 +29,7 @@ function ProtectedRoute({ children }) {
 const router = createBrowserRouter([
   { path: "/", element: <LoginPage /> },
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
-  { path: "/reset-password", element: <ResetPasswordPage /> },
+  { path: "/reset-password", element: <ForgotPasswordPage /> },
   { path: "/create-account", element: <CreateAccountPage /> },
   {
     path: "/success",
@@ -61,10 +63,13 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
   },
+  { path: "/measurements/:metric", element: <ProtectedRoute><MeasurementsPage /></ProtectedRoute> },
+  { path: "/appliances", element: <ProtectedRoute><AppliancesPage /></ProtectedRoute> },
+  { path: "/activity", element: <ProtectedRoute><ActivityPage /></ProtectedRoute> },
 ]);
 
 function App() {
-  return <RouterProvider router={router} />;
+  return <AppearanceProvider><RouterProvider router={router} /></AppearanceProvider>;
 }
 
 export default App;

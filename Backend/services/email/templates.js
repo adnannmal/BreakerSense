@@ -131,7 +131,7 @@ function faultEmail(ctx, ev, transition) {
       `Occurred: ${occurred}`,
       `Received: ${iso(ev.received_at)}`,
       `Reported output state: ${ev.reported_output_state || "UNKNOWN"}`,
-      `Fault latched: ${ev.latched === null || ev.latched === undefined ? "unknown" : ev.latched ? "yes (reset required at the controller)" : "no"}`,
+      `Fault latched: ${ev.latched === null || ev.latched === undefined ? "unknown" : ev.latched ? "yes (reset required)" : "no"}`,
       ...FOOTER,
     ].join("\n"),
   };

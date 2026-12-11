@@ -1,7 +1,7 @@
 // /api/ml — labeled appliance recordings, training, evaluation and live appliance guesses.
 // All routes need a user JWT and only ever touch the caller's own breakers/sessions/models.
 // Errors use the Sprint 3 envelope: { "error": { "code", "message", "details"? } }.
-// See docs/ML_APPLIANCE_CLASSIFIER.md for the full contract and the recording protocol.
+// See the root README for the recording protocol and API overview.
 
 const express = require("express");
 const { pool } = require("../db");

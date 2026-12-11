@@ -19,3 +19,9 @@ test/parked_protocol_fixtures.json
 test/two_pzem_protocol_fixtures.json
 
 test/dual_demo_fixtures.json
+
+# Private local qualification endpoint and certificate
+include/local_runtime.h
+
+# Generated native protocol fixtures
+test/*_fixtures.json

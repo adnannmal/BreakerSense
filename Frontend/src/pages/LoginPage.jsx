@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { api } from "../api";
-import "./AuthPage.css";
+import AuthLayout from "../components/AuthLayout";
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -38,63 +38,56 @@ function LoginPage() {
     }
   }
   return (
-    <div className="auth-page">
-      <header className="auth-header">
-        <Link className="auth-brand" to="/" viewTransition aria-label="BreakerSense home">
-          <img className="auth-brand__mark" src="/brand/breakersense-logo.png" alt="" aria-hidden="true" width="31" height="31" />
-          <span>BreakerSense</span>
-        </Link>
-      </header>
+    <AuthLayout>
+      <form className="auth-card" onSubmit={handleLogin} aria-busy={loading}>
+        <div className="auth-card-heading"><p className="auth-eyebrow">WELCOME BACK</p><h1>Sign in</h1><p className="auth-description">Your circuits, insights and controls are waiting.</p></div>
 
-      <main className="auth-main">
-        <form className="auth-card" onSubmit={handleLogin} aria-busy={loading}>
-          <h1>Sign in</h1>
+        <label className="auth-field" htmlFor="login-email">
+          Email
+          <input
+            id="login-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+          />
+        </label>
 
-          <label className="auth-field" htmlFor="login-email">
-            Email
-            <input
-              id="login-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              required
-            />
-          </label>
+        <label className="auth-field" htmlFor="login-password">
+          Password
+          <input
+            id="login-password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+              maxLength={128}
+            required
+          />
+        </label>
 
-          <label className="auth-field" htmlFor="login-password">
-            Password
-            <input
-              id="login-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
+        {error && <p className="auth-message auth-message--error" role="alert">{error}</p>}
+        {sessionNotice && (
+          <p className="auth-message auth-message--success" role="status">
+            {sessionNotice}
+          </p>
+        )}
 
-          {error && <p className="auth-message auth-message--error" role="alert">{error}</p>}
-          {sessionNotice && (
-            <p className="auth-message auth-message--success" role="status">
-              {sessionNotice}
-            </p>
-          )}
+        <button className="auth-submit" type="submit" disabled={loading}>
+          {loading ? "Signing in..." : "Sign in"}
+        </button>
 
-          <button className="auth-submit" type="submit" disabled={loading}>
-            {loading ? "Signing in..." : "Sign in"}
-          </button>
-
-          <div className="auth-links">
-            <p><Link to="/forgot-password" viewTransition>Forgot password?</Link></p>
-            <p>
-              Don’t have an account?{" "}
-              <Link to="/create-account" viewTransition>Create one</Link>
-            </p>
-          </div>
-        </form>
-      </main>
-    </div>
+        <div className="auth-links">
+          <p><Link to="/forgot-password" viewTransition>Forgot password?</Link></p>
+          <p>
+            Don’t have an account?{" "}
+            <Link to="/create-account" viewTransition>Create account</Link>
+          </p>
+        </div>
+      </form>
+    </AuthLayout>
   );
 }
 

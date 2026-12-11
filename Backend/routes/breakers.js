@@ -7,6 +7,7 @@ const { rateLimit } = require("../middleware/rateLimit");
 const { apiError } = require("../middleware/errors");
 const { BREAKER_SELECT, serializeBreaker, latestFromRow, loadOwnedBreaker, iso } = require("../services/breakers");
 const { createCommand, serializeCommand, expirePending, CommandError } = require("../services/commands");
+const { requestRecovery } = require("../services/remoteRecovery");
 const { parsePanelId, ownsPanel } = require("../services/panels");
 const { MEASUREMENT_SCOPES, ML_MODES } = require("../services/controlStatus");
 const { getForOwner, requestConfig, ProtectionError } = require("../services/protection");
@@ -326,6 +327,29 @@ function createBreakerRouter() {
       if (err instanceof CommandError) return apiError(res, err.status, err.code, err.message, err.details);
       console.error("Create command error:", err.message);
       return apiError(res, 500, "INTERNAL_ERROR", "Could not create command");
+    }
+  });
+
+  const recoveryLimiter = rateLimit({ name: "recovery", windowMs: 300_000, max: 5, key: (req) => req.userId });
+  router.post("/:breaker_id/recovery", recoveryLimiter, async (req, res) => {
+    try {
+      const { command } = await requestRecovery(pool, req.userId, req.params.breaker_id, req.body);
+      return res.status(202).json(serializeCommand(command));
+    } catch (err) {
+      if (err instanceof CommandError) return apiError(res, err.status, err.code, err.message, err.details);
+      console.error("Remote recovery error:", err.message);
+      return apiError(res, 500, "INTERNAL_ERROR", "Could not request recovery");
+    }
+  });
+
+  router.post("/:breaker_id/pause", commandLimiter, async (req, res) => {
+    try {
+      const { command } = await createCommand(pool, { userId: req.userId, breakerId: req.params.breaker_id,
+        action: "PAUSE", authorizedControl: true });
+      return res.status(202).json(serializeCommand(command));
+    } catch (err) {
+      if (err instanceof CommandError) return apiError(res, err.status, err.code, err.message, err.details);
+      return apiError(res, 500, "INTERNAL_ERROR", "Could not pause controls");
     }
   });
 

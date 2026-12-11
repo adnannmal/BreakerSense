@@ -4,7 +4,11 @@ using Snapshot = device_protocol::Snapshot;
 #include "fault_protocol.h"
 QueueHandle_t faultSendQueue=nullptr;
 #endif
-enum class EventKind : uint8_t { Telemetry, Poll, AckDone, Failure, FaultDone, FaultRejected };
+#if BREAKER_REMOTE_CONTROL
+#include "remote_protocol.h"
+QueueHandle_t remoteUpdateQueue=nullptr,configSendQueue=nullptr;
+#endif
+enum class EventKind : uint8_t { Telemetry, Poll, AckDone, Failure, FaultDone, FaultRejected, ConfigDone, ConfigRejected };
 struct NetEvent {
     EventKind kind;
     uint32_t at;
@@ -79,7 +83,11 @@ int postToBackend(const String &path, JsonDocument &body, String &response) {
     // Worker-owned persistent connection avoids a TLS handshake for every endpoint.
     static WiFiClientSecure client;
     static HTTPClient http;
+#if BREAKER_REMOTE_LOCAL
+    client.setCACert(LOCAL_ROOT_CA);
+#else
     client.setCACert(RAILWAY_ROOT_CA);
+#endif
     // Certificate/crypto work can exceed four seconds on this ESP32. The control
     // task independently expires its backend lease while this worker is busy.
     client.setHandshakeTimeout(15); // seconds, distinct from the HTTP socket timeout
@@ -143,6 +151,16 @@ bool sendTelemetry(const Snapshot &s) {
 #endif
 #endif
     netEvent(EventKind::Telemetry, result, s.sequence);
+#if BREAKER_REMOTE_CONTROL
+    for(JsonObjectConst ch:doc["channels"].as<JsonArrayConst>()){
+        const unsigned number=ch["channel_index"] | 0;
+        const char *name=ch["breaker_name"] | "";
+        if(number<1||number>2||!*name)continue;
+        remote_protocol::Update update;update.channel=number;
+        remote_control::name(update.name,sizeof(update.name),name);
+        xQueueSend(remoteUpdateQueue,&update,0);
+    }
+#endif
     Serial.printf("[API] V1 telemetry %s seq=%llu sensor=%s sample_age=%lu ms\n", result,
         static_cast<unsigned long long>(s.sequence), s.valid ? "OK" : "ERROR",
         static_cast<unsigned long>(millis() - s.sampledAt));
@@ -151,11 +169,21 @@ bool sendTelemetry(const Snapshot &s) {
 }
 bool pollCommands() {
     JsonDocument body; String reply;
+#if BREAKER_REMOTE_CONTROL
+    body["control_boot_id"]=controlBoot;
+#endif
     const int code = postToBackend("/commands/poll", body, reply);
     JsonDocument doc;
     if (code != 200 || !validEnvelope(doc, reply) || !doc["commands"].is<JsonArray>() ||
         doc["commands"].size() > 8) { netEvent(EventKind::Failure); return false; }
     netEvent(EventKind::Poll);
+#if BREAKER_REMOTE_CONTROL
+    for(JsonObjectConst item:doc["protection_configs"].as<JsonArrayConst>()){
+        remote_protocol::Update update;
+        if(remote_protocol::decode(item,update))xQueueSend(remoteUpdateQueue,&update,0);
+        else Serial.println("[CONFIG] Invalid protection update refused.");
+    }
+#endif
     for (JsonObjectConst item : doc["commands"].as<JsonArrayConst>()) {
         const char *id = item["command_id"] | "";
         const char *expiry = item["expires_at"] | "";
@@ -169,6 +197,14 @@ bool pollCommands() {
         strlcpy(command.expires, expiry, sizeof(command.expires));
         strlcpy(command.action, action, sizeof(command.action));
         command.channel = item["channel_index"].as<int>();
+#if BREAKER_REMOTE_CONTROL
+        const char *boot=item["control_boot_id"] | "";
+        const char *fault=item["expected_fault_event_id"] | "";
+        if(strlen(boot)>=sizeof(command.expectedBoot)||strlen(fault)>=sizeof(command.expectedFault))continue;
+        strlcpy(command.expectedBoot,boot,sizeof(command.expectedBoot));
+        strlcpy(command.expectedFault,fault,sizeof(command.expectedFault));
+        if(item["protection_config_version"].is<uint32_t>())command.expectedVersion=item["protection_config_version"].as<uint32_t>();
+#endif
         if (xQueueSend(commandQueue, &command, 0) != pdTRUE)
             Serial.println("[COMMAND] Queue full; command left for server redelivery.");
     }
@@ -204,6 +240,15 @@ fault_protocol::Receipt sendFault(const fault_journal::Event &event) {
     return fault_protocol::receipt(replyDoc,DEVICE_ID,event.id);
 }
 #endif
+#if BREAKER_REMOTE_CONTROL
+fault_protocol::Receipt sendConfig(const remote_control::ConfigAck &event){
+    JsonDocument body,doc;String reply;remote_protocol::event(body,event);
+    const int code=postToBackend("/events",body,reply);
+    if(code==400||code==409)return fault_protocol::Receipt::Rejected;
+    if(code!=200||deserializeJson(doc,reply))return fault_protocol::Receipt::Retry;
+    return fault_protocol::receipt(doc,DEVICE_ID,event.id);
+}
+#endif
 void networkWorker(void *) {
 #ifndef BREAKER_LOCAL_BENCH
     startWiFi();
@@ -215,6 +260,11 @@ void networkWorker(void *) {
     bool haveFault=false,faultTurn=true;
     uint32_t lastFaultTry=0,faultBackoff=0;
     fault_journal::Event pendingFault;
+#endif
+#if BREAKER_REMOTE_CONTROL
+    bool haveConfig=false,configTurn=false;
+    uint32_t configBackoff=0,lastConfigTry=0;
+    remote_control::ConfigAck pendingConfig;
 #endif
     for (;;) {
         // Wi-Fi driver calls stay on this worker, outside the control loop.
@@ -254,6 +304,18 @@ void networkWorker(void *) {
             // Allow at most one event between telemetry attempts to prevent starvation.
         }
 #endif
+#if BREAKER_REMOTE_CONTROL
+        else if(configTurn&&(!configBackoff||reliability::elapsed(now,lastConfigTry,configBackoff))&&
+            (haveConfig||(configSendQueue&&xQueueReceive(configSendQueue,&pendingConfig,0)==pdTRUE))){
+            haveConfig=true;configTurn=false;
+            const auto result=sendConfig(pendingConfig);lastConfigTry=millis();
+            if(result==fault_protocol::Receipt::Retry)configBackoff=configBackoff ? min(configBackoff*2,RETRY_MAX_MS):1000;
+            else{
+                netEvent(result==fault_protocol::Receipt::Confirmed ? EventKind::ConfigDone:EventKind::ConfigRejected,pendingConfig.id);
+                haveConfig=false;configBackoff=0;
+            }
+        }
+#endif
         else {
             Snapshot sample{};
             if (xQueueReceive(sampleQueue, &sample, 0) == pdTRUE) {
@@ -261,6 +323,9 @@ void networkWorker(void *) {
                     attempted = true; ok = sendTelemetry(sample);
 #if BREAKER_FAULT_REPORTING
                     faultTurn=true;
+#endif
+#if BREAKER_REMOTE_CONTROL
+                    configTurn=true;
 #endif
                     // Failed samples are dropped. Never replay old output state as current.
                 }

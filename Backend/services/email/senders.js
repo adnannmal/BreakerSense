@@ -18,6 +18,7 @@
 
 const { setTimeout: delay } = require("node:timers/promises");
 const { performance } = require("node:perf_hooks");
+const { renderEmail } = require("./design");
 
 class EmailSendError extends Error {
   constructor(message, { permanent = false, code = "SEND_FAILED" } = {}) {
@@ -76,7 +77,7 @@ class FakeSender {
     if (step === "transient") throw new EmailSendError("provider temporarily unavailable", { code: "PROVIDER_5XX" });
     if (step === "permanent") throw new EmailSendError("recipient rejected", { permanent: true, code: "PROVIDER_REJECTED" });
     const providerMessageId = `fake-${this.sent.length + 1}`;
-    this.sent.push({ to, from, subject, text, idempotencyKey, providerMessageId });
+    this.sent.push({ to, from, subject, text, html: renderEmail({subject,text,notificationId:idempotencyKey}), idempotencyKey, providerMessageId });
     if (this.log) this.log.log(`
 ----- FAKE EMAIL (not sent) to ${to} -----
 Subject: ${subject}
@@ -106,7 +107,7 @@ class ResendSender {
           "Content-Type": "application/json",
           ...(idempotencyKey && { "Idempotency-Key": idempotencyKey.slice(0, 256) }),
         },
-        body: JSON.stringify({ from, to: [to], subject, text }),
+        body: JSON.stringify({ from, to: [to], subject, text, html: renderEmail({subject,text,notificationId:idempotencyKey}) }),
       });
     } catch (err) {
       // Network error / abort: the provider MAY have accepted it. Retried with the same idempotency key.
@@ -190,7 +191,7 @@ class EmailJsSender {
           body: JSON.stringify({
             service_id: this.serviceId, template_id: this.templateId, user_id: this.publicKey,
             ...(this.privateKey && { accessToken: this.privateKey }),
-            template_params: { to_email: to, subject, message: text, notification_id: idempotencyKey || "" },
+            template_params: { to_email: to, subject, message: text, message_html: renderEmail({subject,text,notificationId:idempotencyKey}), notification_id: idempotencyKey || "" },
           }),
         });
         // EmailJS returns plain text "OK", with no provider message ID. Do not invent one.

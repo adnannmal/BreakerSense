@@ -1,5 +1,5 @@
-// Controller-generated durable events: POST /api/device/v1/events (contract v0, proposed in
-// docs/FAULT_EVENTS_AND_EMAIL.md — to be confirmed with the firmware and frontend owners).
+// Controller-generated durable events: POST /api/device/v1/events.
+// See the root README for the event and recovery behavior.
 //
 // - Identity: (authenticated controller, event_id). A resend with identical content is DUPLICATE;
 //   a resend with different content is CONFLICT and never mutates the stored event.

@@ -74,12 +74,22 @@ const LOCAL_DUAL_PROTECTION = Object.freeze({
   physical_contact_feedback: false,
 });
 
+// Public v12 qualified through exact-image USB startup and local control tests.
+// The local endpoint profile still requires the isolated qualification launcher.
+const REMOTE_DUAL_CONTROL = Object.freeze({
+  ...LOCAL_DUAL_PROTECTION, profile: "remote-protection", local_arming_required: false,
+  remote_fault_reset: true, local_fault_reset: false, protection_config_remote: true,
+  protection_config_reported: true, requires_protection_state_for_on: true,
+  requires_boot_identity: true, continuous_control: true, initial_fixture_limits: true,
+});
+
 const profiles = new Map([
   ["pzem-v1-dual-demo-6", LEGACY_DUAL_DEMO],
   ["pzem-v1-dual-demo-7", LEGACY_DUAL_DEMO],
   ["pzem-v1-dual-demo-8", LEGACY_DUAL_DEMO],
   // Supervised public fixture with fixed local limits and local-only fault reset.
   ["pzem-v1-dual-protect-11", Object.freeze({ ...UNVERIFIED, ...LOCAL_DUAL_PROTECTION, verified: true })],
+  ["pzem-v1-remote-12", Object.freeze({ ...UNVERIFIED, ...REMOTE_DUAL_CONTROL, verified: true })],
 ]);
 
 // Add a profile only after Adnan's firmware for that exact version string is verified.
@@ -106,6 +116,7 @@ function channelCapabilities(row, { mlAvailable = null } = {}) {
     profile_verified: caps.verified,
     remote_on_off: caps.remote_on_off,
     local_arming_required: caps.local_arming_required,
+    continuous_control: Boolean(caps.continuous_control),
     fault_telemetry: caps.fault_telemetry,
     fault_events: caps.fault_events,
     protection_config_remote: caps.protection_config_remote,
@@ -135,6 +146,9 @@ function serializeControlStatus(row) {
     fault_status_source: row.fault_status_source ?? null,
     fault_status_received_at: iso(row.fault_status_received_at),
     fault_status_fresh: Boolean(row.fault_state) && isRecent(row.fault_status_received_at, config().staleAfterSeconds),
+    control_enabled: row.control_enabled ?? null,
+    control_paused: row.control_paused ?? null,
+    control_status_fresh: isRecent(row.control_status_at, config().staleAfterSeconds),
   };
 }
 
@@ -144,7 +158,7 @@ function onBlockedReason(row, latestDesired) {
   if (row.fault_state === "TRIPPED" || row.fault_latched === true) {
     return {
       code: "BREAKER_TRIPPED",
-      message: "The controller reports a latched fault on this channel; ON is not allowed until it is reset locally",
+      message: "This breaker has a latched fault. Resolve its cause, then reset it in Settings before switching on.",
       details: { fault_code: row.fault_code ?? null, fault_event_id: row.fault_event_id ?? null },
     };
   }
@@ -156,6 +170,9 @@ function onBlockedReason(row, latestDesired) {
       code: "FAULT_STATUS_UNCONFIRMED",
       message: `This firmware must report a fresh, unlatched fault status (within ${staleAfterSeconds} s) before ON`,
     };
+  }
+  if (caps.requires_boot_identity && (!row.c_control_boot_id || row.control_enabled !== true || !isRecent(row.control_status_at, staleAfterSeconds))) {
+    return { code: "CONTROL_NOT_READY", message: "Controls are paused or waiting for a fresh controller connection. Use Settings to enable controls." };
   }
   if (!caps.requires_protection_state_for_on) return null; // local firmware limits have no remote config version
   if (row.protection_applied_version === null || row.protection_applied_version === undefined) {
@@ -173,6 +190,7 @@ function onBlockedReason(row, latestDesired) {
 
 module.exports = {
   LOCAL_DUAL_PROTECTION,
+  REMOTE_DUAL_CONTROL,
   MEASUREMENT_SCOPES,
   ML_MODES,
   registerVerifiedProfile,

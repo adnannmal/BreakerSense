@@ -8,8 +8,8 @@ public:
     reliability::Controller first, second;
     bool armed=false;
     uint32_t armedAt=0;
-    Controller(reliability::Hardware &a,reliability::Hardware &b)
-        :first(a,true,1,MAX_ON_MS,MIN_OFF_MS),second(b,true,2,MAX_ON_MS,MIN_OFF_MS) {
+    Controller(reliability::Hardware &a,reliability::Hardware &b,bool continuous=false)
+        :first(a,true,1,continuous ? 0:MAX_ON_MS,MIN_OFF_MS),second(b,true,2,continuous ? 0:MAX_ON_MS,MIN_OFF_MS) {
         first.onPermitted=second.onPermitted=false;
     }
     reliability::Controller* channel(int number) {
@@ -54,6 +54,9 @@ struct OutputPort {
     virtual void timerStop()=0;
     virtual bool save(const reliability::Journal&)=0;
     virtual reliability::Reason prepareOn(){return reliability::Reason::None;}
+    virtual reliability::Reason validateCommand(const reliability::Command&)const{return reliability::Reason::None;}
+    virtual bool supportsAction(const char*)const{return false;}
+    virtual reliability::Reason controlAction(const reliability::Command&,uint32_t){return reliability::Reason::Action;}
     virtual bool stopped(bool,reliability::Reason){return true;}
     virtual bool clearFault(){return true;}
     virtual reliability::Reason restoredFault() const{return reliability::Reason::None;}
@@ -62,9 +65,13 @@ struct OutputPort {
 class BoundedHardware:public reliability::Hardware {
     OutputPort &port;
     bool allowed=false,active=false,expired=false,wasRun=false;
-    uint32_t leaseAt=0,offAt=0;
+    uint32_t leaseAt=0,offAt=0,heartbeatAt=0,renewedAt=0;
+    const bool continuous;
 public:
-    explicit BoundedHardware(OutputPort &p):port(p){}
+    explicit BoundedHardware(OutputPort &p,bool keepAlive=false):port(p),continuous(keepAlive){}
+    reliability::Reason validateCommand(const reliability::Command &c)const override{return port.validateCommand(c);}
+    bool supportsAction(const char *a)const override{return port.supportsAction(a);}
+    reliability::Reason controlAction(const reliability::Command &c,uint32_t now)override{return port.controlAction(c,now);}
     bool save(const reliability::Journal &journal) override {return port.save(journal);}
     reliability::Reason prepareOn() override{return port.prepareOn();}
     bool stopped(bool latched,reliability::Reason why) override{return port.stopped(latched,why);}
@@ -81,12 +88,27 @@ public:
     }
     void cutoff() {
         port.lock();
-        if(active){offAt=port.now();wasRun=true;}
-        active=false;expired=true;port.drive(false);
+        if(active){offAt=port.now();wasRun=true;expired=true;}
+        active=false;port.drive(false);
         port.unlock();
     }
     bool takeExpired() {
         port.lock();const bool value=expired;expired=false;port.unlock();return value;
+    }
+    // Continuous operation needs a fresh control-task pulse. The independent
+    // timer still drops the GPIO if this task stalls; renewal never raises a pin.
+    bool renew() {
+        if(!continuous)return true;
+        port.lock();const uint32_t now=port.now();
+        if(!allowed||!active||expired){port.unlock();return false;}
+        if(reliability::elapsed(now,heartbeatAt,2000)){port.unlock();cutoff();port.timerStop();return false;}
+        if(!reliability::elapsed(now,renewedAt,500)){port.unlock();return true;}
+        heartbeatAt=renewedAt=now;port.unlock();
+        port.timerStop();
+        if(!port.timerStart(2000)){cutoff();return false;}
+        port.lock();const bool ok=allowed&&active&&!expired;port.unlock();
+        if(!ok)output(false);
+        return ok;
     }
     bool output(bool on) override {
         if(!on){
@@ -97,17 +119,18 @@ public:
         }
         port.lock();
         const uint32_t now=port.now(),age=uint32_t(now-leaseAt);
-        const bool eligible=allowed && port.timerReady() && age<LEASE_MS &&
+        const bool eligible=allowed && port.timerReady() && (continuous || age<LEASE_MS) &&
             (!wasRun || reliability::elapsed(now,offAt,MIN_OFF_MS));
         if(!eligible){port.unlock();return false;}
         if(active){const bool level=port.high();port.unlock();return level;}
         const uint32_t remaining=LEASE_MS-age;
-        const uint32_t limit=remaining<MAX_ON_MS ? remaining:MAX_ON_MS;
+        const uint32_t limit=continuous ? 2000:(remaining<MAX_ON_MS ? remaining:MAX_ON_MS);
+        heartbeatAt=renewedAt=now;
         active=true;expired=false;
         port.unlock();
         if(!port.timerStart(limit)){output(false);return false;}
         port.lock();
-        const bool stillAllowed=allowed && active && !expired && uint32_t(port.now()-leaseAt)<LEASE_MS;
+        const bool stillAllowed=allowed && active && !expired && (continuous || uint32_t(port.now()-leaseAt)<LEASE_MS);
         if(stillAllowed)port.drive(true);
         const bool result=stillAllowed && port.high();
         port.unlock();

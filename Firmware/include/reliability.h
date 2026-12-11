@@ -65,7 +65,7 @@ enum class Result : uint8_t { Rejected, Applied, Failed };
 enum class Reason : uint8_t {
     None, Interrupted, Disabled, Channel, Deadline, Action, Sensor, Network,
     Clock, Server, Latched, Storage, Full, Gpio, Initialization, Disarmed, Cooldown,
-    OverCurrent, OverVoltage, UnderVoltage, OverPower, Reporting, Configuration
+    OverCurrent, OverVoltage, UnderVoltage, OverPower, Reporting, Configuration, Boot, Recovery
 };
 inline const char *reasonText(Reason r) {
     switch (r) {
@@ -91,7 +91,9 @@ inline const char *reasonText(Reason r) {
     case Reason::UnderVoltage: return "Local under-voltage trip";
     case Reason::OverPower: return "Local over-power trip";
     case Reason::Reporting: return "Fault event queue full or blocked";
-    case Reason::Configuration: return "Local protection limits are not configured or valid";
+    case Reason::Configuration: return "Protection limits are not configured, acknowledged or current";
+    case Reason::Boot: return "Controller restarted; request the action again";
+    case Reason::Recovery: return "The fault must be resolved before recovery";
     }
     return "Unknown fault";
 }
@@ -103,6 +105,8 @@ struct Command {
     char expires[25] = {};
     char action[9] = {};
     int channel = 0;
+    char expectedBoot[17] = {},expectedFault[65] = {};
+    uint32_t expectedVersion = 0;
 };
 struct Ack {
     char id[37] = {};
@@ -131,6 +135,9 @@ struct Hardware {
     virtual bool save(const Journal &) = 0;
     virtual bool output(bool on) = 0; // set GPIO and verify its output latch only
     virtual Reason prepareOn() { return Reason::None; }
+    virtual Reason validateCommand(const Command &) const { return Reason::None; }
+    virtual bool supportsAction(const char *) const { return false; }
+    virtual Reason controlAction(const Command &,uint32_t) { return Reason::Action; }
     virtual bool stopped(bool, Reason) { return true; }
     virtual bool clearFault() { return true; }
     virtual Reason restoredFault() const { return Reason::None; }
@@ -248,9 +255,11 @@ public:
         const bool current = clock && expiry > epoch && expiry - epoch <= 300;
         a.retainUntil = current ? expiry + 60 : epoch + 60;
         a.reportedOn = on;
+        const Reason commandGuard=hw.validateCommand(cmd);
         a.reason = !a.knownChannel ? Reason::Channel : !current ? Reason::Deadline :
             strcmp(cmd.action, "OFF") == 0 ? Reason::None :
-            strcmp(cmd.action, "ON") != 0 ? Reason::Action :
+            commandGuard!=Reason::None ? commandGuard:
+            strcmp(cmd.action, "ON") != 0 ? (hw.supportsAction(cmd.action) ? Reason::None:Reason::Action) :
             !enabled ? Reason::Disabled : !onPermitted ? Reason::Disarmed : latched ? Reason::Latched :
             !on && cooldownSeen && minOffMs && !elapsed(now, stoppedAt, minOffMs) ? Reason::Cooldown : health(now);
         if (slot >= 0) return a; // Existing ID with a different channel cannot replay or replace its record.
@@ -278,7 +287,8 @@ public:
             if (strcmp(cmd.action, "OFF") == 0) {
                 if (!stop(Reason::None, now)) a.reason = Reason::Gpio;
             }
-            else a.reason = turnOn(now);
+            else if(strcmp(cmd.action,"ON")==0)a.reason = turnOn(now);
+            else a.reason=hw.controlAction(cmd,now);
             a.result = a.reason == Reason::None ? Result::Applied : Result::Failed;
         }
         a.reportedOn = on;

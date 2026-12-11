@@ -5,7 +5,7 @@
 const { once } = require("node:events");
 const path = require("node:path");
 
-async function startHarness({ env = {}, migrate = true, apiPort = 0 } = {}) {
+async function startHarness({ env = {}, migrate = true, apiPort = 0, dataDir } = {}) {
   Object.assign(process.env, {
     JWT_SECRET: "integration-test-secret-0123456789abcdef",
     PGSSL: "false",
@@ -18,7 +18,7 @@ async function startHarness({ env = {}, migrate = true, apiPort = 0 } = {}) {
 
   const { PGlite } = require("@electric-sql/pglite");
   const { PGLiteSocketServer } = require("@electric-sql/pglite-socket");
-  const pg = await PGlite.create();
+  const pg = await PGlite.create(dataDir ? { dataDir } : undefined);
   const socket = new PGLiteSocketServer({ db: pg, port: 0, host: "127.0.0.1", maxConnections: 20 });
   await socket.start();
   const port = socket.getServerConn().split(":").pop();

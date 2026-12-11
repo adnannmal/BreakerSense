@@ -1,0 +1,40 @@
+const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+function publicUrl(value = process.env.PUBLIC_APP_URL) {
+  try { const u = new URL(value || 'https://breakersense.up.railway.app'); if (u.protocol === 'https:' || (process.env.NODE_ENV !== 'production' && u.protocol === 'http:' && ['127.0.0.1','localhost'].includes(u.hostname))) return u.origin; } catch { /* Use the configured public site below. */ }
+  return 'https://breakersense.up.railway.app';
+}
+function inferKind(subject) {
+  if (/TRIPPED:/.test(subject)) return 'FAULT_TRIPPED';
+  if (/Fault reset/.test(subject)) return 'FAULT_RESET';
+  if (/Warning cleared/.test(subject)) return 'WARNING_RESOLVED';
+  if (/Warning:/.test(subject)) return 'WARNING_OPENED';
+  if (/Confirm this address/.test(subject)) return 'VERIFY';
+  return 'TEST';
+}
+function renderEmail({ subject = 'BreakerSense notification', text = '', kind, notificationId = '', appUrl } = {}) {
+  kind ||= inferKind(subject);
+  const info = {};
+  for (const line of text.split('\n')) { const m = line.match(/^([^:]{1,45}):\s*(.*)$/); if (m) info[m[1]] = m[2]; }
+  const circuit = (info.Breaker || 'Your circuit').replace(/\s+\([^)]*\)$/, '');
+  const recovered = ['FAULT_RESET','WARNING_RESOLVED'].includes(kind), fault = kind === 'FAULT_TRIPPED', warning = kind === 'WARNING_OPENED', verify = kind === 'VERIFY';
+  const outputOff = info['Reported output state'] === 'OFF';
+  const color = fault ? '#b14f3a' : warning ? '#9a6a1e' : '#12806e';
+  const soft = fault ? '#fff0eb' : warning ? '#fff6e5' : '#e9f6f0';
+  const eyebrow = fault ? 'PROTECTION ALERT' : warning ? 'EARLY WARNING' : recovered ? 'RECOVERY UPDATE' : verify ? 'VERIFY YOUR EMAIL' : 'EMAIL NOTIFICATIONS';
+  const title = fault ? outputOff ? `${circuit} switched off` : `${circuit} protection alert` : kind === 'FAULT_RESET' ? `${circuit} fault cleared` : kind === 'WARNING_RESOLVED' ? 'Reading back within its limit' : warning ? 'A reading needs your attention' : verify ? 'Keep an eye on your energy' : 'Your test notification';
+  const intro = fault ? outputOff ? 'The device reported this circuit OFF after a protection trip. Review the readings and resolve the cause before restoring control.' : 'The device reported a protection trip. Its output state is unconfirmed; inspect the circuit before restoring control.' : kind === 'FAULT_RESET' ? outputOff ? 'The device confirmed that the fault was reset. The circuit stays OFF until you choose to switch it on.' : 'The device reported a fault reset. Check its latest output status before switching the circuit.' : kind === 'WARNING_RESOLVED' ? 'The warning has cleared. This update does not reset a fault or switch a circuit.' : warning ? 'A reading crossed your warning limit. This is a notification; warning limits do not switch your circuit.' : verify ? 'Enter this code in BreakerSense to confirm where we should send your notifications.' : 'Email notifications are set up for this address. No breaker event occurred.';
+  const rows = verify ? [] : [
+    ['Circuit', info.Breaker ? circuit : null], ['Panel', info.Panel], ['Reason', info['Fault reason']],
+    ['Measured at trip', info['Measured at trip']], ['Trip limit', info['Trip limit']],
+    ['Observed', info.Observed || info['Peak observed']], ['Warning limit', info['Warning limit']],
+    ['Device output', info['Reported output state']], ['Fault latch', info['Fault latched'] ? /^no/.test(info['Fault latched']) ? 'Cleared' : /^yes/.test(info['Fault latched']) ? 'Reset required' : 'Unknown' : null],
+    ['Occurred', info.Occurred], ['Cleared', info.Cleared],
+  ].filter(([, value]) => value !== undefined && value !== null);
+  const base = publicUrl(appUrl);
+  const code = verify ? (text.match(/Confirmation code:\s*([A-Z0-9]{8}|\d{6})\b/) || [])[1] : null;
+  const details = rows.map(([key, value]) => `<tr><td style="padding:12px 0;border-bottom:1px solid #e8eef0;color:#748590;font-size:12px;vertical-align:top;width:38%">${escape(key)}</td><td style="padding:12px 0;border-bottom:1px solid #e8eef0;color:#183645;font-size:12px;font-weight:600;word-break:break-word">${escape(value)}</td></tr>`).join('');
+  const delayed = /DELAYED REPORT:([^\n]*)/.exec(text)?.[0];
+  const historical = /A newer status[^\n]*|The order of this event[^\n]*/.exec(text)?.[0];
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(subject)}</title></head><body style="margin:0;background:#f3f7f9;font-family:Arial,'Segoe UI',sans-serif;color:#173440"><div style="display:none;max-height:0;overflow:hidden">${escape(intro)}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f7f9"><tr><td align="center" style="padding:36px 16px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:590px"><tr><td style="background:#102d3d;border-radius:14px 14px 0 0;padding:25px 32px"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td><img alt="" src="${escape(base)}/brand/breakersense-logo.png" width="36" height="36" style="display:block;border:0"></td><td style="padding-left:10px;color:#ffffff;font-size:21px;font-weight:700;letter-spacing:-.5px">BreakerSense</td></tr></table></td></tr><tr><td style="background:#ffffff;padding:34px 32px;border:1px solid #e2eaee;border-top:0;border-radius:0 0 14px 14px"><div style="font-size:10px;letter-spacing:1.7px;font-weight:700;color:${color};margin-bottom:13px">${eyebrow}</div><h1 style="font-size:27px;line-height:1.25;letter-spacing:-.7px;font-weight:650;margin:0 0 17px;color:#173440">${escape(title)}</h1><p style="margin:0 0 25px;font-size:14px;line-height:1.7;color:#687c88">${escape(intro)}</p>${code ? `<div style="text-align:center;padding:23px 15px;background:#edf7f3;border-radius:9px;font-size:30px;letter-spacing:5px;font-weight:700;color:#137968">${escape(code)}</div><p style="font-size:12px;color:#7c8d97;line-height:1.6">${escape(text.split('\n').find(l => l.includes('minutes'))?.split('. If')[0] || 'Use this code before it expires.')} If you did not request this, you can ignore this email.</p>` : `<div style="padding:12px 15px;background:${soft};color:${color};border-radius:7px;font-size:12px;font-weight:600;margin-bottom:15px">${fault ? outputOff ? 'Circuit OFF · Review required' : 'Protection trip · Output unconfirmed' : recovered ? kind === 'FAULT_RESET' ? outputOff ? 'Fault cleared · Circuit stays OFF' : 'Reset reported · Check output status' : 'Warning cleared' : warning ? 'Warning only · Check the circuit' : 'Test message · No hardware event'}</div>${details ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0">${details}</table>` : ''}`}${delayed || historical ? `<p style="margin-top:20px;font-size:12px;line-height:1.6;color:#9a6a1e">${escape([delayed,historical].filter(Boolean).join(' '))}</p>` : ''}<table role="presentation" cellspacing="0" cellpadding="0" style="margin:27px 0 20px"><tr><td style="border-radius:7px;background:#127c70"><a href="${escape(base)}${verify ? '/settings#notifications' : '/success'}" style="display:inline-block;padding:13px 22px;font-size:12px;font-weight:600;text-decoration:none;color:#ffffff">Open BreakerSense</a></td></tr></table><p style="font-size:11px;line-height:1.7;color:#8a9ba5;margin:0">${verify ? 'Your address will not receive alerts until you verify it.' : 'Output status is reported by your device. Manage your preferences in Settings.'}</p></td></tr><tr><td style="padding:22px 18px;text-align:center;color:#8e9fa8;font-size:10px;line-height:1.8">Energy insight. Confident control.<br><a href="${escape(base)}/settings#notifications" style="color:#6d8e9b;text-decoration:none">Notification settings</a>${notificationId ? `<br><span style="font-size:9px;color:#a0adb5">Reference: ${escape(notificationId)}</span>` : ''}</td></tr></table></td></tr></table></body></html>`;
+}
+module.exports = { renderEmail, publicUrl, escape };

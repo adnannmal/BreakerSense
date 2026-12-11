@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { EmailJsSender, EmailJsRateGate, createSender, emailConfig } = require("../services/email/senders");
+const { renderEmail } = require("../services/email/design");
 const settings = { EMAIL_PROVIDER: "emailjs", EMAILJS_SERVICE_ID: "service_test", EMAILJS_TEMPLATE_ID: "template_test", EMAILJS_PUBLIC_KEY: "public_test", EMAILJS_PRIVATE_KEY: "private_test" };
 const payload = { to: "recipient@example.test", from: "ignored@example.test", subject: "Fault <test>", text: "A & B\nLine 2", idempotencyKey: "delivery-123" };
 const immediate = { run: (_signal, action) => action() };
@@ -29,7 +30,7 @@ test("EmailJS REST mapping uses the connected service and literal template param
   assert.equal(call.init.redirect, "error");
   assert.equal(call.init.signal, controller.signal);
   assert.deepEqual(JSON.parse(call.init.body), { service_id: "service_test", template_id: "template_test", user_id: "public_test", accessToken: "private_test",
-    template_params: { to_email: payload.to, subject: payload.subject, message: payload.text, notification_id: payload.idempotencyKey } });
+    template_params: { to_email: payload.to, subject: payload.subject, message: payload.text, message_html: renderEmail({...payload, notificationId:payload.idempotencyKey}), notification_id: payload.idempotencyKey } });
   assert.equal(call.init.headers["Idempotency-Key"], undefined, "EmailJS does not implement the Resend idempotency contract");
 });
 

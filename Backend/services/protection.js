@@ -41,7 +41,7 @@ function parseSettings(body) {
     }
     out[k] = v;
   }
-  if (!Object.keys(out).length) return { error: "at least one setting is required" };
+  if (!Object.keys(out).length || !["current_a_max", "voltage_v_max", "voltage_v_min", "power_w_max"].some(k => out[k] !== undefined)) return { error: "at least one electrical limit is required" };
   if (out.voltage_v_min !== undefined && out.voltage_v_max !== undefined && out.voltage_v_min >= out.voltage_v_max) {
     return { error: "voltage_v_min must be below voltage_v_max", field: "voltage_v_min" };
   }
@@ -115,8 +115,10 @@ async function requestConfig(pool, userId, breakerId, rawSettings) {
       "This controller's verified firmware does not accept remote protection configuration; its protection is configured locally",
       { firmware_profile: caps.firmware_profile });
   }
+  if (row.contactor_state === "ON") throw new ProtectionError(409, "OUTPUT_ON", "Switch this breaker off before changing its trip limits.");
   await withTransaction(pool, async (db) => {
     await db.query(`SELECT breaker_id FROM breakers WHERE breaker_id = $1 FOR UPDATE`, [breakerId]);
+    await db.query(`UPDATE commands SET status = 'SUPERSEDED' WHERE breaker_id = $1 AND action IN ('ON','ENABLE','RECOVER') AND status IN ('QUEUED','DELIVERED')`, [breakerId]);
     const next = await db.query(`SELECT COALESCE(MAX(version), 0) + 1 AS v FROM protection_configs WHERE breaker_id = $1`, [breakerId]);
     await db.query(
       `UPDATE protection_configs SET status = 'SUPERSEDED' WHERE breaker_id = $1 AND status IN ('PENDING', 'DELIVERED')`,
@@ -133,7 +135,15 @@ async function requestConfig(pool, userId, breakerId, rawSettings) {
 // For the device poll: newest pending config per channel of this controller, marked DELIVERED.
 async function pollPendingForController(pool, controllerId, firmwareVersion) {
   const { firmwareCapabilities } = require("./controlStatus");
-  if (!firmwareCapabilities(firmwareVersion).protection_config_remote) return null;
+  const caps = firmwareCapabilities(firmwareVersion);
+  if (!caps.protection_config_remote) return null;
+  if (caps.initial_fixture_limits) {
+    await pool.query(`INSERT INTO protection_configs (breaker_id, version, settings, requested_by)
+      SELECT b.breaker_id, 1, jsonb_build_object('power_w_max', CASE WHEN b.channel_number = 1 THEN 75 ELSE 12 END, 'trip_delay_ms', 3000), b.user_id
+      FROM breakers b WHERE b.controller_id = $1 AND b.channel_number IN (1,2)
+      AND NOT EXISTS (SELECT 1 FROM protection_configs p WHERE p.breaker_id = b.breaker_id)
+      ON CONFLICT DO NOTHING`, [controllerId]);
+  }
   const r = await pool.query(
     `UPDATE protection_configs p
      SET status = CASE WHEN p.status = 'APPLIED' THEN p.status ELSE 'DELIVERED' END,

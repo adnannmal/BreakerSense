@@ -8,6 +8,8 @@
 // Values are copied by the controller task; the display never reads live state.
 namespace oled_pages {
 struct Status {
+    bool compact=false;
+    char names[2][33]={};
     battery_monitor::Reading battery;
     bool batteryReported = false;
     reliability::Reading reading, secondReading;
@@ -27,6 +29,39 @@ struct Status {
     bool protectionMode=false, limitsReady[2]={};
 };
 struct Page { char lines[8][22]{}; }; // 21 columns at the built-in 6x8 font.
+struct CompactPage {
+    char text[4][33]={};
+    uint8_t size[4]={2,2,2,2},y[4]={0,18,44,44};
+};
+inline CompactPage compact(unsigned screen,const Status &s,uint32_t now){
+    CompactPage p;
+    const bool statusFresh=!reliability::elapsed(now,s.at,5000);
+    if(screen<2){
+        const char *name=s.names[screen];
+        char fallback[20];snprintf(fallback,sizeof(fallback),"Breaker %u",screen+1);
+        if(!*name)name=fallback;
+        const size_t length=strlen(name);
+        size_t split=length<10 ? length:10;
+        if(length>10)for(size_t at=10;at>0;--at)if(name[at]==' '){split=at;break;}
+        snprintf(p.text[0],33,"%.*s",static_cast<int>(split),name);
+        const char *rest=name+split;while(*rest==' ')++rest;
+        if(strlen(rest)>10)snprintf(p.text[1],33,"%.7s...",rest);
+        else snprintf(p.text[1],33,"%s",rest);
+        const auto &r=screen==0 ? s.reading:s.secondReading;
+        const bool fresh=statusFresh&&(screen==0 ? s.meter&&!reliability::elapsed(now,s.sensorAt,reliability::SENSOR_STALE_MS):
+            s.secondMeter&&!reliability::elapsed(now,s.secondSensorAt,reliability::SENSOR_STALE_MS));
+        if(fresh&&isfinite(r.power)&&r.power>=0&&r.power<=30000){
+            if(r.power<1000)snprintf(p.text[2],33,"%.1f W",r.power);
+            else snprintf(p.text[2],33,"%.0f W",r.power);
+        }else snprintf(p.text[2],33,"-- W");
+    }else{
+        snprintf(p.text[0],33,"Wi-Fi");
+        snprintf(p.text[1],33,"%s",statusFresh&&s.wifi ? "Connected":"Offline");
+        if(statusFresh&&s.batteryReported&&s.battery.fresh(now))snprintf(p.text[2],33,"Batt ~%d%%",s.battery.percentage);
+        else snprintf(p.text[2],33,"Batt --");
+    }
+    return p;
+}
 inline void age(char *line, size_t length, const char *label, bool seen, uint32_t now, uint32_t at) {
     if (seen) snprintf(line, length, "%s %lus", label, static_cast<unsigned long>((now - at) / 1000));
     else snprintf(line, length, "%s WAITING", label);

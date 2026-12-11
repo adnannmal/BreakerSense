@@ -56,6 +56,9 @@ export function createApiClient({
         if (options.headers?.Authorization) onSessionExpired();
         throw new Error("Your session has expired or is invalid. Sign in again and retry.");
       }
+      if (response.status === 403 && data.error?.code === "PASSWORD_INCORRECT") {
+        throw new Error(apiMessage || "Your current password is incorrect.");
+      }
       if (response.status === 403) {
         throw new Error("You do not have permission to access this resource.");
       }
@@ -158,9 +161,10 @@ export function createApiClient({
       body: JSON.stringify(breaker),
     }),
 
-  getBreaker: (breakerId) =>
+  getBreaker: (breakerId, options = {}) =>
     request(`/api/breakers/${encodeURIComponent(breakerId)}`, {
       headers: authHeaders(),
+      signal: options.signal,
     }),
 
   updateBreaker: (breakerId, settings) =>
@@ -347,6 +351,19 @@ export function createApiClient({
     `/api/breakers/${encodeURIComponent(breakerId)}/protection-config`,
     { headers: authHeaders(), signal: options.signal },
   ),
+  saveProtectionConfig: (breakerId, settings) => request(`/api/breakers/${encodeURIComponent(breakerId)}/protection-config`, {
+    method: "PUT", headers: authHeaders(), body: JSON.stringify({ settings }),
+  }),
+  recoverBreaker: (breakerId, body) => request(`/api/breakers/${encodeURIComponent(breakerId)}/recovery`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify(body),
+  }),
+  pauseBreaker: (breakerId) => request(`/api/breakers/${encodeURIComponent(breakerId)}/pause`, {
+    method: "POST", headers: authHeaders(),
+  }),
+  getCommandStatus: (id) => request(`/api/commands/${encodeURIComponent(id)}`, { headers: authHeaders() }),
+  setupEquipment: (body) => request("/api/equipment/setup", { method: "POST", headers: authHeaders(), body: JSON.stringify(body) }),
+  addEquipmentCircuit: (id, body) => request(`/api/equipment/${encodeURIComponent(id)}/circuits`, { method: "POST", headers: authHeaders(), body: JSON.stringify(body) }),
+  getEmailPreview: (kind) => request(`/api/email/preview/${encodeURIComponent(kind)}`, { headers: authHeaders() }),
 
   addDevice: (device) =>
     request("/api/devices", {

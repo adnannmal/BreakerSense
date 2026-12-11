@@ -23,6 +23,7 @@ const { classifyLive, liveConfig, isFresh, matchesCurrentLoad } = require("../ml
 const { withSavepoint } = require("./tx");
 const { enqueueAlertEmail } = require("./email/outbox");
 const { resolveFaultAlerts, orderAgainstStatus } = require("./deviceEvents");
+const { config } = require("../config");
 
 // Threshold (warning) metrics. All share the same anti-flapping rule; power additionally names
 // the likely appliance in the in-app message.
@@ -63,6 +64,11 @@ async function recordReport(db, report) {
       (proposed.state === "CLEAR" || proposed.code === breaker.fault_code);
     const confirms = Boolean(sameState && (sameIdentity ||
       (!proposed.eventId && !deviceRecordedAt && breaker.fault_status_source)));
+    // A latch first reported before NTP has no device-clock anchor. A later
+    // matching snapshot proves that the same latch still existed at this known
+    // time, so a subsequent reset can be ordered. Preserve event boot/uptime.
+    const anchorsClock = Boolean(confirms && deviceRecordedAt &&
+      breaker.fault_status_source === "telemetry" && !breaker.fault_status_clock_known);
     // Matching snapshots confirm freshness without replacing event boot/uptime
     // ordering. A contradictory snapshot cannot rewrite that same event's state.
     const faultOrder = orderAgainstStatus({
@@ -71,7 +77,14 @@ async function recordReport(db, report) {
     const safeUnorderedSnapshot = faultOrder === "UNORDERED" && proposed &&
       (proposed.state === "TRIPPED" || (breaker.fault_state === "CLEAR" && breaker.fault_latched === false &&
         proposed.state === "CLEAR" && proposed.latched === false));
-    const faultCurrent = proposed && !sameIdentity && !confirms && (faultOrder === "APPLIED" || safeUnorderedSnapshot);
+    // If the transition already happened before clock anchoring, a new bounded-
+    // clock snapshot can eventually prove it is newer than the last clockless
+    // receipt. Do not use this bridge for event-backed ordering or clockless data.
+    const afterClocklessReceipt = faultOrder === "UNORDERED" && deviceRecordedAt &&
+      breaker.fault_status_source === "telemetry" && !breaker.fault_status_clock_known &&
+      breaker.fault_status_received_at && deviceRecordedAt.getTime() - config().maxClockSkewSeconds * 1000 >
+        new Date(breaker.fault_status_received_at).getTime();
+    const faultCurrent = proposed && !sameIdentity && !confirms && (faultOrder === "APPLIED" || safeUnorderedSnapshot || afterClocklessReceipt);
     const f = faultCurrent ? proposed : null;
     await db.query(
       `UPDATE breakers
@@ -86,10 +99,10 @@ async function recordReport(db, report) {
            fault_latched = CASE WHEN $5::text IS NULL THEN fault_latched ELSE $7::boolean END,
            fault_event_id = CASE WHEN $5::text IS NULL THEN fault_event_id ELSE COALESCE($8::text, fault_event_id) END,
            fault_reset_required = CASE WHEN $5::text IS NULL THEN fault_reset_required ELSE $7::boolean END,
-           fault_observed_at = CASE WHEN $5::text IS NULL THEN fault_observed_at ELSE COALESCE($4::timestamptz, NOW()) END,
+           fault_observed_at = CASE WHEN $12::boolean THEN $4::timestamptz WHEN $5::text IS NULL THEN fault_observed_at ELSE COALESCE($4::timestamptz, NOW()) END,
            fault_status_source = CASE WHEN $5::text IS NULL THEN fault_status_source ELSE 'telemetry' END,
             fault_status_received_at = CASE WHEN $5::text IS NOT NULL OR $10::boolean THEN NOW() ELSE fault_status_received_at END,
-            fault_status_clock_known = CASE WHEN $5::text IS NULL THEN fault_status_clock_known ELSE $11::boolean END,
+            fault_status_clock_known = CASE WHEN $12::boolean THEN TRUE WHEN $5::text IS NULL THEN fault_status_clock_known ELSE $11::boolean END,
            fault_status_boot_id = CASE WHEN $5::text IS NULL THEN fault_status_boot_id ELSE NULL END,
            fault_status_uptime_ms = CASE WHEN $5::text IS NULL THEN fault_status_uptime_ms ELSE NULL END,
            protection_applied_at = CASE WHEN $9::int IS NOT NULL AND $9::int IS DISTINCT FROM protection_applied_version THEN NOW() ELSE protection_applied_at END,
@@ -98,7 +111,7 @@ async function recordReport(db, report) {
        WHERE breaker_id = $1`,
       [breaker.breaker_id, contactorState, sensorStatus, deviceRecordedAt, f?.state ?? null,
         f?.state === "TRIPPED" ? f.code ?? null : null, f ? f.latched ?? null : null, f?.eventId ?? null,
-         fault?.appliedVersion ?? null, confirms, Boolean(deviceRecordedAt)]
+         fault?.appliedVersion ?? null, confirms, Boolean(deviceRecordedAt), anchorsClock]
     );
 
     // Firmware reports its latch is clear: close any open fault incident (no email here; the

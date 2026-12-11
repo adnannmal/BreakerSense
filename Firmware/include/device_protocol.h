@@ -3,6 +3,9 @@
 #include <time.h>
 #include "reliability.h"
 #include "battery_monitor.h"
+#ifndef BREAKER_REMOTE_CONTROL
+#define BREAKER_REMOTE_CONTROL 0
+#endif
 #ifndef BREAKER_FAULT_REPORTING
 #define BREAKER_FAULT_REPORTING 0
 #endif
@@ -29,6 +32,11 @@ struct Snapshot {
     bool valid;
     bool outputOn;
     bool parkedSecondLow = true;
+#if BREAKER_REMOTE_CONTROL
+    char controlBoot[17]={};
+    bool controlEnabled[2]={},controlPaused[2]={};
+    uint32_t protectionVersion[2]={};
+#endif
     reliability::Reading secondReading;
     bool secondValid = false;
     uint32_t secondSampledAt = 0;
@@ -42,12 +50,20 @@ struct Snapshot {
 inline void faultStatus(JsonObject channel,const Snapshot &s,unsigned index) {
     channel["fault_state"]=s.faultLatched[index] ? "TRIPPED":"CLEAR";
     channel["fault_latched"]=s.faultLatched[index];
+#if BREAKER_REMOTE_CONTROL
+    channel["control_enabled"]=s.controlEnabled[index];
+    channel["control_paused"]=s.controlPaused[index];
+    channel["protection_config_version"]=s.protectionVersion[index];
+#endif
     if(s.faultLatched[index])channel["fault_code"]=fault_journal::code(s.faultReason[index]);
     if(s.faultEventId[index][0])channel["fault_event_id"]=JsonString(s.faultEventId[index]);
 }
 #endif
 inline void telemetry(JsonDocument &body, const Snapshot &s, const char *version, uint32_t now = 0) {
     body["firmware_version"] = version;
+#if BREAKER_REMOTE_CONTROL
+    body["control_boot_id"]=JsonString(s.controlBoot);
+#endif
     body["sequence"] = s.sequence;
     if (s.batteryReported) {
         JsonObject b = body["battery"].to<JsonObject>();

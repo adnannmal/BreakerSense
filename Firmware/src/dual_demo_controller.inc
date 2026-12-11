@@ -19,6 +19,12 @@
 #include "device_protocol.h"
 #include "meter_sampling.h"
 #include "secrets.h"
+#if BREAKER_REMOTE_CONTROL
+#include "remote_control.h"
+#if BREAKER_REMOTE_LOCAL
+#include "local_runtime.h"
+#endif
+#endif
 #include "wifi_fallback.h"
 #include "railway_cert.h"
 #include <Wire.h>
@@ -41,7 +47,15 @@ static_assert(BREAKER_ENABLE_OUTPUT_ON==1 && BREAKER_ENABLE_SECOND_PZEM==1 && BR
 namespace {
 #if BREAKER_FAULT_REPORTING
 #if BREAKER_LOCAL_PROTECTION
+#if BREAKER_REMOTE_CONTROL
+#if BREAKER_REMOTE_LOCAL
+constexpr char FIRMWARE_VERSION[]="pzem-v1-remote-12-local";
+#else
+constexpr char FIRMWARE_VERSION[]="pzem-v1-remote-12";
+#endif
+#else
 constexpr char FIRMWARE_VERSION[]="pzem-v1-dual-protect-11";
+#endif
 protection_policy::Policy localProtection[]={protection_policy::Policy(protection_limits::channel(1)),protection_policy::Policy(protection_limits::channel(2))};
 protection_policy::Decision protectionDecision[2];
 reliability::Reason protectionBeforeOn(unsigned n);
@@ -67,7 +81,11 @@ void sampleBattery() {
     batterySampleAt=now;
     batteryMonitor.update(analogReadMilliVolts(battery_monitor::PIN),now);
 }
+#if BREAKER_REMOTE_LOCAL
+const char *BACKEND_URL=LOCAL_BACKEND_URL;
+#else
 const char *BACKEND_URL="https://breaker-backend-production-bb10.up.railway.app";
+#endif
 Preferences preferences;
 bool storeReady=false,watchdogReady=false,sampled=false,physicalArmed=false;
 #if BREAKER_FAULT_REPORTING
@@ -82,6 +100,22 @@ public:
 } faultStorage;
 fault_journal::Store faultStore(faultStorage);
 bool faultDispatched=false;
+#endif
+#if BREAKER_REMOTE_CONTROL
+char controlBoot[17]={};
+constexpr const char *REMOTE_STORE_KEY=BREAKER_REMOTE_LOCAL ? "local12":"remote12";
+class RemoteStorage:public remote_control::Storage {
+    remote_control::Journal verify;
+public:
+    bool save(const remote_control::Journal &j)override{
+        return storeReady&&preferences.putBytes(REMOTE_STORE_KEY,&j,sizeof(j))==sizeof(j)&&
+            preferences.getBytes(REMOTE_STORE_KEY,&verify,sizeof(verify))==sizeof(verify)&&memcmp(&j,&verify,sizeof(j))==0;
+    }
+} remoteStorage;
+remote_control::Store remoteStore(remoteStorage);
+bool configDispatched[2]={};
+reliability::Reason validateRemoteCommand(unsigned,const reliability::Command&);
+reliability::Reason executeRemoteAction(unsigned,const reliability::Command&,uint32_t);
 #endif
 class EspPort:public dual_demo::OutputPort {
     gpio_num_t pin;
@@ -116,6 +150,11 @@ public:
     }
 #if BREAKER_FAULT_REPORTING
     unsigned channelIndex() const{return pin==GPIO_NUM_25 ? 1:2;}
+#if BREAKER_REMOTE_CONTROL
+    reliability::Reason validateCommand(const reliability::Command &c)const override{return validateRemoteCommand(channelIndex(),c);}
+    bool supportsAction(const char *a)const override{return !strcmp(a,"RECOVER")||!strcmp(a,"ENABLE")||!strcmp(a,"PAUSE");}
+    reliability::Reason controlAction(const reliability::Command &c,uint32_t now)override{return executeRemoteAction(channelIndex(),c,now);}
+#endif
     reliability::Reason prepareOn() override{
 #if BREAKER_LOCAL_PROTECTION
         const auto why=protectionBeforeOn(channelIndex());
@@ -136,8 +175,8 @@ public:
 #endif
 };
 EspPort port1(GPIO_NUM_25,"journal","cutoff-1"),port2(GPIO_NUM_23,"journal2","cutoff-2");
-dual_demo::BoundedHardware hardware1(port1),hardware2(port2);
-dual_demo::Controller demo(hardware1,hardware2);
+dual_demo::BoundedHardware hardware1(port1,BREAKER_REMOTE_CONTROL),hardware2(port2,BREAKER_REMOTE_CONTROL);
+dual_demo::Controller demo(hardware1,hardware2,BREAKER_REMOTE_CONTROL);
 auto &controller=demo.first;
 auto &controller2=demo.second;
 PZEM004Tv30 pzem(Serial2,16,17),pzem2(Serial1,26,27);
@@ -200,6 +239,57 @@ void dispatchFault() {
 }
 #endif
 void publishSnapshot();
+#if BREAKER_REMOTE_CONTROL
+void loadRemoteStore(){
+    snprintf(controlBoot,sizeof(controlBoot),"%016llx",static_cast<unsigned long long>(faultBootId));
+    remote_control::Journal loaded;
+    const bool found=storeReady&&preferences.isKey(REMOTE_STORE_KEY);
+    const bool readable=storeReady&&(!found||(preferences.getBytesLength(REMOTE_STORE_KEY)==sizeof(loaded)&&preferences.getBytes(REMOTE_STORE_KEY,&loaded,sizeof(loaded))==sizeof(loaded)));
+    if(!remoteStore.begin(loaded,found,readable,remote_control::hash(DEVICE_ID,strlen(DEVICE_ID))))
+        Serial.println("[REMOTE] Configuration storage unavailable; ON blocked.");
+    for(unsigned n=1;n<=2;++n)localProtection[n-1]=protection_policy::Policy(remoteStore.channel(n).limits);
+}
+reliability::Reason validateRemoteCommand(unsigned n,const reliability::Command &cmd){
+    return remote_control::validate(cmd,controlBoot,remoteStore.channel(n).version,remoteStore.configured(n),channel(n).latched,faultStore.channel(n).eventId);
+}
+reliability::Reason executeRemoteAction(unsigned n,const reliability::Command &cmd,uint32_t now){
+    using reliability::Reason;auto &c=channel(n);
+    if(!strcmp(cmd.action,"PAUSE")){
+        c.onPermitted=false;hardware(n).revoke();
+        if(!c.stop(Reason::None,now)||!remoteStore.setPaused(n,true))return Reason::Storage;
+        return Reason::None;
+    }
+    if(c.on||port(n).high())return Reason::Recovery;
+    if(c.health(now)!=Reason::None)return c.health(now);
+    if(!protectionCanReset(n)||!remoteStore.configured(n))return Reason::Recovery;
+    if(!strcmp(cmd.action,"RECOVER")){
+        if(!c.reset(now))return Reason::Recovery;
+    }else if(strcmp(cmd.action,"ENABLE")||c.latched)return Reason::Latched;
+    if(!remoteStore.setPaused(n,false))return Reason::Storage;
+    // Never raises a GPIO. A new, separately authorized ON is still required.
+    return Reason::None;
+}
+void pauseRemote(unsigned n){
+    auto &c=channel(n);c.onPermitted=false;hardware(n).revoke();c.stop(reliability::Reason::None,millis());
+    if(!remoteStore.setPaused(n,true))c.trip(reliability::Reason::Storage,millis());
+}
+void handleRemoteUpdates(){
+    remote_protocol::Update update;
+    while(xQueueReceive(remoteUpdateQueue,&update,0)==pdTRUE){
+        if(update.kind==remote_protocol::Update::Name){remoteStore.setName(update.channel,update.name);continue;}
+        const auto ctx=faultContext(update.channel);
+        const bool applied=remoteStore.apply(update.channel,update.version,update.limits,
+            !channel(update.channel).on&&!port(update.channel).high(),ctx.boot,ctx.uptime,ctx.epoch);
+        if(applied)localProtection[update.channel-1]=protection_policy::Policy(remoteStore.channel(update.channel).limits);
+        Serial.printf("[CONFIG] channel=%u version=%lu installed=%d; acknowledgment pending, output=%s\n",
+            update.channel,static_cast<unsigned long>(update.version),applied,port(update.channel).high()?"ON":"OFF");
+    }
+    for(unsigned n=1;n<=2;++n){
+        const auto &ack=remoteStore.channel(n).ack;
+        if(ack.pending&&!ack.blocked&&!configDispatched[n-1]&&xQueueSend(configSendQueue,&ack,0)==pdTRUE)configDispatched[n-1]=true;
+    }
+}
+#endif
 void refreshHealth() {
     const uint32_t now=millis();
     for(unsigned n=1;n<=2;++n){
@@ -209,7 +299,17 @@ void refreshHealth() {
 #if BREAKER_FAULT_REPORTING
         c.runtimeReady=c.runtimeReady && faultStore.ready && faultSendQueue;
 #endif
+#if BREAKER_REMOTE_CONTROL
+        c.runtimeReady=c.runtimeReady&&remoteStore.ready&&remoteUpdateQueue&&configSendQueue;
+#endif
         const bool before=c.on;c.enforce(now);
+#if BREAKER_REMOTE_CONTROL
+        c.onPermitted=remote_control::canEnable(c.health(now)==reliability::Reason::None,c.latched,remoteStore.paused(n),remoteStore.configured(n))&&faultStore.canStart();
+        if(c.on){
+            if(!c.onPermitted)c.stop(reliability::Reason::None,now);
+            else if(!hardware(n).renew())c.trip(reliability::Reason::Initialization,now);
+        }else if(c.onPermitted)hardware(n).authorize(now);
+#endif
         if(before && !c.on){
             if(c.latched)Serial.printf("[FAULT%u] GPIO OFF reason=%s latched=1 physical=UNKNOWN\n",n,reliability::reasonText(c.fault));
             else Serial.printf("[AUTO_OFF] channel=%u elapsed_ms=%lu source=control physical=UNKNOWN\n",n,static_cast<unsigned long>(now-c.onAt));
@@ -223,7 +323,11 @@ void monitorDemo() {
         if(hardware(n).takeExpired()){
             auto &c=channel(n);
             if(c.on)Serial.printf("[AUTO_OFF] channel=%u elapsed_ms=%lu source=hardware physical=UNKNOWN\n",n,static_cast<unsigned long>(now-c.onAt));
+#if BREAKER_REMOTE_CONTROL
+            c.trip(reliability::Reason::Initialization,now);
+#else
             c.stop(reliability::Reason::None,now);
+#endif
         }
     }
     demo.enforce(now);
@@ -245,6 +349,14 @@ void publishSnapshot() {
         sample.faultLatched[i]=channel(i+1).latched;
         sample.faultReason[i]=channel(i+1).fault;
         memcpy(sample.faultEventId[i],faultStore.channel(i+1).eventId,sizeof(sample.faultEventId[i]));
+    }
+#endif
+#if BREAKER_REMOTE_CONTROL
+    memcpy(sample.controlBoot,controlBoot,sizeof(sample.controlBoot));
+    for(unsigned i=0;i<2;++i){
+        sample.controlEnabled[i]=channel(i+1).onPermitted;
+        sample.controlPaused[i]=remoteStore.paused(i+1);
+        sample.protectionVersion[i]=remoteStore.channel(i+1).version;
     }
 #endif
     if(uxQueueMessagesWaiting(sampleQueue))++overwritten;
@@ -291,6 +403,7 @@ void sampleMeters() {
 void disarm() {
     demo.disarm(millis());hardware1.revoke();hardware2.revoke();physicalArmed=false;publishSnapshot();
 }
+#if !BREAKER_REMOTE_CONTROL
 bool armDemo() {
     refreshHealth();monitorDemo();
 #if BREAKER_LOCAL_PROTECTION
@@ -325,6 +438,12 @@ void monitorArmButton() {
     }
 #endif
 }
+#else
+void monitorArmButton(){
+    const auto action=demoArmButton.update(millis(),digitalRead(DEMO_ARM_BUTTON_PIN)==LOW,false,false);
+    if(action!=demo_arm_button::Action::None){pauseRemote(1);pauseRemote(2);publishSnapshot();Serial.println("[BUTTON] Both OFF; controls paused. Restore in Settings with your password.");}
+}
+#endif
 void handleNetworkEvents() {
     NetEvent e;
     while(xQueueReceive(eventQueue,&e,0)==pdTRUE){
@@ -336,6 +455,9 @@ void handleNetworkEvents() {
             ++acceptedPolls;
         }else if(e.kind==EventKind::Failure){
             ++apiErrors;controller.stop(reliability::Reason::Server,millis());controller2.stop(reliability::Reason::Server,millis());disarm();
+#if BREAKER_REMOTE_CONTROL
+            controller.telemetrySeen=controller.pollSeen=controller2.telemetrySeen=controller2.pollSeen=false;
+#endif
         }
 #if BREAKER_FAULT_REPORTING
         else if(e.kind==EventKind::FaultDone || e.kind==EventKind::FaultRejected){
@@ -343,6 +465,13 @@ void handleNetworkEvents() {
             faultDispatched=false;
             Serial.printf("[EVENT] %s %s store=%s pending=%u\n",e.text,
                 e.kind==EventKind::FaultDone ? "durably acknowledged":"REJECTED; retained for repair",saved ? "OK":"ERROR",faultStore.pending());
+        }
+#endif
+#if BREAKER_REMOTE_CONTROL
+        else if(e.kind==EventKind::ConfigDone||e.kind==EventKind::ConfigRejected){
+            for(unsigned n=1;n<=2;++n)if(!strcmp(remoteStore.channel(n).ack.id,e.text))configDispatched[n-1]=false;
+            remoteStore.confirm(e.text,e.kind==EventKind::ConfigDone);
+            Serial.printf("[CONFIG] %s %s\n",e.text,e.kind==EventKind::ConfigDone?"durably acknowledged":"rejected; retained");
         }
 #endif
         else if(e.kind==EventKind::AckDone){
@@ -359,7 +488,7 @@ void handleCommands() {
         Serial.printf("[COMMAND] channel=%d %s %s: %s reason=%s GPIO1=%s GPIO2=%s physical=UNKNOWN\n",command.channel,
             command.id,command.action,reliability::resultText(ack.result),reliability::reasonText(ack.reason),
             port1.high() ? "ON":"OFF",port2.high() ? "ON":"OFF");
-        if(before1!=controller.on || before2!=controller2.on)publishSnapshot();
+        if(BREAKER_REMOTE_CONTROL || before1!=controller.on || before2!=controller2.on){refreshHealth();publishSnapshot();}
         auto *owner=demo.channel(command.channel);
         if((!owner || owner->find(command.id)<0) && xQueueSend(ackQueue,&ack,0)!=pdTRUE)
             Serial.println("[COMMAND] Rejection acknowledgment queue full; no action replay.");
@@ -371,10 +500,15 @@ void handleCommands() {
 }
 void status() {
     const uint32_t now=millis();
+#if BREAKER_REMOTE_CONTROL
+    Serial.printf("[REMOTE] version=%s boot=%s continuous=1 GPIO25=%s GPIO23=%s controls1=%d controls2=%d paused1=%d paused2=%d\n",
+        FIRMWARE_VERSION,controlBoot,port1.high()?"HIGH":"LOW",port2.high()?"HIGH":"LOW",controller.onPermitted,controller2.onPermitted,remoteStore.paused(1),remoteStore.paused(2));
+#else
     const uint32_t age=uint32_t(now-demo.armedAt);
     Serial.printf("[DEMO] version=%s armed=%d lease_remaining_ms=%lu max_on_ms=30000 cooldown_ms=5000 GPIO25=%s GPIO23=%s physical=UNKNOWN\n",
         FIRMWARE_VERSION,demo.armed,static_cast<unsigned long>(demo.armed && age<dual_demo::LEASE_MS ? dual_demo::LEASE_MS-age:0),
         port1.high() ? "HIGH":"LOW",port2.high() ? "HIGH":"LOW");
+#endif
     for(unsigned n=1;n<=2;++n){const auto &c=channel(n);
 #if BREAKER_LOCAL_PROTECTION
         const auto &limits=localProtection[n-1].settings();
@@ -389,12 +523,19 @@ void status() {
         static_cast<unsigned long>(acceptedTelemetry),static_cast<unsigned long>(acceptedPolls),static_cast<unsigned long>(apiErrors),
         static_cast<unsigned long long>(lastAcceptedSequence));
 #if BREAKER_FAULT_REPORTING
-    Serial.printf("[FAULT STORE] ready=%d pending=%u blocked=%d; RESET local only; BOOT hold 5s/release resets, never arms.\n",
+    Serial.printf(BREAKER_REMOTE_CONTROL ? "[FAULT STORE] ready=%d pending=%u blocked=%d; recovery in Settings, output remains OFF.\n":"[FAULT STORE] ready=%d pending=%u blocked=%d; RESET local only; BOOT hold 5s/release resets, never arms.\n",
         faultStore.ready,faultStore.pending(),faultStore.blocked());
 #endif
 }
 void serialCommand(char *line) {
     for(char *p=line;*p;++p)if(*p>='a' && *p<='z')*p-=32;
+#if BREAKER_REMOTE_CONTROL
+    if(!strcmp(line,"OFF")||!strcmp(line,"DISARM")){pauseRemote(1);pauseRemote(2);publishSnapshot();}
+    else if(!strcmp(line,"OFF1")||!strcmp(line,"OFF2")){pauseRemote(line[3]-'0');publishSnapshot();}
+    else if(!strcmp(line,"READ"))showReadings();
+    else if(!strcmp(line,"STATUS")||!strcmp(line,"TIMING"))status();
+    else if(*line)Serial.println("Commands: STATUS READ OFF OFF1 OFF2 DISARM. Enable/recovery requires your account password in Settings.");
+#else
     if(!strcmp(line,"OFF") || !strcmp(line,"DISARM")){disarm();Serial.println("[DEMO] Both OFF; session disarmed.");}
     else if(!strcmp(line,"OFF1") || !strcmp(line,"OFF2")){channel(line[3]-'0').stop(reliability::Reason::None,millis());publishSnapshot();}
     else if(!strcmp(line,"ARMDEMO")){
@@ -410,6 +551,7 @@ void serialCommand(char *line) {
     }else if(!strcmp(line,"READ"))showReadings();
     else if(!strcmp(line,"STATUS") || !strcmp(line,"TIMING"))status();
     else if(*line)Serial.println("Commands: STATUS READ ARMDEMO DISARM OFF OFF1 OFF2 RESET RESET1 RESET2. Serial ON blocked.");
+#endif
 }
 void handleSerial() {
     static char line[32];static size_t used=0;static bool overflow=false;
@@ -436,6 +578,9 @@ void setup() {
 #if BREAKER_FAULT_REPORTING
     loadFaultJournal();
 #endif
+#if BREAKER_REMOTE_CONTROL
+    loadRemoteStore();
+#endif
     loadJournal(controller,"journal");loadJournal(controller2,"journal2");
     watchdogReady=esp_task_wdt_init(5,true)==ESP_OK && esp_task_wdt_add(nullptr)==ESP_OK;
     sampleQueue=xQueueCreate(1,sizeof(Snapshot));commandQueue=xQueueCreate(8,sizeof(reliability::Command));
@@ -444,10 +589,13 @@ void setup() {
     faultSendQueue=xQueueCreate(1,sizeof(fault_journal::Event));
     if(!faultSendQueue)storeReady=false;
 #endif
+#if BREAKER_REMOTE_CONTROL
+    remoteUpdateQueue=xQueueCreate(8,sizeof(remote_protocol::Update));configSendQueue=xQueueCreate(2,sizeof(remote_control::ConfigAck));
+#endif
     if(sampleQueue && commandQueue && ackQueue && eventQueue)
         networkStarted=xTaskCreatePinnedToCore(networkWorker,"https",12288,nullptr,tskIDLE_PRIORITY,nullptr,0)==pdPASS;
     refreshHealth();disarm();
-    Serial.printf("[SYSTEM] %s disarmed=1 max_on_ms=30000 lease_ms=300000 storage1=%s storage2=%s physical=UNKNOWN\n",
+    Serial.printf(BREAKER_REMOTE_CONTROL ? "[SYSTEM] %s auto_ready=1 startup_outputs=OFF control_watchdog_ms=2000 storage1=%s storage2=%s physical=UNKNOWN\n":"[SYSTEM] %s disarmed=1 max_on_ms=30000 lease_ms=300000 storage1=%s storage2=%s physical=UNKNOWN\n",
         FIRMWARE_VERSION,controller.storageOk ? "OK":"FAULT",controller2.storageOk ? "OK":"FAULT");
     Serial.println("[METER_DIAG] Raw invalid-sample logging enabled; controller policy unchanged.");
     startOled();status();
@@ -455,7 +603,11 @@ void setup() {
 void loop() {
     if(watchdogReady)esp_task_wdt_reset();
     refreshHealth();monitorDemo();monitorArmButton();handleSerial();
-    if(networkStarted){handleNetworkEvents();handleCommands();}
+    if(networkStarted){handleNetworkEvents();
+#if BREAKER_REMOTE_CONTROL
+        handleRemoteUpdates();
+#endif
+        handleCommands();}
     const uint32_t now=millis();
     if(!sampled || reliability::elapsed(now,lastSample,reliability::SAMPLE_MS)){lastSample=now;sampleMeters();}
     refreshHealth();monitorDemo();

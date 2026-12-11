@@ -61,6 +61,8 @@ function parseChannelFault(ch, i) {
 
 function parseTelemetry(body) {
   const { sequence, recorded_at, firmware_version, channels } = body || {};
+  const bootId = body?.control_boot_id ?? null;
+  if (bootId !== null && (typeof bootId !== "string" || !/^[0-9a-f]{16}$/.test(bootId))) return { error: "control_boot_id must be 16 hexadecimal characters", field: "control_boot_id" };
   const battery = parseBattery(body?.battery);
   if (battery.error) return battery;
   if (sequence !== undefined && sequence !== null && (!Number.isSafeInteger(sequence) || sequence < 0)) {
@@ -106,17 +108,21 @@ function parseTelemetry(body) {
     if (state !== null && !["ON", "OFF", "UNKNOWN"].includes(state)) {
       return { error: `channels[${i}].reported_output_state must be ON, OFF or UNKNOWN`, field: `channels[${i}].reported_output_state` };
     }
+    if (ch.control_enabled !== undefined && typeof ch.control_enabled !== "boolean") return { error: "control_enabled must be true or false", field: `channels[${i}].control_enabled` };
+    if (ch.control_paused !== undefined && typeof ch.control_paused !== "boolean") return { error: "control_paused must be true or false", field: `channels[${i}].control_paused` };
     const fault = parseChannelFault(ch, i);
     if (fault.error) return fault;
     parsed.push({
       channel_index: idx,
+      controlEnabled: ch.control_enabled ?? null,
+      controlPaused: ch.control_paused ?? null,
       values: m.values,
       sensorStatus: ch.sensor_ok === false ? "error" : hasMeasurement(m.values) ? "online" : null,
       contactorState: state === "UNKNOWN" ? null : state,
       fault: fault.value,
     });
   }
-  return { sequence: sequence ?? null, recordedAt, recordedKey, firmwareVersion: firmware_version ?? null, channels: parsed, warnings, battery: battery.value };
+  return { sequence: sequence ?? null, recordedAt, recordedKey, firmwareVersion: firmware_version ?? null, channels: parsed, warnings, battery: battery.value, bootId };
 }
 
 function createDeviceV1Router() {
@@ -147,12 +153,21 @@ function createDeviceV1Router() {
           );
           if (!receipt.rows.length) return { duplicate: true };
         }
+        const priorEnvelope = await db.query(`SELECT last_sequence, control_boot_id FROM devices WHERE device_id = $1 FOR UPDATE`, [req.deviceId]);
+        const currentEnvelope = t.sequence !== null && (priorEnvelope.rows[0]?.last_sequence === null ||
+          Number(t.sequence) >= Number(priorEnvelope.rows[0]?.last_sequence ?? 0));
         await db.query(
-          `UPDATE devices SET last_sequence = COALESCE($2, last_sequence), firmware_version = COALESCE($3, firmware_version) WHERE device_id = $1`,
-          [req.deviceId, t.sequence, t.firmwareVersion]
+          `UPDATE devices SET last_sequence = CASE WHEN $2::bigint IS NULL THEN last_sequence ELSE GREATEST(COALESCE(last_sequence,$2),$2) END,
+           firmware_version = CASE WHEN $4::boolean THEN COALESCE($3, firmware_version) ELSE firmware_version END WHERE device_id = $1`,
+          [req.deviceId, t.sequence, t.firmwareVersion, currentEnvelope || t.sequence === null]
         );
 
         await recordBattery(db, req.deviceId, t.battery, t.recordedAt);
+        if (t.bootId && currentEnvelope) {
+          await db.query(`UPDATE devices SET control_boot_id = $2 WHERE device_id = $1`, [req.deviceId, t.bootId]);
+          await db.query(`UPDATE commands SET status = 'SUPERSEDED', failure_reason = 'Controller restarted; request again'
+            WHERE controller_id = $1 AND requested_boot_id IS NOT NULL AND requested_boot_id <> $2 AND status IN ('QUEUED','DELIVERED')`, [req.deviceId, t.bootId]);
+        }
 
         // A reported applied protection version is only trusted from a verified profile that reports it.
         const fw = await db.query(`SELECT firmware_version FROM devices WHERE device_id = $1`, [req.deviceId]);
@@ -179,6 +194,9 @@ function createDeviceV1Router() {
             source: "v1",
             fault: ch.fault && !reportsProtection ? { ...ch.fault, appliedVersion: null } : ch.fault,
           });
+          if (currentEnvelope && out.current !== false && ch.controlEnabled !== null && firmwareCapabilities(fw.rows[0]?.firmware_version).requires_boot_identity) {
+            await db.query(`UPDATE breakers SET control_enabled = $2, control_paused = COALESCE($3,control_paused), control_status_at = NOW() WHERE breaker_id = $1`, [breaker.breaker_id, ch.controlEnabled, ch.controlPaused]);
+          }
           results.push({
             channel_index: ch.channel_index,
             breaker_id: breaker.breaker_id,
@@ -249,8 +267,9 @@ function createDeviceV1Router() {
 
   router.post("/commands/poll", async (req, res) => {
     try {
+      const fw = await pool.query(`SELECT firmware_version, control_boot_id FROM devices WHERE device_id = $1`, [req.deviceId]);
+      if (firmwareCapabilities(fw.rows[0]?.firmware_version).requires_boot_identity && (!req.body?.control_boot_id || req.body.control_boot_id !== fw.rows[0]?.control_boot_id)) return apiError(res, 409, "STARTUP_PENDING", "Waiting for this controller's current startup heartbeat");
       const commands = await pollCommands(pool, req.deviceId);
-      const fw = await pool.query(`SELECT firmware_version FROM devices WHERE device_id = $1`, [req.deviceId]);
       // Only for verified protection-capable firmware; absent for current demo firmware.
       const protectionConfigs = await pollPendingForController(pool, req.deviceId, fw.rows[0]?.firmware_version);
       return res.json({
@@ -261,6 +280,9 @@ function createDeviceV1Router() {
           breaker_id: c.breaker_id,
           channel_index: c.channel_number,
           action: c.action,
+          ...(c.requested_boot_id && { control_boot_id: c.requested_boot_id }),
+          ...(c.requested_protection_version !== null && { protection_config_version: c.requested_protection_version }),
+          ...(c.expected_fault_event_id && { expected_fault_event_id: c.expected_fault_event_id }),
           created_at: new Date(c.created_at).toISOString(),
           expires_at: new Date(c.expires_at).toISOString(),
           delivery_count: c.delivery_count,

@@ -1,6 +1,6 @@
 // /api/devices — legacy device (= controller + its channel-1 breaker) management.
 // Kept response shapes so the current frontend keeps working. New code should prefer
-// /api/controllers and /api/breakers (docs/API_CONTRACT.md).
+// /api/controllers and /api/breakers (see the root README).
 
 const express = require("express");
 const { pool } = require("../db");

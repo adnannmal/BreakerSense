@@ -115,7 +115,7 @@ function serializeProtectionSummary(row) {
 
 const BREAKER_SELECT = `
   SELECT b.*, d.last_seen_at AS c_last_seen_at, d.status AS c_status, d.nickname AS c_nickname,
-         d.firmware_version AS c_firmware_version,
+         d.firmware_version AS c_firmware_version, d.control_boot_id AS c_control_boot_id,
          EXISTS (SELECT 1 FROM ml_models mm WHERE mm.user_id = b.user_id) AS c_has_model,
          pc.version AS pc_version, pc.status AS pc_status,
          l.voltage AS l_voltage, l.current AS l_current, l.power AS l_power, l.apparent_power AS l_apparent_power,

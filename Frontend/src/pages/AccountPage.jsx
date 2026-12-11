@@ -73,10 +73,10 @@ function AccountPage() {
               </div>
             </div>
             <p className="account-security__copy">
-              Need to change your password? We’ll help you securely reset it using your email.
+              Your account password is required when restoring circuit controls. Manage access in Settings.
             </p>
-            <Link className="account-action" to="/forgot-password" viewTransition>
-              Reset password <span aria-hidden="true">↗</span>
+            <Link className="account-action" to="/settings" viewTransition>
+              Control settings <span aria-hidden="true">↗</span>
             </Link>
           </section>
         </div>

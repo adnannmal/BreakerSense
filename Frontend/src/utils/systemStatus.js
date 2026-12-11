@@ -6,7 +6,7 @@ export function reportedBreakerState(breaker) {
 }
 
 export function protectionOnBlock(breaker) {
-  if (reportedBreakerState(breaker) === "TRIPPED") return "Latched fault: inspect the circuit and reset it locally before rearming.";
+  if (reportedBreakerState(breaker) === "TRIPPED") return breaker?.capabilities?.remote_fault_reset ? "Fault latched. Resolve the cause, then reset it in Settings." : "Latched fault: inspect the circuit and reset it locally before rearming.";
   const cfg = breaker?.protection_config;
   if (cfg?.remote_configuration_supported && cfg.requested_version != null && cfg.in_sync !== true) {
     return `Protection settings ${cfg.requested_status?.toLowerCase() || "not confirmed"}; ON requires the latest settings to be applied.`;

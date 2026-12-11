@@ -25,6 +25,7 @@ function Invoke-SystemCheck([string]$Name, [scriptblock]$Action, [int]$ExpectedE
 Push-Location $taskRoot
 try {
   Invoke-SystemCheck 'backend' { Push-Location Backend; try { & npm test } finally { Pop-Location } }
+  Invoke-SystemCheck 'frontend-unit' { Push-Location Frontend; try { & npm test } finally { Pop-Location } }
   Invoke-SystemCheck 'frontend-lint' { Push-Location Frontend; try { & npm run lint } finally { Pop-Location } }
   $env:VITE_API_URL = '/backend'
   Invoke-SystemCheck 'frontend-build' { Push-Location Frontend; try { & npm run build } finally { Pop-Location } }
@@ -44,6 +45,13 @@ try {
   if ($FirmwareCompiler) {
     $env:ZIG_GLOBAL_CACHE_DIR = Join-Path $taskResults 'zig-cache'
     Invoke-SystemCheck 'firmware-policy-and-v1-contract' { & (Join-Path $taskRoot 'Firmware\test\run_local_tests.ps1') -Compiler $FirmwareCompiler -Backend (Join-Path $taskRoot 'Backend') }
+    foreach ($taskNativeSuite in @('battery','parked_channel2','two_pzem','dual_demo','fault_reporting','protection','remote_control')) {
+      $taskNativeArgs = @{Compiler=$FirmwareCompiler}
+      if ($taskNativeSuite -in @('fault_reporting','protection','remote_control')) {
+        $taskNativeArgs.ArduinoJson = Join-Path $taskRoot 'Firmware\.pio\libdeps\esp32dev\ArduinoJson\src'
+      }
+      Invoke-SystemCheck "firmware-$taskNativeSuite" { & (Join-Path $taskRoot "Firmware\test\run_$($taskNativeSuite)_tests.ps1") @taskNativeArgs }
+    }
   }
 } catch {
   $taskFailed = $true

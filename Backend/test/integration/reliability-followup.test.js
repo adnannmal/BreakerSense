@@ -84,6 +84,41 @@ test("reset email survives telemetry-first delivery, once per incident, for both
   }
 });
 
+test("a clockless startup latch gains an ordering anchor before password recovery", async () => {
+  const f = await fixture("startup-clock-anchor");
+  const latch = { fault_state: "TRIPPED", fault_code: "OVER_POWER", fault_latched: true, fault_event_id: "persisted-trip" };
+  await telemetry(f, null, latch);
+  let row = (await h.q("SELECT * FROM breakers WHERE breaker_id=$1", [f.name]))[0];
+  assert.equal(row.fault_status_clock_known, false);
+  await telemetry(f, stamp(4000), latch);
+  row = (await h.q("SELECT * FROM breakers WHERE breaker_id=$1", [f.name]))[0];
+  assert.equal(row.fault_latched, true);
+  assert.equal(row.fault_event_id, "persisted-trip");
+  assert.equal(row.fault_status_clock_known, true);
+  const reset = await event(f, { event_id:"remote-reset", event_type:"FAULT_RESET", occurred_at:stamp(1000),
+    boot_id:"new-boot", uptime_ms:20000, latched:false });
+  assert.equal(reset.body.results[0].status_effect, "APPLIED");
+  row = (await h.q("SELECT * FROM breakers WHERE breaker_id=$1", [f.name]))[0];
+  assert.equal(row.fault_latched, false);
+  assert.equal(row.fault_state, "CLEAR");
+});
+
+test("known-clock CLEAR cannot outrun a clockless latch until the skew bound proves order", async () => {
+  const f = await fixture("startup-clock-transition");
+  await telemetry(f, null, {fault_state:"TRIPPED",fault_code:"OVER_POWER",fault_latched:true,fault_event_id:"old-trip"});
+  await telemetry(f, stamp(2000), {fault_event_id:"reset"});
+  assert.equal((await h.q("SELECT fault_latched FROM breakers WHERE breaker_id=$1", [f.name]))[0].fault_latched, true);
+  await h.q("UPDATE breakers SET fault_status_received_at=NOW()-INTERVAL '301 seconds' WHERE breaker_id=$1", [f.name]);
+  await telemetry(f, stamp(500), {fault_event_id:"reset"});
+  const row = (await h.q("SELECT * FROM breakers WHERE breaker_id=$1", [f.name]))[0];
+  assert.equal(row.fault_latched, false);
+  assert.equal(row.fault_status_clock_known, true);
+  // An older delayed trip cannot undo that newer clear status.
+  const stale = await trip(f, "delayed-trip", stamp(10000));
+  assert.equal(stale.body.results[0].status_effect, "STALE");
+  assert.equal((await h.q("SELECT fault_latched FROM breakers WHERE breaker_id=$1", [f.name]))[0].fault_latched, false);
+});
+
 test("expired and superseded claimed verification mail is cancelled before fake delivery", async () => {
   const f = await fixture("verification");
   const { sender, worker } = mailWorker();

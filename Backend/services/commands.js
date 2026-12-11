@@ -15,7 +15,7 @@
 
 const { config } = require("../config");
 const { loadOwnedBreaker, isRecent, iso } = require("./breakers");
-const { onBlockedReason } = require("./controlStatus");
+const { onBlockedReason, firmwareCapabilities } = require("./controlStatus");
 
 const ACTIONS = ["ON", "OFF"];
 const ACK_RESULTS = ["APPLIED", "FAILED", "REJECTED"];
@@ -63,14 +63,32 @@ async function expirePending(db, controllerId) {
 }
 
 // Throws CommandError. Returns { command, replayed }.
-async function createCommand(pool, { userId, breakerId, action, idempotencyKey = null }) {
-  if (!ACTIONS.includes(action)) throw new CommandError(400, "VALIDATION_ERROR", "action must be ON or OFF", { field: "action" });
+async function createCommand(pool, { userId, breakerId, action, idempotencyKey = null, authorizedControl = false, expectedFaultEventId = null }) {
+  const privileged = authorizedControl && ["RECOVER", "ENABLE", "PAUSE"].includes(action);
+  if (!ACTIONS.includes(action) && !privileged) throw new CommandError(400, "VALIDATION_ERROR", "action must be ON or OFF", { field: "action" });
   if (idempotencyKey !== null && (typeof idempotencyKey !== "string" || !/^[\x21-\x7e]{1,100}$/.test(idempotencyKey))) {
     throw new CommandError(400, "VALIDATION_ERROR", "Idempotency-Key must be 1-100 printable characters");
   }
 
   const breaker = await loadOwnedBreaker(pool, userId, breakerId);
   if (!breaker) throw new CommandError(404, "BREAKER_NOT_FOUND", "Breaker not found");
+
+  const caps = firmwareCapabilities(breaker.c_firmware_version);
+  if (caps.requires_boot_identity && (breaker.channel_number < 1 || breaker.channel_number > 2)) {
+    throw new CommandError(409, "CHANNEL_UNSUPPORTED", "This controller supports two breakers.");
+  }
+  if (privileged && !caps.remote_fault_reset) throw new CommandError(409, "REMOTE_RECOVERY_UNSUPPORTED", "Update this controller before using remote recovery.");
+  if (privileged && action !== "PAUSE") {
+    const { onlineAfterSeconds, staleAfterSeconds } = config();
+    if (!isRecent(breaker.c_last_seen_at, onlineAfterSeconds) || !isRecent(breaker.l_measured_at, staleAfterSeconds) || breaker.sensor_status !== "online" || !breaker.c_control_boot_id) {
+      throw new CommandError(409, "CONTROLLER_NOT_READY", "Wait for the controller and its meter to reconnect before enabling controls.");
+    }
+    if (breaker.contactor_state === "ON") throw new CommandError(409, "OUTPUT_ON", "Switch this breaker off before recovery.");
+    if (action === "RECOVER" && (!expectedFaultEventId || expectedFaultEventId !== breaker.fault_event_id || breaker.fault_latched !== true)) {
+      throw new CommandError(409, "FAULT_CHANGED", "The fault has changed. Refresh this breaker and try again.");
+    }
+    if (action === "ENABLE" && breaker.fault_latched !== false) throw new CommandError(409, "BREAKER_TRIPPED", "Reset the fault before enabling controls.");
+  }
 
   if (idempotencyKey) {
     const prior = await pool.query(`SELECT * FROM commands WHERE requested_by = $1 AND idempotency_key = $2`, [userId, idempotencyKey]);
@@ -121,13 +139,17 @@ async function createCommand(pool, { userId, breakerId, action, idempotencyKey =
       [breakerId]
     );
     const inserted = await client.query(
-      `INSERT INTO commands (breaker_id, controller_id, channel_number, action, requested_by, idempotency_key, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, NOW() + make_interval(secs => $7::int))
+      `INSERT INTO commands (breaker_id, controller_id, channel_number, action, requested_by, idempotency_key, expires_at,
+          requested_boot_id, requested_protection_version, expected_fault_event_id)
+       VALUES ($1, $2, $3, $4, $5, $6, NOW() + make_interval(secs => $7::int), $8, $9, $10)
        RETURNING *`,
-      [breakerId, breaker.controller_id, breaker.channel_number, action, userId, idempotencyKey, commandTtlSeconds]
+      [breakerId, breaker.controller_id, breaker.channel_number, action, userId, idempotencyKey, commandTtlSeconds,
+        caps.requires_boot_identity && !["OFF", "PAUSE"].includes(action) ? breaker.c_control_boot_id : null,
+        caps.requires_boot_identity && action === "ON" ? breaker.protection_applied_version : null,
+        action === "RECOVER" ? expectedFaultEventId : null]
     );
     const command = inserted.rows[0];
-    if (isChannelOneBreaker(breaker)) {
+    if (isChannelOneBreaker(breaker) && ACTIONS.includes(action)) {
       await client.query(
         `UPDATE devices SET requested_status = $1, command_expires_at = $2 WHERE device_id = $3`,
         [action, command.expires_at, breaker.controller_id]
@@ -203,6 +225,8 @@ async function ackCommand(pool, controllerId, commandId, { result, reportedState
     throw new CommandError(409, "COMMAND_EXPIRED", "Command expired before it was acknowledged");
   }
 
+  if (result === "APPLIED" && !ACTIONS.includes(c.action) && reportedState !== "OFF") throw new CommandError(400, "INVALID_RECOVERY_STATE", "Recovery must confirm output OFF.");
+
   const updated = await pool.query(
     `UPDATE commands
      SET status = $2, acknowledged_at = NOW(), ack_source = 'v1_ack', reported_state = $3, failure_reason = $4
@@ -215,6 +239,9 @@ async function ackCommand(pool, controllerId, commandId, { result, reportedState
 
   const channelOne = command.channel_number === 1;
   if (result === "APPLIED") {
+    if (!["ON", "OFF"].includes(command.action) && reportedState !== "OFF") {
+      throw new CommandError(400, "INVALID_RECOVERY_STATE", "Recovery must confirm that the output stayed OFF.");
+    }
     const state = reportedState && reportedState !== "UNKNOWN" ? reportedState : command.action;
     await pool.query(
       `UPDATE breakers SET contactor_state = $2, contactor_state_at = NOW(), updated_at = NOW() WHERE breaker_id = $1`,

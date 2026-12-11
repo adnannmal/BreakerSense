@@ -23,6 +23,7 @@ const MIGRATIONS = [
   require("./011_fault_events_email_outbox"),
   require("./012_fault_ordering_email_generation"),
   require("./013_controller_battery"),
+  require("./014_remote_control"),
 ];
 
 const LOCK_KEY = 4815162342;

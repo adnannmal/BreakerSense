@@ -12,6 +12,8 @@ const { createBreakerRouter } = require("./routes/breakers");
 const panelRoutes = require("./routes/panels");
 const commandRoutes = require("./routes/commands");
 const { createDeviceV1Router } = require("./routes/deviceV1");
+const { createEquipmentRouter } = require("./routes/equipment");
+const { createEmailPreviewRouter } = require("./routes/emailPreview");
 const { rateLimit } = require("./middleware/rateLimit");
 const { jsonErrorHandler } = require("./middleware/errors");
 
@@ -46,12 +48,14 @@ function createApp() {
   app.use("/alerts", alertRoutes);
   app.use("/api/dashboard", dashboardRoutes);
 
-  // New resource API (docs/API_CONTRACT.md)
+  // Owner-scoped resource API (see the root README).
   app.use("/api/controllers", createControllerRouter());
   app.use("/api/breakers", createBreakerRouter());
   app.use("/api/panels", panelRoutes);
   app.use("/api/commands", commandRoutes);
   app.use("/api/device/v1", createDeviceV1Router());
+  app.use("/api/equipment", createEquipmentRouter());
+  app.use("/api/email", createEmailPreviewRouter());
   app.use("/api/ml", mlRoutes);
 
   app.use((req, res) => res.status(404).json({ error: "Not found", code: "NOT_FOUND" }));

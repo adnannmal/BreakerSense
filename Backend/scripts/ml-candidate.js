@@ -12,7 +12,7 @@
 //   current-model.json    optional production artifact (ml_models.artifact) for comparison
 //
 // Writes <out>/candidate-report.json, <out>/candidate-artifact.json and <out>/quarantine.json.
-// Promotion is a separate, explicitly authorized step (see docs/FAULT_EVENTS_AND_EMAIL.md).
+// Promotion is a separate, explicitly authorized step (see the root README).
 
 const fs = require("node:fs");
 const path = require("node:path");

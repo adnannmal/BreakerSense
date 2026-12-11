@@ -1,7 +1,7 @@
 // Exercise the actual frontend API client against the real isolated backend.
-// Only import.meta.env is supplied by this test; requests/headers/bodies are real.
-const fs = require('node:fs');
+// Supply the API URL through the public factory; requests/headers/bodies are real.
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 const root = path.resolve(process.argv[2] || process.env.BREAKERSENSE_REPO || path.join(__dirname,'../..'));
 const { startHarness } = require(path.join(root, 'Backend/test-support/harness'));
@@ -16,11 +16,9 @@ async function main() {
   const storage = new Map();
   Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{getItem:k=>storage.get(k)??null}});
   try {
-    const source = fs.readFileSync(path.join(root,'Frontend/src/api.js'),'utf8');
-    assert.equal(source.split('import.meta.env.VITE_API_URL').length,2);
-    const executable = source.replace('import.meta.env.VITE_API_URL',JSON.stringify(h.base));
-    const {api} = await import('data:text/javascript;base64,'+Buffer.from(executable).toString('base64'));
-    await assert.rejects(api.getDevices(), /token|unauthorized/i);
+    const {createApiClient} = await import(pathToFileURL(path.join(root,'Frontend/src/api.js')).href);
+    const api = createApiClient({baseUrl:h.base});
+    await assert.rejects(api.getDevices(), /session.*expired|invalid/i);
     const email='frontend-contract@example.test', password='frontend-contract-password';
     await api.register(email,password);
     const login=await api.login(email,password);
@@ -64,9 +62,9 @@ async function main() {
       globalThis.fetch=async()=>new Response(JSON.stringify({error:{code:'SENSOR_FAULT',message:'Meter unavailable'}}),{status:409});
       await assert.rejects(api.getDevices(), /^Error: Meter unavailable$/);
       globalThis.fetch=async()=>new Response(JSON.stringify({error:{code:'UNEXPECTED'}}),{status:502});
-      await assert.rejects(api.getDevices(), /^Error: HTTP 502$/);
+      await assert.rejects(api.getDevices(), /^Error: Request failed with status 502\.$/);
     } finally {globalThis.fetch=nativeFetch;}
     console.log('PASS: actual frontend API client -> real backend: auth, device/channel, V1 telemetry, dashboard/history, OFF/ACK, key rotation, delete, readable structured errors; reset endpoints correctly report unavailable.');
   } finally {await h.close(); delete globalThis.sessionStorage;globalThis.fetch=originalFetch;}
 }
-main().catch(e=>{console.error(e.message); console.error((e.stack||'').split('\n').filter(line=>line.includes('frontend_backend_contract.cjs')).join('\n')); process.exitCode=1;});
+main().catch(e=>{console.error(e.stack||e.message); process.exitCode=1;});
