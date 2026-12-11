@@ -179,7 +179,7 @@ function orderAgainstStatus(ev, b) {
       b.fault_status_uptime_ms !== null && b.fault_status_uptime_ms !== undefined) {
     return ev.uptime_ms > Number(b.fault_status_uptime_ms) ? "APPLIED" : "STALE";
   }
-  if (ev.occurred_at && b.fault_observed_at) {
+  if (ev.occurred_at && b.fault_observed_at && b.fault_status_clock_known === true) {
     return ev.occurred_at.getTime() > new Date(b.fault_observed_at).getTime() ? "APPLIED" : "STALE";
   }
   return "UNORDERED";
@@ -191,11 +191,11 @@ async function applyFaultStatus(db, b, ev, row) {
     `UPDATE breakers SET fault_state = $2, fault_code = $3, fault_latched = $4, fault_reset_required = $4,
             fault_event_id = $5, fault_observed_at = COALESCE($6::timestamptz, $7::timestamptz),
             fault_status_source = 'event', fault_status_boot_id = $8, fault_status_uptime_ms = $9,
-            fault_status_received_at = $7, updated_at = NOW()
+            fault_status_received_at = $7, fault_status_clock_known = $10, updated_at = NOW()
      WHERE breaker_id = $1`,
     [b.breaker_id, tripped ? "TRIPPED" : "CLEAR", tripped ? ev.fault_code : null,
       tripped ? ev.latched ?? true : ev.latched ?? false, ev.event_id, ev.occurred_at, row.received_at,
-      ev.boot_id, ev.uptime_ms]
+      ev.boot_id, ev.uptime_ms, Boolean(ev.occurred_at)]
   );
 }
 
@@ -247,7 +247,8 @@ async function applyProtectionAck(db, b, ev) {
   if (ev.event_type === "PROTECTION_CONFIG_APPLIED") {
     const r = await db.query(
       `UPDATE protection_configs SET status = 'APPLIED', acknowledged_at = NOW(), ack_event_id = $3, failure_reason = NULL
-       WHERE breaker_id = $1 AND version = $2 AND status IN ('PENDING', 'DELIVERED') RETURNING version`,
+       WHERE breaker_id = $1 AND version = $2 AND status IN ('PENDING', 'DELIVERED', 'APPLIED')
+         AND version = (SELECT MAX(version) FROM protection_configs WHERE breaker_id = $1) RETURNING version`,
       [b.breaker_id, ev.protection_config_version, ev.event_id]
     );
     if (!r.rows[0]) return "NO_MATCHING_REQUEST";
@@ -326,10 +327,27 @@ async function ingestEvent(db, controllerId, ev) {
     const alert = await openFaultAlert(db, b, ev, row, effect);
     await enqueueFaultEmail(db, { ev: row, breaker: b, alertId: alert.id, transition: "FAULT_TRIPPED" });
   } else if (ev.event_type === "FAULT_RESET") {
+    let resolved = [];
     if (effect === "APPLIED") {
       await applyFaultStatus(db, b, ev, row);
-      const resolved = await resolveFaultAlerts(db, b.breaker_id, "FAULT_RESET_REPORTED");
+      resolved = await resolveFaultAlerts(db, b.breaker_id, "FAULT_RESET_REPORTED");
       if (resolved.length) await enqueueFaultEmail(db, { ev: row, breaker: b, alertId: resolved[0].id, transition: "FAULT_RESET" });
+    }
+    // A newer CLEAR snapshot may already have closed this same incident. That
+    // does not erase the reset event's notification, and must not clear a newer trip.
+    if (!resolved.length && b.fault_state === "CLEAR" && b.fault_latched === false && b.fault_status_source === "telemetry") {
+      const latest = await db.query(`SELECT a.*, e.occurred_at AS trip_time, e.boot_id AS trip_boot,
+        e.uptime_ms AS trip_uptime FROM alerts a JOIN device_events e ON e.id = a.device_event_id
+        WHERE a.breaker_id = $1 AND a.metric = 'fault' ORDER BY a.id DESC LIMIT 1`, [b.breaker_id]);
+      const incident = latest.rows[0];
+      const followsTrip = incident && orderAgainstStatus(ev, {
+        fault_status_source: "event", fault_status_boot_id: incident.trip_boot,
+        fault_status_uptime_ms: incident.trip_uptime, fault_observed_at: incident.trip_time,
+        fault_status_clock_known: Boolean(incident.trip_time),
+      }) === "APPLIED";
+      if (incident?.resolved && incident.resolved_reason === "TELEMETRY_REPORTS_CLEAR" && followsTrip) {
+        await enqueueFaultEmail(db, { ev: row, breaker: b, alertId: incident.id, transition: "FAULT_RESET" });
+      }
     }
   } else if (ev.event_type === "PROTECTION_CONFIG_APPLIED" || ev.event_type === "PROTECTION_CONFIG_REJECTED") {
     ack.protection_config = await applyProtectionAck(db, b, ev);
@@ -367,6 +385,7 @@ function serializeEvent(r) {
 }
 
 module.exports = {
+  orderAgainstStatus,
   MAX_EVENTS,
   EVENT_TYPES,
   FAULT_CODES,

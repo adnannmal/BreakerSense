@@ -105,7 +105,7 @@ async function createCommand(pool, { userId, breakerId, action, idempotencyKey =
     // Firmware-reported latched fault, and (for protection-capable profiles only) fresh fault
     // status + applied protection config. Legacy demo profiles keep their existing behaviour.
     const pending = await pool.query(
-      `SELECT version FROM protection_configs WHERE breaker_id = $1 AND status IN ('PENDING', 'DELIVERED') ORDER BY version DESC LIMIT 1`,
+      `SELECT version, status FROM protection_configs WHERE breaker_id = $1 ORDER BY version DESC LIMIT 1`,
       [breakerId]
     );
     const blocked = onBlockedReason(breaker, pending.rows[0] || null);

@@ -88,3 +88,25 @@ test("fewer than three capture days refuses to invent a test set", () => {
   assert.equal(split.test.length, 0);
   assert.match(evaluateCandidate(split).warnings.join(" "), /No untouched test sessions/);
 });
+
+test("reserved unseen labels never enter fallback training or conflicting manifest training", () => {
+  const { usable } = auditSessions([session(1, "lamp", 60, 1, 0), session(2, "fan", 22, 1, 0), session(3, "purifier", 7, 0.6, 0)]);
+  const options = { openSetLabels: ["purifier"] };
+  assert.deepEqual(evaluateCandidate(planSplit(usable, {}, options)).labels, ["fan", "lamp"]);
+  const manifest = { 1: { split: "train" }, 2: { split: "train" }, 3: { split: "train" } };
+  assert.throws(() => planSplit(usable, manifest, options), /Reserved open-set appliance/);
+  manifest[3].split = "test";
+  const report = evaluateCandidate(planSplit(usable, manifest, options));
+  assert.equal(report.candidate_test.open_set.n, 1);
+  assert.deepEqual(report.labels, ["fan", "lamp"]);
+});
+
+test("duplicate or missing recording IDs fail before auditing, splitting or scoring", () => {
+  const one = session(1, "lamp", 60, 1, 0);
+  assert.throws(() => auditSessions([one, structuredClone(one)]), /duplicate recording session ID/);
+  const missing = { ...one }; delete missing.session_id;
+  assert.throws(() => auditSessions([missing]), /nonempty session ID/);
+  const { usable } = auditSessions([one, session(2, "fan", 22, 1, 0)]);
+  assert.throws(() => planSplit([...usable, usable[0]]), /duplicate recording session ID/);
+  assert.throws(() => evaluateCandidate({ train: usable, validation: [], test: [usable[0]] }), /duplicate recording session ID/);
+});

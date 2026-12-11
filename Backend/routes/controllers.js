@@ -9,6 +9,8 @@ const { apiError } = require("../middleware/errors");
 const { BREAKER_ID_RE, BREAKER_SELECT, serializeBreaker, latestFromRow, controllerHealth, iso } = require("../services/breakers");
 const { parsePanelId, ownsPanel } = require("../services/panels");
 
+const { serializeBattery } = require("../services/battery");
+
 function serializeController(d, breakers) {
   return {
     controller_id: d.device_id,
@@ -16,6 +18,7 @@ function serializeController(d, breakers) {
     location: d.location,
     firmware_version: d.firmware_version,
     ...controllerHealth(d),
+    battery: serializeBattery(d),
     api_key_status: d.api_key_hash ? "active" : d.key_revoked_at ? "revoked" : "none",
     key_rotated_at: iso(d.key_rotated_at),
     channel_count: breakers.length,
@@ -29,11 +32,14 @@ async function load(userId, controllerId) {
   let filter = "";
   if (controllerId) {
     params.push(controllerId);
-    filter = "AND device_id = $2";
+    filter = "AND d.device_id = $2";
   }
   const devices = await pool.query(
-    `SELECT device_id, nickname, location, firmware_version, last_seen_at, api_key_hash, key_revoked_at, key_rotated_at, created_at
-     FROM devices WHERE user_id = $1 ${filter} ORDER BY created_at`,
+    `SELECT d.*, cb.available AS battery_available, cb.voltage_v AS battery_voltage_v,
+       cb.estimated_percent AS battery_estimated_percent, cb.method AS battery_method,
+       cb.observed_at AS battery_observed_at
+     FROM devices d LEFT JOIN controller_battery cb ON cb.controller_id=d.device_id
+     WHERE d.user_id = $1 ${filter} ORDER BY d.created_at`,
     params
   );
   const breakers = await pool.query(

@@ -1,0 +1,82 @@
+BreakerSense presentation integration - local testing, 2026-12-06
+
+START THE DISPOSABLE REHEARSAL
+1. In Backend: npm run demo:local
+2. In Frontend: npm run dev:rehearsal
+3. Open http://127.0.0.1:5174 and sign in with the THROWAWAY local account:
+   demo@example.invalid / correct-horse-battery
+4. Open http://127.0.0.1:4002 for simulation controls and fake verification codes.
+
+This is a separate in-memory database, synthetic controller and fake sender.
+The banner identifies this mode. No ESP32, Railway database, real appliance
+model, recipient inbox or deployed capability registry is changed. Closing
+the backend discards the local data. The normal frontend mode is unchanged.
+Simulated commands are database/API workflow demonstrations, not firmware
+arming, timing or physical switching evidence.
+
+IMPLEMENTED
+- Email address entry, eight-character verification, resend, removal,
+  notification/recovery preferences, test-message queue and delivery history.
+- Provider unavailable, worker paused, queued, accepted, failed, cancelled and
+  simulated acceptance remain distinct. SENT never proves inbox receipt.
+- Fault/latch status takes priority over an OFF output report. Unknown is not
+  healthy. Protection-setting mismatch and stale fault status block ON.
+- Existing exact demo firmware support remains. New profiles require the
+  server's verified capability record matching the controller firmware.
+- No remote arming or remote fault reset. Acknowledgment changes only alert
+  acknowledgment. GPIO reports never become physical contact feedback.
+- Read-only protection desired/applied versions, rejected settings and event
+  history. Local firmware limits remain unknown when not reported.
+- Settings expose measurement scope and ML mode. Choosing transformer input
+  disables ordinary appliance identification for that circuit.
+- Existing layout retained; the new cards follow the selected color theme.
+
+LOCAL SCENARIOS
+Email: add a fake recipient, obtain its code on port 4002, verify it, enable
+alerts, queue a test, inspect "Simulated acceptance - no email sent".
+Fault: simulate a breaker-2 trip, verify TRIPPED/latch while output is OFF,
+check breaker 1 unaffected, acknowledge, verify latch remains, then simulate
+local reset. Reset leaves outputs OFF. Check trip/recovery fake-mail history.
+Connection: simulate loss, wait beyond 30 seconds, verify stale readings and
+offline status. Restore connection: fault remains latched, outputs stay OFF.
+Mail outage: fail next fake email, queue one, inspect pending/retry, then retry.
+These controls exist ONLY in the standalone localhost simulation script.
+
+VALIDATED
+Backend full suite: 168 passing, using disposable PGlite databases/fake mail.
+Frontend: 48 passing; lint and production build checked separately.
+Cross-stack tests invoke the real frontend API client against the real local
+backend: verification/preferences, trip/ON refusal, acknowledgment, mail retry,
+reset/recovery, channel isolation, recipient removal and fault freshness.
+Concurrent local polling preserves unique panel/breaker identities. The local
+embedded-database rehearsal serializes its connections; production Postgres
+pool settings are unchanged. The UI rejects duplicate hierarchy identities.
+Native firmware: 8233 controller assertions, 144 Wi-Fi/fallback assertions,
+35 BOOT-button assertions, 74 protection-policy assertions and 246 durable
+latch/reporting assertions. C++ fault payloads also pass the backend contracts.
+These checks do not establish physical outage, battery or trip response times.
+
+REMAINING INPUT / HARDWARE - SAVE UNTIL THE SOFTWARE WORK IS FINISHED
+1. EmailJS is the selected local email integration. See EMAILJS_SETUP.txt for
+   the connected mailbox, template, server-side account permission and env names.
+   Darren must configure the server environment when manually deploying later.
+   node scripts/email-preflight.js checks configuration presence without sending
+   or displaying secrets; it cannot verify the domain or inbox delivery.
+2. Owner: choose recipient, enter its verification code, authorize a live test
+   and confirm actual inbox receipt. Do not paste API keys into chat or Git.
+3. Review/push/deploy the backend/frontend changes manually when ready. Local
+   tests do not deploy fixes or migration 012. Register a new firmware profile
+   only after its hardware validation; remote protection config is unsupported.
+4. Reconnect the ESP32 directly by USB with PZEM AC and the 24 V supply OFF.
+   No ESP32 serial port was detected during this task; no reset/flash was done.
+5. Complete physical Wi-Fi loss/recovery, controlled restart and PowerBoost
+   unplug/reconnect while collecting serial/telemetry evidence. No automatic
+   ON after any recovery. OLED continuity alone is insufficient reset evidence.
+6. When the Ancor bulb arrives, collect new breaker-2 readings. Do not assume
+   the older 8 W trial threshold applies to this different bulb. Characterize
+   breaker 1, configure both local limits, then flash and validate the protection
+   candidate, physical trip/latch/local reset and real event/email sequence.
+7. Resume fresh ML recordings afterwards. Existing Railway model is unchanged.
+
+No commit, push, deployment, production migration, real email or hardware
+switching is part of this local integration task.

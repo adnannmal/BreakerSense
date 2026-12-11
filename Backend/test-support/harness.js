@@ -5,7 +5,7 @@
 const { once } = require("node:events");
 const path = require("node:path");
 
-async function startHarness({ env = {}, migrate = true } = {}) {
+async function startHarness({ env = {}, migrate = true, apiPort = 0 } = {}) {
   Object.assign(process.env, {
     JWT_SECRET: "integration-test-secret-0123456789abcdef",
     PGSSL: "false",
@@ -30,7 +30,7 @@ async function startHarness({ env = {}, migrate = true } = {}) {
   if (migrate) await runMigrations(pool, { log: () => {} });
 
   const app = require(path.join(root, "app")).createApp();
-  const server = app.listen(0, "127.0.0.1");
+  const server = app.listen(apiPort, "127.0.0.1");
   await once(server, "listening");
   const base = `http://127.0.0.1:${server.address().port}`;
 

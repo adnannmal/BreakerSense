@@ -35,6 +35,7 @@ const LEGACY_DUAL_DEMO = Object.freeze({
   protection_config_reported: false,
   remote_fault_reset: false,
   local_fault_reset: null, // not part of this firmware's contract
+  requires_fault_state_for_on: false,
   requires_protection_state_for_on: false,
   physical_contact_feedback: false,
 });
@@ -50,6 +51,25 @@ const UNVERIFIED = Object.freeze({
   protection_config_reported: false,
   remote_fault_reset: false,
   local_fault_reset: null,
+  requires_fault_state_for_on: false,
+  requires_protection_state_for_on: false,
+  physical_contact_feedback: false,
+});
+
+// Candidate capabilities. Activation in the registry is held until the exact
+// calibrated firmware passes its USB-only hardware preflight and rollout is approved.
+// Local limits are enforced by firmware; no remote configuration ACK is invented.
+const LOCAL_DUAL_PROTECTION = Object.freeze({
+  profile: "dual-protection-local",
+  remote_on_off: true,
+  local_arming_required: true,
+  fault_telemetry: true,
+  fault_events: true,
+  protection_config_remote: false,
+  protection_config_reported: false,
+  remote_fault_reset: false,
+  local_fault_reset: true,
+  requires_fault_state_for_on: true,
   requires_protection_state_for_on: false,
   physical_contact_feedback: false,
 });
@@ -112,12 +132,13 @@ function serializeControlStatus(row) {
     fault_status: row.fault_state || "UNKNOWN", // CLEAR | TRIPPED | UNKNOWN (unsupported/not reported)
     fault_status_source: row.fault_status_source ?? null,
     fault_status_received_at: iso(row.fault_status_received_at),
+    fault_status_fresh: Boolean(row.fault_state) && isRecent(row.fault_status_received_at, config().staleAfterSeconds),
   };
 }
 
 // Returns null when ON may proceed, otherwise { code, message, details }.
 // Called in addition to the existing online / sensor / stale-measurement gates.
-function onBlockedReason(row, latestPending) {
+function onBlockedReason(row, latestDesired) {
   if (row.fault_state === "TRIPPED" || row.fault_latched === true) {
     return {
       code: "BREAKER_TRIPPED",
@@ -126,7 +147,7 @@ function onBlockedReason(row, latestPending) {
     };
   }
   const caps = firmwareCapabilities(row.c_firmware_version);
-  if (!caps.requires_protection_state_for_on) return null; // legacy demo profiles: unchanged behaviour
+  if (!caps.requires_fault_state_for_on && !caps.requires_protection_state_for_on) return null; // legacy profiles unchanged
   const { staleAfterSeconds } = config();
   if (row.fault_state !== "CLEAR" || row.fault_latched !== false || !isRecent(row.fault_status_received_at, staleAfterSeconds)) {
     return {
@@ -134,20 +155,22 @@ function onBlockedReason(row, latestPending) {
       message: `This firmware must report a fresh, unlatched fault status (within ${staleAfterSeconds} s) before ON`,
     };
   }
+  if (!caps.requires_protection_state_for_on) return null; // local firmware limits have no remote config version
   if (row.protection_applied_version === null || row.protection_applied_version === undefined) {
     return { code: "PROTECTION_CONFIG_UNCONFIRMED", message: "The controller has not confirmed an applied protection configuration" };
   }
-  if (latestPending && latestPending.version > row.protection_applied_version) {
+  if (!latestDesired || latestDesired.version !== row.protection_applied_version || latestDesired.status !== "APPLIED") {
     return {
       code: "PROTECTION_CONFIG_PENDING",
-      message: `Protection configuration v${latestPending.version} is not yet applied by the controller`,
-      details: { requested_version: latestPending.version, applied_version: row.protection_applied_version },
+      message: "The controller must confirm the latest requested protection configuration before ON",
+      details: { requested_version: latestDesired?.version ?? null, applied_version: row.protection_applied_version },
     };
   }
   return null;
 }
 
 module.exports = {
+  LOCAL_DUAL_PROTECTION,
   MEASUREMENT_SCOPES,
   ML_MODES,
   registerVerifiedProfile,

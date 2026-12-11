@@ -295,3 +295,6 @@ html[data-color-scheme="dark"] :is(
     min-height: 44px;
   }
 }
+html[data-color-scheme="dark"] .alert-center__item p { color: var(--app-ink); }
+html[data-color-scheme="dark"] .alert-center__status--resolved { background: #244b43; color: #d3f6e9; }
+html[data-color-scheme="dark"] .alert-center__status--active { background: #552e33; color: #ffdce1; }

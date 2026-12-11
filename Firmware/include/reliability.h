@@ -64,7 +64,8 @@ inline uint32_t deadline(const char *s) {
 enum class Result : uint8_t { Rejected, Applied, Failed };
 enum class Reason : uint8_t {
     None, Interrupted, Disabled, Channel, Deadline, Action, Sensor, Network,
-    Clock, Server, Latched, Storage, Full, Gpio, Initialization, Disarmed, Cooldown
+    Clock, Server, Latched, Storage, Full, Gpio, Initialization, Disarmed, Cooldown,
+    OverCurrent, OverVoltage, UnderVoltage, OverPower, Reporting, Configuration
 };
 inline const char *reasonText(Reason r) {
     switch (r) {
@@ -85,6 +86,12 @@ inline const char *reasonText(Reason r) {
     case Reason::Initialization: return "Controller initialization incomplete";
     case Reason::Disarmed: return "Demo session not armed";
     case Reason::Cooldown: return "Five-second OFF cooldown active";
+    case Reason::OverCurrent: return "Local over-current trip";
+    case Reason::OverVoltage: return "Local over-voltage trip";
+    case Reason::UnderVoltage: return "Local under-voltage trip";
+    case Reason::OverPower: return "Local over-power trip";
+    case Reason::Reporting: return "Fault event queue full or blocked";
+    case Reason::Configuration: return "Local protection limits are not configured or valid";
     }
     return "Unknown fault";
 }
@@ -123,6 +130,10 @@ struct Hardware {
     virtual ~Hardware() = default;
     virtual bool save(const Journal &) = 0;
     virtual bool output(bool on) = 0; // set GPIO and verify its output latch only
+    virtual Reason prepareOn() { return Reason::None; }
+    virtual bool stopped(bool, Reason) { return true; }
+    virtual bool clearFault() { return true; }
+    virtual Reason restoredFault() const { return Reason::None; }
 };
 class Controller {
 public:
@@ -139,12 +150,14 @@ public:
     explicit Controller(Hardware &h, bool enableOn, int channel = 1, uint32_t maximumOnMs = 0, uint32_t minimumOffMs = 0)
         : hw(h), enabled(enableOn), ownChannel(channel), maxOnMs(maximumOnMs), minOffMs(minimumOffMs) {}
     bool begin(const Journal &loaded, bool valid) {
-        if (!hw.output(false)) { fault = Reason::Gpio; latched = true; return false; }
+        if (!hw.output(false)) { fault = Reason::Gpio; latched = true; hw.stopped(true, fault); return false; }
         if (!valid || loaded.magic != JOURNAL_MAGIC || loaded.version != 1 ||
             loaded.checksum != checksum(loaded) || loaded.sequenceLimit > MAX_SEQUENCE - 1024) {
             fault = Reason::Storage; latched = true; return false;
         }
         journal = loaded;
+        fault = hw.restoredFault();
+        latched = fault != Reason::None;
         next = journal.sequenceLimit + 1;
         journal.sequenceLimit += 1024;
         return persist();
@@ -175,7 +188,15 @@ public:
         if (wasOn && minOffMs) { stoppedAt = now; cooldownSeen = true; }
         if (wasOn && why != Reason::None) { latched = true; fault = why; }
         if (!verified) { latched = true; fault = Reason::Gpio; }
-        return verified;
+        const bool saved = hw.stopped(latched, fault);
+        if (!saved) { storageOk = false; latched = true; fault = Reason::Storage; }
+        return verified && saved;
+    }
+    // Entry point for the upcoming local threshold policy; no threshold is enabled here.
+    bool trip(Reason why, uint32_t now) {
+        if (why == Reason::None) return false;
+        if (!latched) { latched = true; fault = why; }
+        return stop(why, now);
     }
     void enforce(uint32_t now) {
         if (on && health(now) != Reason::None) stop(health(now), now);
@@ -183,7 +204,8 @@ public:
     }
     bool reset(uint32_t now) {
         if (on || health(now) != Reason::None) return false;
-        if (!hw.output(false)) { fault = Reason::Gpio; latched = true; return false; }
+        if (!hw.output(false)) { fault = Reason::Gpio; latched = true; stop(Reason::Gpio, now); return false; }
+        if (!hw.clearFault()) return false;
         latched = false; fault = Reason::None; return true;
     }
     Reason turnOn(uint32_t now) {
@@ -194,7 +216,12 @@ public:
         if (why != Reason::None) return why;
         if (on) return Reason::None; // Repeated ON never extends a running deadline.
         if (cooldownSeen && minOffMs && !elapsed(now, stoppedAt, minOffMs)) return Reason::Cooldown;
-        if (!hw.output(true)) { stop(Reason::None, now); latched = true; fault = Reason::Gpio; return Reason::Gpio; }
+        const Reason prepared = hw.prepareOn();
+        if (prepared != Reason::None) {
+            if (prepared == Reason::Storage) storageFailure();
+            return prepared;
+        }
+        if (!hw.output(true)) { trip(Reason::Gpio, now); return Reason::Gpio; }
         on = true; onAt = now; return Reason::None;
     }
     int find(const char *id) const {
@@ -278,6 +305,10 @@ private:
         if (!storageOk) storageFailure();
         return storageOk;
     }
-    void storageFailure() { storageOk = false; stop(Reason::Storage); latched = true; fault = Reason::Storage; }
+    void storageFailure() {
+        storageOk = false;
+        if (!latched) { latched = true; fault = Reason::Storage; }
+        stop(Reason::Storage); // Persist the latch even if the failed command never reached ON.
+    }
 };
 } // namespace reliability

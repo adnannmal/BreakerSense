@@ -24,6 +24,13 @@
 #include <Wire.h>
 #include <Adafruit_SSD1306.h>
 #include "oled_pages.h"
+#include "protection_policy.h"
+#if BREAKER_LOCAL_PROTECTION
+#include "protection_limits.h"
+#endif
+#if BREAKER_FAULT_REPORTING
+#include "fault_journal.h"
+#endif
 #define BREAKER_ENABLE_OLED 1
 static_assert(BREAKER_ENABLE_OUTPUT_ON==1 && BREAKER_ENABLE_SECOND_PZEM==1 && BREAKER_REPORT_PARKED_CHANNEL2==1,
               "Dual demo requires its explicitly selected build profile");
@@ -32,15 +39,50 @@ static_assert(BREAKER_ENABLE_OUTPUT_ON==1 && BREAKER_ENABLE_SECOND_PZEM==1 && BR
 #endif
 
 namespace {
+#if BREAKER_FAULT_REPORTING
+#if BREAKER_LOCAL_PROTECTION
+constexpr char FIRMWARE_VERSION[]="pzem-v1-dual-protect-10";
+protection_policy::Policy localProtection[]={protection_policy::Policy(protection_limits::channel(1)),protection_policy::Policy(protection_limits::channel(2))};
+protection_policy::Decision protectionDecision[2];
+reliability::Reason protectionBeforeOn(unsigned n);
+bool protectionCanReset(unsigned n);
+#else
+constexpr char FIRMWARE_VERSION[]="pzem-v1-dual-fault-9";
+#endif
+uint64_t faultBootId=0;
+fault_journal::Context faultContext(unsigned n);
+#else
 constexpr char FIRMWARE_VERSION[]="pzem-v1-dual-demo-8";
+#endif
 constexpr int DEMO_ARM_BUTTON_PIN=0;
 demo_arm_button::Button demoArmButton;
 constexpr bool ENABLE_OUTPUT_ON=true;
 constexpr uint8_t CHANNEL_INDEX=1;
 constexpr int POWER_SENSE_GPIO=-1;
+battery_monitor::Monitor batteryMonitor;
+uint32_t batterySampleAt=0;
+void sampleBattery() {
+    const uint32_t now=millis();
+    if(uint32_t(now-batterySampleAt)<battery_monitor::SAMPLE_MS)return;
+    batterySampleAt=now;
+    batteryMonitor.update(analogReadMilliVolts(battery_monitor::PIN),now);
+}
 const char *BACKEND_URL="https://breaker-backend-production-bb10.up.railway.app";
 Preferences preferences;
 bool storeReady=false,watchdogReady=false,sampled=false,physicalArmed=false;
+#if BREAKER_FAULT_REPORTING
+class FaultStorage:public fault_journal::Storage {
+    fault_journal::Journal verify;
+public:
+    bool save(const fault_journal::Journal &j) override {
+        return storeReady && preferences.putBytes("fault9",&j,sizeof(j))==sizeof(j) &&
+            preferences.getBytes("fault9",&verify,sizeof(verify))==sizeof(verify) &&
+            memcmp(&j,&verify,sizeof(j))==0;
+    }
+} faultStorage;
+fault_journal::Store faultStore(faultStorage);
+bool faultDispatched=false;
+#endif
 class EspPort:public dual_demo::OutputPort {
     gpio_num_t pin;
     const char *key,*timerName;
@@ -72,6 +114,26 @@ public:
         return preferences.getBytes(key,&verify,sizeof(verify))==sizeof(verify) &&
             memcmp(&journal,&verify,sizeof(journal))==0;
     }
+#if BREAKER_FAULT_REPORTING
+    unsigned channelIndex() const{return pin==GPIO_NUM_25 ? 1:2;}
+    reliability::Reason prepareOn() override{
+#if BREAKER_LOCAL_PROTECTION
+        const auto why=protectionBeforeOn(channelIndex());
+        if(why!=reliability::Reason::None)return why;
+#endif
+        return faultStore.prepareOn(channelIndex());
+    }
+    bool stopped(bool latched,reliability::Reason why) override {
+        return faultStore.stopped(channelIndex(),latched,why,faultContext(channelIndex()));
+    }
+    bool clearFault() override{
+#if BREAKER_LOCAL_PROTECTION
+        if(!protectionCanReset(channelIndex()))return false;
+#endif
+        return faultStore.reset(channelIndex(),faultContext(channelIndex()));
+    }
+    reliability::Reason restoredFault() const override{return faultStore.restored(channelIndex());}
+#endif
 };
 EspPort port1(GPIO_NUM_25,"journal","cutoff-1"),port2(GPIO_NUM_23,"journal2","cutoff-2");
 dual_demo::BoundedHardware hardware1(port1),hardware2(port2);
@@ -91,6 +153,52 @@ const char *reportedOutputState(){return port1.high() ? "ON":"OFF";}
 reliability::Controller &channel(unsigned n){return n==1 ? controller:controller2;}
 dual_demo::BoundedHardware &hardware(unsigned n){return n==1 ? hardware1:hardware2;}
 EspPort &port(unsigned n){return n==1 ? port1:port2;}
+#if BREAKER_FAULT_REPORTING
+fault_journal::Context faultContext(unsigned n) {
+    fault_journal::Context ctx;
+    ctx.boot=faultBootId;ctx.uptime=static_cast<uint64_t>(esp_timer_get_time())/1000ULL;
+    const time_t epoch=time(nullptr);ctx.epoch=epoch>=1700000000 ? static_cast<uint32_t>(epoch):0;
+    const auto &c=channel(n);
+    if(c.meterOk && !reliability::elapsed(millis(),c.sensorAt,reliability::SENSOR_STALE_MS))
+        ctx.measured=n==1 ? lastReading:secondMeter.reading;
+    ctx.outputOff=!port(n).high();
+#if BREAKER_LOCAL_PROTECTION
+    const auto &decision=protectionDecision[n-1];
+    if(decision.reason!=reliability::Reason::None){ctx.measured=decision.measured;ctx.limit=decision.limit;}
+#endif
+    return ctx;
+}
+#if BREAKER_LOCAL_PROTECTION
+const MeterReading &protectionReading(unsigned n){return n==1 ? lastReading:secondMeter.reading;}
+bool protectionFresh(unsigned n){const auto &c=channel(n);return c.meterOk && !reliability::elapsed(millis(),c.sensorAt,reliability::SENSOR_STALE_MS);}
+reliability::Reason protectionBeforeOn(unsigned n){return localProtection[n-1].beforeOn(protectionReading(n),protectionFresh(n));}
+bool protectionCanReset(unsigned n){return localProtection[n-1].canReset(protectionReading(n),protectionFresh(n));}
+void enforceProtection(unsigned n){
+    auto &c=channel(n);
+    auto &decision=protectionDecision[n-1];
+    decision=localProtection[n-1].sample(c.on,protectionReading(n),c.meterOk,c.sensorAt);
+    if(decision.reason!=reliability::Reason::None){
+        c.trip(decision.reason,millis());
+        Serial.printf("[PROTECTION%u] OFF latched; %s\n",n,reliability::reasonText(c.fault));
+    }
+    decision=protection_policy::Decision{};
+}
+#endif
+void loadFaultJournal() {
+    faultBootId=(uint64_t(esp_random())<<32)|esp_random();
+    fault_journal::Journal loaded;
+    const bool found=storeReady && preferences.isKey("fault9");
+    const bool readable=storeReady && (!found || (preferences.getBytesLength("fault9")==sizeof(loaded) &&
+        preferences.getBytes("fault9",&loaded,sizeof(loaded))==sizeof(loaded)));
+    fault_journal::Context boot;boot.boot=faultBootId;
+    if(!faultStore.begin(loaded,found,readable,boot))Serial.println("[FAULT STORE] Unavailable/corrupt; ON blocked; history preserved.");
+}
+void dispatchFault() {
+    if(faultDispatched || !faultSendQueue)return;
+    fault_journal::Event event;
+    if(faultStore.head(event) && xQueueSend(faultSendQueue,&event,0)==pdTRUE)faultDispatched=true;
+}
+#endif
 void publishSnapshot();
 void refreshHealth() {
     const uint32_t now=millis();
@@ -98,6 +206,9 @@ void refreshHealth() {
         auto &c=channel(n);
         c.wifi=WiFi.status()==WL_CONNECTED;c.clock=time(nullptr)>=1700000000;
         c.runtimeReady=networkStarted && watchdogReady && port(n).timerReady();
+#if BREAKER_FAULT_REPORTING
+        c.runtimeReady=c.runtimeReady && faultStore.ready && faultSendQueue;
+#endif
         const bool before=c.on;c.enforce(now);
         if(before && !c.on){
             if(c.latched)Serial.printf("[FAULT%u] GPIO OFF reason=%s latched=1 physical=UNKNOWN\n",n,reliability::reasonText(c.fault));
@@ -126,8 +237,16 @@ void publishSnapshot() {
     sample.sampledAt=controller.sensorAt;sample.epoch=readingEpoch;
     sample.valid=sampled && controller.meterOk && !reliability::elapsed(millis(),controller.sensorAt,reliability::SENSOR_STALE_MS);
     sample.outputOn=port1.high();sample.reading=lastReading;
+    sample.batteryReported=true;sample.battery=batteryMonitor.reading();
     sample.parkedSecondLow=!port2.high();sample.secondReading=secondMeter.reading;
     sample.secondValid=secondMeter.fresh(millis());sample.secondSampledAt=secondMeter.at;
+#if BREAKER_FAULT_REPORTING
+    for(unsigned i=0;i<2;++i){
+        sample.faultLatched[i]=channel(i+1).latched;
+        sample.faultReason[i]=channel(i+1).fault;
+        memcpy(sample.faultEventId[i],faultStore.channel(i+1).eventId,sizeof(sample.faultEventId[i]));
+    }
+#endif
     if(uxQueueMessagesWaiting(sampleQueue))++overwritten;
     xQueueOverwrite(sampleQueue,&sample);
 }
@@ -137,6 +256,9 @@ void printReading(const MeterReading &r,unsigned number) {
         r.voltage,r.current,r.power,r.energy,r.frequency,r.powerFactor,port(number).high() ? "ON":"OFF");
 }
 void showReadings() {
+    const auto battery=batteryMonitor.reading();
+    if(battery.fresh(millis()))Serial.printf("[BATTERY] estimate_v1 GPIO34 ADC=%.3fV BAT=%.3fV estimated=%d%%\n",battery.voltage/2,battery.voltage,battery.percentage);
+    else Serial.println("[BATTERY] estimate_v1 GPIO34 unavailable (not 0%)");
     if(controller.meterOk && !reliability::elapsed(millis(),controller.sensorAt,reliability::SENSOR_STALE_MS))printReading(lastReading,1);
     else Serial.println("[PZEM] Invalid reading; status-only heartbeat.");
     if(secondMeter.fresh(millis()))printReading(secondMeter.reading,2);
@@ -146,8 +268,14 @@ void sampleMeters() {
     const uint32_t start=millis(),interval=sampled ? start-lastSampleStarted:0;
     lastSampleStarted=start;
     controller.meterOk=meter_sampling::read(pzem,lastReading);controller.sensorAt=millis();
+#if BREAKER_LOCAL_PROTECTION
+    enforceProtection(1);
+#endif
     MeterReading candidate;const bool valid=meter_sampling::read(pzem2,candidate);
     secondMeter.update(candidate,valid,millis());controller2.meterOk=secondMeter.valid;controller2.sensorAt=secondMeter.at;
+#if BREAKER_LOCAL_PROTECTION
+    enforceProtection(2);
+#endif
     readingEpoch=static_cast<uint32_t>(time(nullptr));sampled=true;
     refreshHealth();monitorDemo();showReadings();monitorDemo();publishSnapshot();++samples;
     Serial.printf("[TIMING] sample_interval=%lu ms PZEM=%lu ms samples=%lu overwritten=%lu\n",
@@ -159,6 +287,14 @@ void disarm() {
 }
 bool armDemo() {
     refreshHealth();monitorDemo();
+#if BREAKER_LOCAL_PROTECTION
+    if(protectionBeforeOn(1)!=reliability::Reason::None || protectionBeforeOn(2)!=reliability::Reason::None){
+        disarm();Serial.println("[DEMO] ARM rejected; calibrated, valid local protection limits and safe readings required.");return false;
+    }
+#endif
+#if BREAKER_FAULT_REPORTING
+    if(!faultStore.canStart()){disarm();Serial.println("[DEMO] ARM rejected; fault store/queue needs attention.");return false;}
+#endif
     if(demo.arm(millis()) && hardware1.authorize(demo.armedAt) && hardware2.authorize(demo.armedAt)){
         physicalArmed=true;Serial.println("[DEMO] ARMED lease_ms=300000 max_on_ms=30000 cooldown_ms=5000; outputs remain OFF.");return true;
     }
@@ -166,9 +302,22 @@ bool armDemo() {
 }
 void monitorArmButton() {
     const bool eligible=!demo.armed && !controller.on && !controller2.on && !port1.high() && !port2.high();
+#if BREAKER_FAULT_REPORTING
+    const auto action=demoArmButton.update(millis(),digitalRead(DEMO_ARM_BUTTON_PIN)==LOW,eligible,
+        controller.latched || controller2.latched);
+#else
     const auto action=demoArmButton.update(millis(),digitalRead(DEMO_ARM_BUTTON_PIN)==LOW,eligible);
+#endif
     if(action==demo_arm_button::Action::Disarm){disarm();Serial.println("[BUTTON] Both OFF; session disarmed.");}
     else if(action==demo_arm_button::Action::Arm){Serial.println("[BUTTON] Hold/release arm requested.");armDemo();}
+#if BREAKER_FAULT_REPORTING
+    else if(action==demo_arm_button::Action::Reset){
+        disarm();refreshHealth();
+        for(unsigned n=1;n<=2;++n)if(channel(n).latched)
+            Serial.printf("[RESET%u] %s; separate ARM required.\n",n,channel(n).reset(millis()) ? "Cleared, output OFF":"Rejected, remains latched/OFF");
+        publishSnapshot();
+    }
+#endif
 }
 void handleNetworkEvents() {
     NetEvent e;
@@ -181,7 +330,16 @@ void handleNetworkEvents() {
             ++acceptedPolls;
         }else if(e.kind==EventKind::Failure){
             ++apiErrors;controller.stop(reliability::Reason::Server,millis());controller2.stop(reliability::Reason::Server,millis());disarm();
-        }else if(e.kind==EventKind::AckDone){
+        }
+#if BREAKER_FAULT_REPORTING
+        else if(e.kind==EventKind::FaultDone || e.kind==EventKind::FaultRejected){
+            const bool saved=e.kind==EventKind::FaultDone ? faultStore.confirm(e.text):faultStore.reject(e.text);
+            faultDispatched=false;
+            Serial.printf("[EVENT] %s %s store=%s pending=%u\n",e.text,
+                e.kind==EventKind::FaultDone ? "durably acknowledged":"REJECTED; retained for repair",saved ? "OK":"ERROR",faultStore.pending());
+        }
+#endif
+        else if(e.kind==EventKind::AckDone){
             for(unsigned n=1;n<=2;++n){auto &c=channel(n);const int slot=c.find(e.text);c.acknowledged(e.text);if(slot>=0)ackDispatched[n-1][slot]=false;}
         }
     }
@@ -212,6 +370,11 @@ void status() {
         FIRMWARE_VERSION,demo.armed,static_cast<unsigned long>(demo.armed && age<dual_demo::LEASE_MS ? dual_demo::LEASE_MS-age:0),
         port1.high() ? "HIGH":"LOW",port2.high() ? "HIGH":"LOW");
     for(unsigned n=1;n<=2;++n){const auto &c=channel(n);
+#if BREAKER_LOCAL_PROTECTION
+        const auto &limits=localProtection[n-1].settings();
+        Serial.printf("[PROTECTION%u] configured=%d current_max=%.3f power_max=%.1f voltage_min=%.1f voltage_max=%.1f delay_ms=%lu source=firmware_local\n",
+            n,limits.valid(),limits.currentMax,limits.powerMax,limits.voltageMin,limits.voltageMax,static_cast<unsigned long>(limits.delayMs));
+#endif
         Serial.printf("[CHANNEL%u] GPIO=%s sensor=%s fault=%s latched=%d storage=%s timer=%s on_age_ms=%lu physical=UNKNOWN\n",
             n,port(n).high() ? "ON":"OFF",c.meterOk && !reliability::elapsed(now,c.sensorAt,reliability::SENSOR_STALE_MS) ? "OK":"ERROR",
             reliability::reasonText(c.fault),c.latched,c.storageOk ? "OK":"FAULT",port(n).timerReady() ? "OK":"FAULT",
@@ -219,6 +382,10 @@ void status() {
     Serial.printf("[API STATUS] telemetry_ok=%lu poll_ok=%lu errors=%lu last_seq=%llu\n",
         static_cast<unsigned long>(acceptedTelemetry),static_cast<unsigned long>(acceptedPolls),static_cast<unsigned long>(apiErrors),
         static_cast<unsigned long long>(lastAcceptedSequence));
+#if BREAKER_FAULT_REPORTING
+    Serial.printf("[FAULT STORE] ready=%d pending=%u blocked=%d; RESET local only; BOOT hold 5s/release resets, never arms.\n",
+        faultStore.ready,faultStore.pending(),faultStore.blocked());
+#endif
 }
 void serialCommand(char *line) {
     for(char *p=line;*p;++p)if(*p>='a' && *p<='z')*p-=32;
@@ -228,8 +395,12 @@ void serialCommand(char *line) {
         armDemo();
     }else if(!strcmp(line,"ON")){Serial.println("[DEMO] Serial ON blocked; use a fresh Railway command in an armed session.");}
     else if(!strcmp(line,"RESET") || !strcmp(line,"RESET1") || !strcmp(line,"RESET2")){
+#if BREAKER_FAULT_REPORTING
+        disarm(); // Reset cannot inherit an old arm lease or energize either channel.
+#endif
         refreshHealth();for(unsigned n=1;n<=2;++n)if(!line[5] || line[5]==char('0'+n))
             Serial.printf("[RESET%u] %s\n",n,channel(n).reset(millis()) ? "Cleared; output remains OFF":"Not ready; remains latched/OFF");
+        publishSnapshot();
     }else if(!strcmp(line,"READ"))showReadings();
     else if(!strcmp(line,"STATUS") || !strcmp(line,"TIMING"))status();
     else if(*line)Serial.println("Commands: STATUS READ ARMDEMO DISARM OFF OFF1 OFF2 RESET RESET1 RESET2. Serial ON blocked.");
@@ -252,12 +423,21 @@ void setup() {
     digitalWrite(23,LOW);pinMode(23,OUTPUT);digitalWrite(23,LOW);
     pinMode(DEMO_ARM_BUTTON_PIN,INPUT_PULLUP);
     Serial.begin(9600);
+    pinMode(battery_monitor::PIN,INPUT);
+    analogSetPinAttenuation(battery_monitor::PIN,ADC_11db);
     storeReady=preferences.begin("breakersense",false);
     port1.begin(hardware1);port2.begin(hardware2);
+#if BREAKER_FAULT_REPORTING
+    loadFaultJournal();
+#endif
     loadJournal(controller,"journal");loadJournal(controller2,"journal2");
     watchdogReady=esp_task_wdt_init(5,true)==ESP_OK && esp_task_wdt_add(nullptr)==ESP_OK;
     sampleQueue=xQueueCreate(1,sizeof(Snapshot));commandQueue=xQueueCreate(8,sizeof(reliability::Command));
     ackQueue=xQueueCreate(16,sizeof(reliability::Ack));eventQueue=xQueueCreate(16,sizeof(NetEvent));
+#if BREAKER_FAULT_REPORTING
+    faultSendQueue=xQueueCreate(1,sizeof(fault_journal::Event));
+    if(!faultSendQueue)storeReady=false;
+#endif
     if(sampleQueue && commandQueue && ackQueue && eventQueue)
         networkStarted=xTaskCreatePinnedToCore(networkWorker,"https",12288,nullptr,tskIDLE_PRIORITY,nullptr,0)==pdPASS;
     refreshHealth();disarm();
@@ -271,5 +451,9 @@ void loop() {
     if(networkStarted){handleNetworkEvents();handleCommands();}
     const uint32_t now=millis();
     if(!sampled || reliability::elapsed(now,lastSample,reliability::SAMPLE_MS)){lastSample=now;sampleMeters();}
-    refreshHealth();monitorDemo();publishOled();delay(2);
+    refreshHealth();monitorDemo();
+#if BREAKER_FAULT_REPORTING
+    if(networkStarted)dispatchFault();
+#endif
+    sampleBattery();publishOled();delay(2);
 }

@@ -21,6 +21,7 @@ const { pollPendingForController } = require("../services/protection");
 const { firmwareCapabilities } = require("../services/controlStatus");
 const { pollCommands, ackCommand, serializeCommand, CommandError } = require("../services/commands");
 
+const { parseBattery, recordBattery } = require("../services/battery");
 const MAX_CHANNELS = 8;
 
 // Optional, additive per-channel fault status (contract v0). Absent = unknown/unsupported, which
@@ -60,6 +61,8 @@ function parseChannelFault(ch, i) {
 
 function parseTelemetry(body) {
   const { sequence, recorded_at, firmware_version, channels } = body || {};
+  const battery = parseBattery(body?.battery);
+  if (battery.error) return battery;
   if (sequence !== undefined && sequence !== null && (!Number.isSafeInteger(sequence) || sequence < 0)) {
     return { error: "sequence must be a non-negative integer", field: "sequence" };
   }
@@ -113,7 +116,7 @@ function parseTelemetry(body) {
       fault: fault.value,
     });
   }
-  return { sequence: sequence ?? null, recordedAt, recordedKey, firmwareVersion: firmware_version ?? null, channels: parsed, warnings };
+  return { sequence: sequence ?? null, recordedAt, recordedKey, firmwareVersion: firmware_version ?? null, channels: parsed, warnings, battery: battery.value };
 }
 
 function createDeviceV1Router() {
@@ -148,6 +151,8 @@ function createDeviceV1Router() {
           `UPDATE devices SET last_sequence = COALESCE($2, last_sequence), firmware_version = COALESCE($3, firmware_version) WHERE device_id = $1`,
           [req.deviceId, t.sequence, t.firmwareVersion]
         );
+
+        await recordBattery(db, req.deviceId, t.battery, t.recordedAt);
 
         // A reported applied protection version is only trusted from a verified profile that reports it.
         const fw = await db.query(`SELECT firmware_version FROM devices WHERE device_id = $1`, [req.deviceId]);

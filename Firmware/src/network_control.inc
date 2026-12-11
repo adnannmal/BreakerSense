@@ -1,11 +1,15 @@
 // Included by main.cpp; the network worker never owns GPIO, UART, or NVS.
 using Snapshot = device_protocol::Snapshot;
-enum class EventKind : uint8_t { Telemetry, Poll, AckDone, Failure };
+#if BREAKER_FAULT_REPORTING
+#include "fault_protocol.h"
+QueueHandle_t faultSendQueue=nullptr;
+#endif
+enum class EventKind : uint8_t { Telemetry, Poll, AckDone, Failure, FaultDone, FaultRejected };
 struct NetEvent {
     EventKind kind;
     uint32_t at;
     uint64_t sequence;
-    char text[37];
+    char text[65];
 };
 QueueHandle_t sampleQueue, commandQueue, ackQueue, eventQueue;
 #if defined(BREAKER_DUAL_OUTPUT_DEMO) && BREAKER_DUAL_OUTPUT_DEMO
@@ -106,7 +110,7 @@ bool validEnvelope(JsonDocument &doc, const String &reply) {
 }
 bool sendTelemetry(const Snapshot &s) {
     JsonDocument body;
-    device_protocol::telemetry(body, s, FIRMWARE_VERSION);
+    device_protocol::telemetry(body, s, FIRMWARE_VERSION, millis());
     String reply;
     const int code = postToBackend("/telemetry", body, reply);
     JsonDocument doc;
@@ -188,6 +192,18 @@ bool sendAck(const reliability::Ack &ack) {
     }
     netEvent(EventKind::Failure); return false;
 }
+#if BREAKER_FAULT_REPORTING
+fault_protocol::Receipt sendFault(const fault_journal::Event &event) {
+    JsonDocument body,replyDoc;String reply;
+    fault_protocol::event(body,event);
+    const int code=postToBackend("/events",body,reply);
+    if(code==400 || code==409)return fault_protocol::Receipt::Rejected;
+    // Only a valid per-event durable receipt removes history. HTTP 200 alone
+    // does not acknowledge anything; invalid/conflicting events are retained.
+    if(code!=200 || deserializeJson(replyDoc,reply))return fault_protocol::Receipt::Retry;
+    return fault_protocol::receipt(replyDoc,DEVICE_ID,event.id);
+}
+#endif
 void networkWorker(void *) {
 #ifndef BREAKER_LOCAL_BENCH
     startWiFi();
@@ -195,6 +211,11 @@ void networkWorker(void *) {
     uint32_t lastPoll = 0, lastTry = 0, backoff = 0;
     bool pollDue = true, haveAck = false;
     reliability::Ack pendingAck{};
+#if BREAKER_FAULT_REPORTING
+    bool haveFault=false,faultTurn=true;
+    uint32_t lastFaultTry=0,faultBackoff=0;
+    fault_journal::Event pendingFault;
+#endif
     for (;;) {
         // Wi-Fi driver calls stay on this worker, outside the control loop.
 #ifndef BREAKER_LOCAL_BENCH
@@ -216,11 +237,31 @@ void networkWorker(void *) {
             if (ok) { netEvent(EventKind::AckDone, pendingAck.id); haveAck = false; }
         } else if (pollDue && (lastPoll == 0 || reliability::elapsed(now, lastPoll, POLL_INTERVAL_MS))) {
             attempted = true; ok = pollCommands(); lastPoll = millis(); pollDue = false;
-        } else {
+        }
+#if BREAKER_FAULT_REPORTING
+        else if(faultTurn && (!faultBackoff || reliability::elapsed(now,lastFaultTry,faultBackoff)) &&
+            (haveFault || (faultSendQueue && xQueueReceive(faultSendQueue,&pendingFault,0)==pdTRUE))){
+            haveFault=true;faultTurn=false;
+            const auto result=sendFault(pendingFault);lastFaultTry=millis();
+            if(result==fault_protocol::Receipt::Retry){
+                faultBackoff=faultBackoff ? min(faultBackoff*2,RETRY_MAX_MS):1000;
+                Serial.printf("[EVENT] Retry retained %s backoff_ms=%lu\n",pendingFault.id,static_cast<unsigned long>(faultBackoff));
+            }else{
+                netEvent(result==fault_protocol::Receipt::Confirmed ? EventKind::FaultDone:EventKind::FaultRejected,pendingFault.id);
+                haveFault=false;faultBackoff=0;
+            }
+            // A fault retry has its own backoff; it cannot pause telemetry/polls.
+            // Allow at most one event between telemetry attempts to prevent starvation.
+        }
+#endif
+        else {
             Snapshot sample{};
             if (xQueueReceive(sampleQueue, &sample, 0) == pdTRUE) {
                 if (!reliability::elapsed(now, sample.sampledAt, reliability::SENSOR_STALE_MS)) {
                     attempted = true; ok = sendTelemetry(sample);
+#if BREAKER_FAULT_REPORTING
+                    faultTurn=true;
+#endif
                     // Failed samples are dropped. Never replay old output state as current.
                 }
                 pollDue = true;

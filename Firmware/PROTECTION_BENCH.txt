@@ -1,0 +1,107 @@
+BreakerSense local protection candidate - bench handoff
+
+CURRENT CHANNEL ASSIGNMENT (operator update, 2026-12-06)
+- Breaker 1: ordinary appliance / ML circuit.
+- Breaker 2: Lionel PowerHouse input / fault demonstration circuit.
+- Lionel output load: Sylvania 12280 120 V / 60 W incandescent bulb in the
+  dedicated E26 holder. Input readings are documented below.
+- Operator has no reference wattmeter or multimeter; absolute measurement
+  accuracy cannot be independently verified with the current equipment.
+
+LIONEL INPUT MEASUREMENTS (2026-12-06)
+- Throttle OFF: 6.2 W; halfway: 9.7-9.8 W; full: 11.0-11.1 W in the last
+  six ON observations per setting. Full-startup observations included 1.4 W.
+- Proposed channel-2 demo limit: 8 W / 3000 ms continuous breach; reset band
+  <=7.6 W. Existing-policy replay passed 35 checks; this is not a measured
+  physical trip response. No limit has been installed or flashed.
+- Both channels were verified OFF/disarmed after each bounded run. Breaker 1
+  stayed OFF. Half/full automatic cutoff logged 30000 ms.
+- Breaker 1's normal demo load and explicit limits are still pending.
+- See test/lionel-power-calibration-20261206.txt for evidence and limitations.
+
+PROFILE AND CURRENT STATE
+- esp32dev_dual_protection builds pzem-v1-dual-protect-10.
+- The ESP32 has NOT been flashed by this implementation task; it retains v8.
+- protection_limits.h intentionally has no calibrated limits. ARM and ON in
+  the protection candidate are blocked until both channels have valid settings.
+- Existing v8 demo and v9 fault-reporting profiles remain separately buildable.
+- This is a software prototype; its sampled PZEM logic is not certified branch
+  circuit protection and does not replace the fixture's physical protection.
+
+IMPLEMENTED LOCALLY
+- Per-channel over-current, over-voltage, under-voltage and over-power evaluation.
+- Each enabled metric has its own continuous-breach delay; a healthy sample
+  restarts that metric's delay. Repeated polls of one sample do not advance it.
+- GPIO OFF precedes fault persistence. Trip events preserve the exact breached
+  measurement and matching limit, so amperes cannot be presented as watts.
+- Reset requires a fresh healthy reading inside the five-percent reset band,
+  as well as the existing controller health guards. It never arms or turns ON.
+- Existing persistent latches, restart protection, event ACK/retry, independent
+  channel behavior, 30-second ON cutoff and five-second cooldown remain active.
+- The same fault9 NVS format is preserved; pending v9 event payloads keep their
+  original encoding and identity across this candidate upgrade.
+- OLEDs show missing calibration explicitly instead of implying protection is
+  configured. Fault reasons and queue/store health remain available.
+
+LOCAL LIMITS VS BACKEND SETTINGS
+Local electrical limits live in include/protection_limits.h. NAN disables an
+individual quantity; at least one real limit per channel is required. The
+configured flag is explicit. Default delay is 1000 ms, but the meter sampling
+period is about three seconds: that delay is evaluated on fresh samples, not
+as a claim of one-millisecond or one-second electrical response. This build
+cannot protect against a fast short circuit.
+
+Backend warning limits remain notification settings. The prototype's remote
+protection-configuration API is preserved but this firmware does not consume
+or acknowledge it. No server-applied configuration version is fabricated.
+The new profile is not added to the verified capability registry until the
+physical bench and frontend integration are complete.
+
+WHAT WE NEED BEFORE POWERED TESTING
+1. Fresh confirmation that PZEM AC and the external 24 V coil supply are OFF,
+   ESP32 USB is connected, and the enclosed fixture/wiring is unchanged.
+2. The selected Lionel load and measurements are recorded above. Before new
+   powered work confirm that the same enclosed fixture remains unchanged.
+3. No independent reference meter is currently available; do not claim an
+   independently calibrated absolute measurement accuracy.
+4. Breaker 2 now has bounded idle/half/full input-power measurements. Gather
+   breaker 1's intended ordinary-load readings before selecting its limits.
+5. The exact status/connection of the second breaker and its load. Never assume
+   previous wiring or supply state from a software test.
+
+LIONEL PRESENTATION PLAN
+Use the agreed input-side PZEM measurement arrangement. The PZEM reads the
+Lionel assembly's mains INPUT power, including losses; the low-voltage output
+is not a substitute PZEM voltage supply and is not a secondary-output wattmeter.
+Changing the Lionel control is intended to change an ordinary rated load's input
+power until it crosses a deliberately low software demonstration limit.
+Do not create an actual short circuit or overload. The Lionel cannot by itself
+demonstrate a change of the PZEM's mains-input voltage; voltage-fault logic is
+verified with synthetic samples until an appropriate separate fixture exists.
+Actual load selection/wiring and limits must be reviewed using the real parts
+and reference readings before energizing.
+
+AFTER HARDWARE DETAILS ARE AVAILABLE
+- Gather stable idle/loaded readings using the still-installed v8 bounded setup,
+  then choose explicit local demo limits and delay from measured values. Do this
+  before replacing v8: an unconfigured v10 deliberately cannot energize a load.
+- Switch both external supplies OFF, then upload/check the calibrated candidate
+  with USB only: outputs LOW, disarmed, three OLED pages and correct limits.
+- Verify local trip, persistent latch,
+  recovery-band rejection, local reset and separate rearming on each channel.
+- Coordinate backend deployment/capability and James's fault/email UI. Then
+  rehearse actual hardware -> stored event -> dashboard -> verified test inbox.
+- Finish unchanged-firmware network recovery, restart and soak checks. Keep
+  synthetic test evidence separate from measured physical response times.
+
+ML NEXT
+The candidate tool now rejects duplicate/missing recording IDs, disallows an
+open-set appliance in manifest training, and excludes reserved labels in the
+insufficient-days fallback. These prevent misleading evaluation; they do not
+increase identification accuracy by themselves. The existing Railway model is
+unchanged. Use fresh independent recordings and frozen validation/test splits,
+including unseen appliances, before considering an explicitly approved promotion.
+
+EMAIL NEXT
+Local tests use fake delivery only. A real provider/sender, verified recipient
+and actual inbox receipt remain to be checked. No SMS work is included.

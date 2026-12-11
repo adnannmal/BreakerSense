@@ -13,6 +13,8 @@ import {
   persistAllAlertsRead,
 } from "../utils/alertActions";
 import "./AlertsCenter.css";
+import EmailNotifications from "../components/EmailNotifications";
+import { alertKindLabel } from "../utils/systemStatus";
 
 const AlertsCenterContext = createContext(null);
 const HISTORY_PAGE_SIZE = 50;
@@ -305,7 +307,7 @@ function AlertActions({ alert, compact = false }) {
 
 function AlertItem({ alert, compact = false }) {
   const status = alert.resolved ? "Resolved" : "Active";
-  const metric = alert.metric ? `${alert.metric} threshold` : "Electrical alert";
+  const metric = alertKindLabel(alert);
   return (
     <article className={`alert-center__item${alert.resolved ? " alert-center__item--resolved" : ""}`}>
       <div className="alert-center__item-main">
@@ -320,7 +322,7 @@ function AlertItem({ alert, compact = false }) {
         </div>
         <span className="alert-center__kind">{metric}</span>
         <p>{alert.message || alert.title || "Alert details unavailable."}</p>
-        {alert.appliance_label && (
+        {alert.appliance_label && alert.alert_kind !== "FAULT" && alert.metric !== "fault" && (
           <p className="alert-center__evidence">
             Model-assisted appliance label: {alert.appliance_label}
           </p>
@@ -616,8 +618,8 @@ export function AlertsHistory({ selectedBreakerId = "" }) {
         <div className="alert-center__unavailable">
           <p><strong>Appliance updates:</strong> unavailable - no backend notification event feed is configured.</p>
           <p><strong>Anomaly alerts:</strong> unavailable - no live anomaly event API is configured.</p>
-          <p><strong>Email:</strong> unavailable - no email preference or delivery endpoint is configured.</p>
         </div>
+        <EmailNotifications />
       </div>
     </section>
   );

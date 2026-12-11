@@ -1,5 +1,20 @@
 # ESP32 setup
 
+## Local fault-reporting development profile
+
+`esp32dev_dual_protection` adds candidate local electrical-trip evaluation to the
+fault-reporting profile. Its limits are intentionally unconfigured, so ARM/ON
+stay blocked until calibration. See [PROTECTION_BENCH.txt](PROTECTION_BENCH.txt)
+for the completed software work and the hardware readings still required.
+
+`esp32dev_dual_fault` builds candidate firmware `pzem-v1-dual-fault-9` with
+persistent per-channel fault latches, a durable event outbox, local-only reset
+and fault-aware OLED pages. See [FAULT_REPORTING.md](FAULT_REPORTING.md) for
+operation, tests and integration limits. This candidate is not the installed
+demo profile and does not itself enable electrical threshold detection. Backend
+capability registration, frontend integration and live fault/email validation
+remain pending. The default environment stays ON-disabled.
+
 ## Current two-breaker standalone demo
 
 The demonstrated two-breaker fixture uses **`esp32dev_dual_demo`**, firmware

@@ -12,6 +12,8 @@ const EMPTY_SETTINGS = {
   voltage_threshold: "",
   current_threshold: "",
   power_threshold: "",
+  measurement_scope: "",
+  ml_inference: "enabled",
 };
 
 function settingsFromBreaker(breaker) {
@@ -21,6 +23,8 @@ function settingsFromBreaker(breaker) {
   return {
     name: breaker.name ?? "",
     location: breaker.location ?? "",
+    measurement_scope: breaker.capabilities?.measurement_scope || "",
+    ml_inference: breaker.capabilities?.ml_inference || "enabled",
     rated_current_a:
       breaker.rated_current_a == null ? "" : String(breaker.rated_current_a),
     voltage_threshold:
@@ -177,6 +181,8 @@ function SettingsPage() {
       settings = {
         name: draft.name.trim() || null,
         location: draft.location.trim() || null,
+        measurement_scope: draft.measurement_scope || null,
+        ml_inference: draft.measurement_scope === "transformer_assembly_ac_input" ? "disabled" : draft.ml_inference,
         rated_current_a: numberOrNull(draft.rated_current_a, "Rated current"),
         thresholds: {
           voltage_threshold: numberOrNull(
@@ -345,6 +351,22 @@ function SettingsPage() {
                 </label>
               </div>
 
+              <fieldset className="settings-thresholds">
+                <legend>Measurement and appliance identification</legend>
+                <div className="settings-field-grid">
+                  <label>Measurement scope<select name="measurement_scope" value={draft.measurement_scope} onChange={handleDraftChange} disabled={isSaving}>
+                    <option value="">Not specified</option><option value="appliance_outlet">Appliance outlet</option>
+                    <option value="transformer_assembly_ac_input">Transformer assembly AC input (Lionel)</option>
+                    <option value="whole_circuit">Whole circuit</option><option value="bench_test_load">Bench test load</option>
+                  </select></label>
+                  <label>Appliance identification<select name="ml_inference" value={draft.measurement_scope === "transformer_assembly_ac_input" ? "disabled" : draft.ml_inference} onChange={handleDraftChange} disabled={isSaving || draft.measurement_scope === "transformer_assembly_ac_input"}>
+                    <option value="enabled">Enabled</option><option value="disabled">Disabled</option><option value="experimental">Experimental (no live identification)</option>
+                  </select></label>
+                </div>
+                <p className="settings-hint">{draft.measurement_scope === "transformer_assembly_ac_input"
+                  ? "Transformer input includes its own losses. Appliance identification is disabled for this measurement scope."
+                  : "Choose what the meter measures and whether appliance identification should be enabled."}</p>
+              </fieldset>
               <fieldset className="settings-thresholds">
                 <legend>Notification warning thresholds</legend>
                 <p className="settings-hint">

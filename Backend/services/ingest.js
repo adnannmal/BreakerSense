@@ -22,7 +22,7 @@ const { hasMeasurement } = require("../validation/readings");
 const { classifyLive, liveConfig, isFresh, matchesCurrentLoad } = require("../ml/live");
 const { withSavepoint } = require("./tx");
 const { enqueueAlertEmail } = require("./email/outbox");
-const { resolveFaultAlerts } = require("./deviceEvents");
+const { resolveFaultAlerts, orderAgainstStatus } = require("./deviceEvents");
 
 // Threshold (warning) metrics. All share the same anti-flapping rule; power additionally names
 // the likely appliance in the in-app message.
@@ -57,7 +57,22 @@ async function recordReport(db, report) {
   const current = !deviceRecordedAt || !lastApplied || deviceRecordedAt.getTime() >= lastApplied.getTime();
 
   if (current) {
-    const f = fault && FAULT_STATES.has(fault.state) ? fault : null;
+    const proposed = fault && FAULT_STATES.has(fault.state) ? fault : null;
+    const sameIdentity = Boolean(proposed?.eventId && proposed.eventId === breaker.fault_event_id);
+    const sameState = proposed && proposed.state === breaker.fault_state && proposed.latched === breaker.fault_latched &&
+      (proposed.state === "CLEAR" || proposed.code === breaker.fault_code);
+    const confirms = Boolean(sameState && (sameIdentity ||
+      (!proposed.eventId && !deviceRecordedAt && breaker.fault_status_source)));
+    // Matching snapshots confirm freshness without replacing event boot/uptime
+    // ordering. A contradictory snapshot cannot rewrite that same event's state.
+    const faultOrder = orderAgainstStatus({
+      boot_id: null, uptime_ms: null, occurred_at: deviceRecordedAt,
+    }, breaker);
+    const safeUnorderedSnapshot = faultOrder === "UNORDERED" && proposed &&
+      (proposed.state === "TRIPPED" || (breaker.fault_state === "CLEAR" && breaker.fault_latched === false &&
+        proposed.state === "CLEAR" && proposed.latched === false));
+    const faultCurrent = proposed && !sameIdentity && !confirms && (faultOrder === "APPLIED" || safeUnorderedSnapshot);
+    const f = faultCurrent ? proposed : null;
     await db.query(
       `UPDATE breakers
        SET last_seen_at = NOW(),
@@ -73,7 +88,8 @@ async function recordReport(db, report) {
            fault_reset_required = CASE WHEN $5::text IS NULL THEN fault_reset_required ELSE $7::boolean END,
            fault_observed_at = CASE WHEN $5::text IS NULL THEN fault_observed_at ELSE COALESCE($4::timestamptz, NOW()) END,
            fault_status_source = CASE WHEN $5::text IS NULL THEN fault_status_source ELSE 'telemetry' END,
-           fault_status_received_at = CASE WHEN $5::text IS NULL THEN fault_status_received_at ELSE NOW() END,
+            fault_status_received_at = CASE WHEN $5::text IS NOT NULL OR $10::boolean THEN NOW() ELSE fault_status_received_at END,
+            fault_status_clock_known = CASE WHEN $5::text IS NULL THEN fault_status_clock_known ELSE $11::boolean END,
            fault_status_boot_id = CASE WHEN $5::text IS NULL THEN fault_status_boot_id ELSE NULL END,
            fault_status_uptime_ms = CASE WHEN $5::text IS NULL THEN fault_status_uptime_ms ELSE NULL END,
            protection_applied_at = CASE WHEN $9::int IS NOT NULL AND $9::int IS DISTINCT FROM protection_applied_version THEN NOW() ELSE protection_applied_at END,
@@ -82,7 +98,7 @@ async function recordReport(db, report) {
        WHERE breaker_id = $1`,
       [breaker.breaker_id, contactorState, sensorStatus, deviceRecordedAt, f?.state ?? null,
         f?.state === "TRIPPED" ? f.code ?? null : null, f ? f.latched ?? null : null, f?.eventId ?? null,
-        f?.appliedVersion ?? null]
+         fault?.appliedVersion ?? null, confirms, Boolean(deviceRecordedAt)]
     );
 
     // Firmware reports its latch is clear: close any open fault incident (no email here; the

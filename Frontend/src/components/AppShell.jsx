@@ -69,6 +69,7 @@ function AppShell({ children }) {
 
   return (
     <div className="app-shell">
+      {import.meta.env.MODE === "rehearsal" && <p className="local-rehearsal-banner" role="status">Local rehearsal · synthetic readings · no hardware switching or real email</p>}
       <header className="app-shell-header">
         <Link
           className="app-shell-brand"

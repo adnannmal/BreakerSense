@@ -28,8 +28,22 @@ function dayOf(s) {
   return s.started_at ? new Date(s.started_at).toISOString().slice(0, 10) : "unknown-day";
 }
 
+function requireUniqueIds(examples, where) {
+  const seen = new Set();
+  for (const example of examples) {
+    const raw = example.session_id ?? example.id;
+    if ((typeof raw !== "string" && typeof raw !== "number") ||
+        (typeof raw === "number" && !Number.isSafeInteger(raw)) || !String(raw).trim())
+      throw new Error(`${where}: every recording needs a nonempty session ID`);
+    const id = String(raw);
+    if (seen.has(id)) throw new Error(`${where}: duplicate recording session ID ${id}`);
+    seen.add(id);
+  }
+}
+
 // sessions: export format (GET /api/ml/dataset/export .sessions); manifest: { [session_id]: meta }
 function auditSessions(sessions, manifest = {}) {
+  requireUniqueIds(sessions, "Dataset");
   const usable = [];
   const quarantine = [];
   for (const s of sessions) {
@@ -64,18 +78,21 @@ function auditSessions(sessions, manifest = {}) {
 
 // Returns { train, validation, test, method }. Each item keeps its session_id.
 function planSplit(examples, manifest = {}, { openSetLabels = [] } = {}) {
+  requireUniqueIds(examples, "Split input");
+  const open = new Set(openSetLabels);
   const pinned = examples.some((e) => manifest[e.session_id]?.split);
   if (pinned) {
+    const conflict = examples.find((e) => manifest[e.session_id]?.split === "train" && open.has(e.label));
+    if (conflict) throw new Error(`Reserved open-set appliance ${conflict.label} cannot be assigned to training (session ${conflict.session_id})`);
     const by = (name) => examples.filter((e) => manifest[e.session_id]?.split === name);
     return { train: by("train"), validation: by("validation"), test: by("test"), method: "manifest" };
   }
   const days = [...new Set(examples.map((e) => e.day))].sort();
   if (days.length < 3) {
-    return { train: examples, validation: [], test: [], method: "insufficient_days", note: `Need recordings on at least 3 distinct days for a day-held-out split (have ${days.length}); pin splits with a manifest instead.` };
+    return { train: examples.filter((e) => !open.has(e.label)), validation: [], test: [], method: "insufficient_days", note: `Need recordings on at least 3 distinct days for a day-held-out split (have ${days.length}); pin splits with a manifest instead.` };
   }
   const testDay = days[days.length - 1];
   const valDay = days[days.length - 2];
-  const open = new Set(openSetLabels);
   return {
     // Open-set (unseen) appliances never enter training.
     train: examples.filter((e) => e.day !== testDay && e.day !== valDay && !open.has(e.label)),
@@ -110,6 +127,7 @@ function selectionScore(s) {
 }
 
 function evaluateCandidate(split, { k = 3, currentArtifact = null } = {}) {
+  requireUniqueIds([...split.train, ...split.validation, ...split.test], "Train/validation/test split");
   const labels = [...new Set(split.train.map((e) => e.label))].sort();
   const warnings = [];
   if (labels.length < 2) throw new Error("Need at least two trained appliance labels for a candidate");

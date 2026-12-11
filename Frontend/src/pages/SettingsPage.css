@@ -348,3 +348,5 @@
     grid-template-columns: 1fr;
   }
 }
+.settings-form select { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid var(--settings-line, #bac8d9); border-radius: 6px; font: inherit; }
+html[data-color-scheme="dark"] .settings-form select { color: var(--app-ink); background: var(--app-input); border-color: var(--app-border); }

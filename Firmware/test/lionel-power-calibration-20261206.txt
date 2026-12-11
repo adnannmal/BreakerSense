@@ -1,0 +1,62 @@
+BreakerSense - Lionel input-power calibration, 2026-12-06
+
+FIXTURE
+Breaker 2 powers the intact Lionel PowerHouse mains plug through the existing
+contactor/outlet. Its factory lead feeds the GW-180. TRACK A / matching U feed
+the dedicated E26 holder and Sylvania 12280 120 V / 60 W incandescent bulb.
+The operator confirmed throttle OFF for the first run and readiness after the
+half/full setting instructions. Breaker 1 stayed OFF during all captures.
+PZEM 2 measures total MAINS INPUT, including transformer/controller losses.
+The bulb's 60 W marking does not imply 60 W at the Lionel's low-voltage output.
+No independent wattmeter/multimeter was available.
+
+MEASURED LAST SIX ON OBSERVATIONS (read/display repetitions are possible)
+Throttle OFF: 6.2 W in all six observations.
+Half throttle: 9.7-9.8 W.
+Full throttle: 11.0-11.1 W. Earlier transition readings included 0 and 1.4 W.
+These are short-run operating observations, not absolute accuracy calibration
+or an inrush capture. Repeat runs remain needed for demonstration reliability.
+
+CONTROLS / TRANSPORT
+Installed firmware remained pzem-v1-dual-demo-8; no flash/reset was performed.
+Each request targeted channel 2 only and was acknowledged APPLIED.
+Half and full captures logged AUTO_OFF channel=2 elapsed_ms=30000.
+The idle OFF edge fell between captures; both-LOW was observed before DISARM.
+All three runs subsequently had verified DISARM, armed=0, and both GPIOs LOW.
+Idle + post-cutoff capture: 61/61 HTTP requests succeeded.
+Half capture: 76/76 HTTP requests succeeded; sampling 3000-3271 ms.
+Full capture: 76/76 HTTP requests succeeded; sampling 3000-3338 ms.
+The full capture exceeded the unchanged 3300 ms cadence ceiling. The idle
+capture also missed that check. Retained, not investigated, per operator scope.
+No reset/crash was observed. No independent contact-position feedback exists.
+
+PROPOSED CHANNEL-2 DEMONSTRATION LIMIT ONLY - NOT INSTALLED
+Real power maximum: 8 W. Continuous-breach delay: 3000 ms.
+Healthy reset power band: at or below 7.6 W (five-percent hysteresis).
+Idle is below the threshold; half/full are above it. A software replay against
+the existing protection_policy.h passed 35 checks with these measured values.
+Replay used nominal 3-second fresh-sample spacing. This is not measured physical
+trip latency and does not prove inbox delivery, persistent hardware latch, or
+repeatability on the final protection firmware.
+The deliberately low threshold demonstrates software trip behavior using an
+ordinary load; it is not an equipment nameplate limit or short-circuit test.
+No firmware limits or Railway model/database were changed by this calibration.
+
+NEXT
+1. Confirm external PZEM AC and 24 V supplies OFF before any wiring/flash.
+2. Select and characterize breaker 1's intended ordinary / ML load.
+3. Finish explicit per-channel limits. The current v10 candidate still has both
+   channels unconfigured and intentionally blocks ARM/ON.
+4. Rebuild/test, flash with supplies OFF, then physically validate trip, latch,
+   rejected ON while latched, local healthy reset, and separate rearming.
+5. Complete backend/frontend capability integration and real email inbox proof.
+
+EVIDENCE
+Raw captures and detailed JSON remain in the Codex workspace reviews folder:
+lionel-idle-energized-20261206-01[-summary|-result].{log,json}
+lionel-idle-after-cutoff-20261206-01.log and its summary
+lionel-half-energized-20261206-01[-summary|-result].{log,json}
+lionel-full-energized-20261206-01[-summary|-result].{log,json}
+lionel-{idle,half,full}-disarm-20261206-01.log
+lionel-8w-policy-replay-20261206.log
+Measured-value replay source: Firmware/test/lionel_measured_policy_test.cpp.

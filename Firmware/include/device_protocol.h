@@ -2,6 +2,13 @@
 #include <ArduinoJson.h>
 #include <time.h>
 #include "reliability.h"
+#include "battery_monitor.h"
+#ifndef BREAKER_FAULT_REPORTING
+#define BREAKER_FAULT_REPORTING 0
+#endif
+#if BREAKER_FAULT_REPORTING
+#include "fault_journal.h"
+#endif
 #ifndef BREAKER_REPORT_PARKED_CHANNEL2
 #define BREAKER_REPORT_PARKED_CHANNEL2 0
 #endif
@@ -13,6 +20,8 @@ static_assert(BREAKER_ENABLE_SECOND_PZEM == 0 || BREAKER_ENABLE_SECOND_PZEM == 1
 static_assert(!BREAKER_ENABLE_SECOND_PZEM || BREAKER_REPORT_PARKED_CHANNEL2, "Second meter requires channel 2 reporting");
 namespace device_protocol {
 struct Snapshot {
+    battery_monitor::Reading battery;
+    bool batteryReported = false;
     reliability::Reading reading;
     uint64_t sequence;
     uint32_t sampledAt;
@@ -23,10 +32,34 @@ struct Snapshot {
     reliability::Reading secondReading;
     bool secondValid = false;
     uint32_t secondSampledAt = 0;
+#if BREAKER_FAULT_REPORTING
+    bool faultLatched[2] = {};
+    reliability::Reason faultReason[2] = {};
+    char faultEventId[2][49] = {};
+#endif
 };
-inline void telemetry(JsonDocument &body, const Snapshot &s, const char *version) {
+#if BREAKER_FAULT_REPORTING
+inline void faultStatus(JsonObject channel,const Snapshot &s,unsigned index) {
+    channel["fault_state"]=s.faultLatched[index] ? "TRIPPED":"CLEAR";
+    channel["fault_latched"]=s.faultLatched[index];
+    if(s.faultLatched[index])channel["fault_code"]=fault_journal::code(s.faultReason[index]);
+    if(s.faultEventId[index][0])channel["fault_event_id"]=JsonString(s.faultEventId[index]);
+}
+#endif
+inline void telemetry(JsonDocument &body, const Snapshot &s, const char *version, uint32_t now = 0) {
     body["firmware_version"] = version;
     body["sequence"] = s.sequence;
+    if (s.batteryReported) {
+        JsonObject b = body["battery"].to<JsonObject>();
+        const bool fresh = s.battery.fresh(now);
+        b["available"] = fresh; b["estimated"] = true;
+        b["method"] = battery_monitor::METHOD;
+        if (fresh) {
+            b["voltage_v"] = s.battery.voltage;
+            b["estimated_percent"] = s.battery.percentage;
+            b["age_ms"] = uint32_t(now-s.battery.at);
+        }
+    }
     if (s.epoch >= 1700000000) {
         const time_t sampled = s.epoch;
         tm utc{}; char stamp[25];
@@ -42,6 +75,9 @@ inline void telemetry(JsonDocument &body, const Snapshot &s, const char *version
     ch["channel_index"] = 1;
     ch["sensor_ok"] = s.valid;
     ch["reported_output_state"] = s.outputOn ? "ON" : "OFF";
+#if BREAKER_FAULT_REPORTING
+    faultStatus(ch,s,0);
+#endif
     if (s.valid) {
         ch["voltage_v"] = s.reading.voltage; ch["current_a"] = s.reading.current;
         ch["power_w"] = s.reading.power; ch["energy_kwh"] = s.reading.energy;
@@ -67,6 +103,9 @@ inline void telemetry(JsonDocument &body, const Snapshot &s, const char *version
 #endif
     // Report GPIO readback even if it unexpectedly disagrees with the LOW command.
     parked["reported_output_state"] = s.parkedSecondLow ? "OFF" : "ON";
+#if BREAKER_FAULT_REPORTING
+    faultStatus(parked,s,1);
+#endif
 #endif
 }
 inline void acknowledgment(JsonDocument &body, const reliability::Ack &a) {

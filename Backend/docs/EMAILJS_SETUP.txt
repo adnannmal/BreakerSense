@@ -1,0 +1,82 @@
+BREAKERSENSE EMAILJS INTEGRATION — LOCAL SETUP
+
+The backend owns sending. The frontend uses the existing authenticated
+recipient-verification, notification-preference and delivery-history API.
+No EmailJS key belongs in VITE_ variables, browser code, firmware or Git.
+EMAIL_PROVIDER remains disabled by default. Existing fake and Resend adapters
+remain available. No new npm dependency or database migration is required.
+
+EMAILJS ACCOUNT
+1. Connect the approved sender mailbox under Email Services. The mailbox owner
+   must approve Gmail's sending permission. Save the service and record its ID.
+2. Create one template with these fields:
+   Subject: {{subject}}
+   To Email: {{to_email}}
+   From Name: BreakerSense
+   From Email: Use Default Email Address (the connected mail service account).
+   Reply To: blank, or the approved sender mailbox. Bcc/Cc: blank.
+   Body: use emailjs-notification.html from this directory. Keep double braces
+   so dynamic notification text is escaped; do not use triple braces/raw HTML.
+   Save the template and record its template ID.
+3. Account > General provides the public key. Account > Security must permit
+   API requests from non-browser applications: select Server-side mode, which
+   requires a private key for every request. The owner must approve that account
+   access change. Put the required private key only in the backend environment.
+   Do not disable existing restrictions to work around a failed test.
+
+LOCAL ENVIRONMENT (Backend/.env.emailjs.local, ignored by Git)
+EMAIL_PROVIDER=emailjs
+EMAILJS_SERVICE_ID=your_connected_service_id
+EMAILJS_TEMPLATE_ID=your_notification_template_id
+EMAILJS_PUBLIC_KEY=your_account_public_key
+EMAILJS_PRIVATE_KEY=your_account_private_key
+
+EMAIL_FROM does not choose or impersonate an EmailJS sender. EmailJS uses the
+connected service and template's default From address. Although the REST API
+documents a private key as optional for other account modes, this backend
+requires it and expects EmailJS's authenticated Server-side mode.
+
+LOCAL CHECKS FROM Backend
+node --env-file=.env.emailjs.local scripts/email-preflight.js
+  Checks only configuration presence; prints no keys, IDs or email contents.
+node --env-file=.env.emailjs.local scripts/email-provider-check.js RECIPIENT
+  Explicitly sends ONE test to the supplied recipient using the real adapter.
+  No DB, Railway connection, hardware or firmware is involved. Do not run it
+  repeatedly after an ambiguous timeout: the first email might have arrived.
+
+To run the real backend locally, load this env alongside its existing database
+configuration: node --env-file=.env.emailjs.local server.js
+Do not start it against a shared database merely to test mail; use the isolated
+local rehearsal for general UI testing. The email provider check needs no DB.
+
+WHEN MANUALLY DEPLOYING LATER
+Set the same EmailJS variables in the backend host, restart the worker, then:
+open Alerts > Email notifications; add the recipient; enter the emailed code;
+enable alerts and recovery; send a test and confirm actual inbox receipt.
+This local implementation does not configure Railway, commit, push or deploy.
+
+BEHAVIOR AND LIMITS
+- Verification, test, warning opened/cleared, fault trip and fault reset all
+  use the same template. Events and verified-recipient policy are unchanged.
+- The existing durable outbox retries transient failures and exposes FAILED
+  and CANCELLED rows. Email failure never blocks telemetry or local protection.
+- Request starts are paced at least 1100 ms apart per EmailJS public key in
+  this Node process. Separate server processes share the provider's limit;
+  HTTP 429 is retried by the existing worker. Prefer one active sending worker
+  for a small demo. The pacing does not remove account/monthly quota limits.
+- EmailJS has no documented idempotency-key mechanism for this endpoint.
+  notification_id is a stable trace reference only. An ambiguous failure or
+  worker crash can produce duplicate mail. Exactly-once delivery is not claimed.
+- HTTP 200 means provider acceptance, not inbox delivery. EmailJS returns no
+  message ID on this endpoint, so provider_message_id is null. Check the inbox.
+- Provider errors retain only status/network/timeout codes; provider bodies
+  and credentials are never put into logs or API delivery history.
+- npm test uses mocked/fake delivery and disposable databases. It never sends
+  real EmailJS messages. scripts/email-provider-check.js is an explicit manual
+  check and is intentionally named outside Node's test-discovery patterns.
+
+OFFICIAL REFERENCES
+https://www.emailjs.com/docs/rest-api/send/
+https://github.com/emailjs-com/emailjs-nodejs
+https://www.emailjs.com/docs/sdk/options/
+https://www.emailjs.com/pricing/

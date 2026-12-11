@@ -4,10 +4,13 @@ import process from "node:process";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
-  const proxyTarget = env.VITE_BACKEND_PROXY_TARGET;
+  const rehearsal = mode === "rehearsal";
+  const proxyTarget = rehearsal ? "http://127.0.0.1:4001" : env.VITE_BACKEND_PROXY_TARGET;
 
   return {
     plugins: [react()],
+    ...(rehearsal && { define: { "import.meta.env.VITE_API_URL": JSON.stringify("/backend") } }),
+    cacheDir: ".vite-cache",
     // Optional local development proxy; production keeps its existing API URL.
     server: proxyTarget ? {
       proxy: {

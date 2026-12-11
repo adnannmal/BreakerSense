@@ -53,6 +53,10 @@ struct OutputPort {
     virtual bool timerStart(uint32_t ms)=0;
     virtual void timerStop()=0;
     virtual bool save(const reliability::Journal&)=0;
+    virtual reliability::Reason prepareOn(){return reliability::Reason::None;}
+    virtual bool stopped(bool,reliability::Reason){return true;}
+    virtual bool clearFault(){return true;}
+    virtual reliability::Reason restoredFault() const{return reliability::Reason::None;}
 };
 // The timer callback calls cutoff() independently of command parsing/network/control progress.
 class BoundedHardware:public reliability::Hardware {
@@ -62,6 +66,10 @@ class BoundedHardware:public reliability::Hardware {
 public:
     explicit BoundedHardware(OutputPort &p):port(p){}
     bool save(const reliability::Journal &journal) override {return port.save(journal);}
+    reliability::Reason prepareOn() override{return port.prepareOn();}
+    bool stopped(bool latched,reliability::Reason why) override{return port.stopped(latched,why);}
+    bool clearFault() override{return port.clearFault();}
+    reliability::Reason restoredFault() const override{return port.restoredFault();}
     bool authorize(uint32_t at) {
         port.lock();
         const bool ok=!active && !port.high() && port.timerReady();

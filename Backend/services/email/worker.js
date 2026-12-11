@@ -94,7 +94,7 @@ class EmailWorker {
     );
   }
 
-  async claim() {
+  async claim(limit = this.cfg.batchSize) {
     const r = await this.pool.query(
       `UPDATE email_outbox
        SET status = 'SENDING', lease_owner = $1, lease_expires_at = NOW() + make_interval(secs => $2::int),
@@ -107,19 +107,20 @@ class EmailWorker {
          LIMIT $3
          FOR UPDATE SKIP LOCKED)
        RETURNING *`,
-      [this.workerId, this.cfg.leaseSeconds, this.cfg.batchSize]
+      [this.workerId, Math.max(this.cfg.leaseSeconds, Math.ceil(this.cfg.timeoutMs / 1000) + 5), limit]
     );
     return r.rows;
   }
 
-  // Returns a summary { claimed, sent, retried, failed, cancelled }.
+  // Claims just before each send so untouched rows cannot outlive a batch lease.
   async runOnce() {
-    const summary = { claimed: 0, sent: 0, retried: 0, failed: 0, cancelled: 0 };
+    const summary = { claimed: 0, sent: 0, retried: 0, failed: 0, cancelled: 0, skipped: 0 };
     if (!this.sender) return summary;
     await this.expireOld();
-    const rows = await this.claim();
-    summary.claimed = rows.length;
-    for (const row of rows) {
+    for (let i = 0; i < this.cfg.batchSize; i++) {
+      const [row] = await this.claim(1);
+      if (!row) break;
+      summary.claimed++;
       const outcome = await this.process(row);
       summary[outcome]++;
     }
@@ -128,6 +129,11 @@ class EmailWorker {
 
   async process(row) {
     const mine = [row.id, this.workerId];
+    const owned = await this.pool.query(`UPDATE email_outbox
+      SET lease_expires_at = NOW() + make_interval(secs => $3::int)
+      WHERE id = $1 AND lease_owner = $2 AND status = 'SENDING' AND lease_expires_at > NOW()
+      RETURNING id`, [...mine, Math.max(this.cfg.leaseSeconds, Math.ceil(this.cfg.timeoutMs / 1000) + 5)]);
+    if (!owned.rows.length) return "skipped";
     const eligible = await checkStillEligible(this.pool, row);
     if (!eligible.send) {
       await this.pool.query(

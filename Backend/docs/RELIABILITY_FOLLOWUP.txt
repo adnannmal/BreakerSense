@@ -1,0 +1,90 @@
+Local reliability follow-up to PR15 - 2026-12-06
+
+Corrected locally; no commit, push, deployment, production-data update or real
+email was performed. Frontend source was left for James. Migration 012 is
+additive and runs through the normal backend migration runner when deployed.
+
+FIXES
+1. Fault snapshots are ordered against fault events as well as telemetry.
+   Explicit clock-known metadata prevents receipt time from masquerading as a
+   device clock. An unordered CLEAR cannot clear a known trip. Matching fault
+   identity/state heartbeats refresh status without discarding event boot/uptime
+   ordering. Unordered TRIPPED snapshots are treated conservatively.
+2. A reset event can notify recovery for the same incident after CLEAR telemetry
+   has already closed it. The latest matching incident and provable ordering are
+   required, a newer trip is retained, and recovery is queued once per incident.
+3. Verification mail is bound to its exact HMAC code generation and expiry.
+   Expired, locked or superseded codes are cancelled before attempting delivery.
+   Legacy unbound unsent verification rows are cancelled/redacted by migration;
+   their owners can request a fresh code. Already transmitted mail cannot be
+   recalled, and actual inbox receipt remains a separate verification step.
+4. Recovery opt-out cancels pending warning/fault recoveries and is rechecked by
+   the worker for claimed mail. Opening alerts retain their separate preference.
+5. Protected-profile ON checks compare against the latest desired configuration,
+   including previously APPLIED or REJECTED requests. A reported rollback blocks
+   ON and redelivers the latest desired version without rewriting its historical
+   APPLIED status. Fresh reapplication ACKs are accepted for that latest version;
+   obsolete version ACKs cannot restore superseded desired settings.
+6. The ML candidate tool applies open-set exclusions to insufficient-day splits
+   and rejects an explicit manifest that trains a reserved unseen label.
+7. Missing/duplicate recording IDs are rejected before auditing/splitting/scoring,
+   including duplicate IDs across train/validation/test sets.
+
+EXTRA EMAIL RELIABILITY
+The worker claims each row just before processing instead of leasing a whole
+slow batch at once. It rechecks/renews ownership before sending; a stale worker
+skips a reclaimed row. Its lease covers the configured send timeout plus margin.
+Provider idempotency keys remain necessary for ambiguous failures: this is not
+an exactly-once inbox-delivery guarantee.
+
+SCHEMA 012
+- breakers.fault_status_clock_known BOOLEAN: ordering evidence, not UI capability.
+- email_outbox.verification_hash TEXT: generation binding, never serialized to UI.
+- Existing user data, readings, incidents and models are preserved. Only legacy
+  unbound UNSENT verification messages are cancelled/redacted as described above.
+
+JAMES INTEGRATION
+Existing endpoints and response shapes remain additive/compatible with PR15.
+Implement provider-configured -> recipient-added -> verified -> enabled ->
+queued/provider-accepted delivery states. Use GET/PUT /alerts/preferences,
+PUT /alerts/preferences/email, POST its /verify and /resend routes, POST
+/alerts/email/test, and GET /alerts/email-deliveries. Preserve in-app preferences.
+Do not label QUEUED/SENT as proof of inbox receipt; SENT is provider acceptance.
+
+Use breaker.control_status, events, warning_limits and desired/applied protection
+configuration honestly. GPIO command is not measured contact position. Fault
+reset is local-only and never turns ON. Warning resolved, fault reset and ON/OFF
+are separate states. A pending/rejected/mismatched protection configuration must
+remain visible. Missing capability information stays unsupported/unknown.
+For breaker 2 (Lionel) use measurement_scope=transformer_assembly_ac_input and
+disable or explicitly mark ML experimental. Use appliance_outlet/enabled for
+breaker 1 (ordinary appliance identification), after confirming the real fixture.
+
+FIRMWARE CANDIDATES
+- v8 remains the installed, previously tested demo profile.
+- esp32dev_dual_fault / pzem-v1-dual-fault-9: durable latches/events + OLED status.
+- esp32dev_dual_protection / pzem-v1-dual-protect-10: local threshold evaluation;
+  calibration defaults block ARM/ON until real readings determine the limits.
+- Neither candidate is added to the VERIFIED registry before physical validation.
+  Neither implements remote protection-config consumption. Do not register either
+  as supporting remote protection configuration or a server-applied version.
+- Their fault payloads match the backend v0 contract; software rehearsal covers
+  independent channel status, trip/reset, ON refusal and fake emails.
+
+ML
+The Railway model/dataset remains unchanged. The new tooling repairs evaluation
+integrity; it is not an accuracy improvement claim. Fresh independent captures,
+an explicit frozen split with unseen appliances and separate promotion approval
+remain required. Existing archived replays are regression evidence, not fresh
+out-of-sample accuracy. Public power catalogs remain uncertain reference hints.
+
+PENDING
+Physical calibration and trip timing, candidate upload, verified capabilities,
+James's new UI integration, deployed backend verification, real email inbox
+delivery, fresh ML acquisition/evaluation, final network/restart/soak rehearsal.
+
+VALIDATION
+163 backend tests pass, including the seven regression fixes and concurrent
+email-worker ownership. Existing frontend: 41 tests, lint and build pass.
+All four firmware profiles build. Synthetic local protection/reporting tests
+and the fake-email software rehearsal pass; physical response is not measured.

@@ -64,7 +64,10 @@ export function createApiClient({
           "This resource was not found or was already removed. Refresh the list and try again."
         );
       }
-      throw new Error(apiMessage || `Request failed with status ${response.status}.`);
+      const error = new Error(apiMessage || `Request failed with status ${response.status}.`);
+      error.status = response.status;
+      error.code = data.code || data.error?.code;
+      throw error;
     }
 
     return data;
@@ -317,6 +320,33 @@ export function createApiClient({
       headers: authHeaders(),
       body: JSON.stringify(preferences),
     }),
+
+  setEmailRecipient: (address) => request("/alerts/preferences/email", {
+    method: "PUT", headers: authHeaders(), body: JSON.stringify({ address }),
+  }),
+  verifyEmailRecipient: (code) => request("/alerts/preferences/email/verify", {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ code }),
+  }),
+  resendEmailVerification: () => request("/alerts/preferences/email/resend", {
+    method: "POST", headers: authHeaders(),
+  }),
+  removeEmailRecipient: () => request("/alerts/preferences/email", {
+    method: "DELETE", headers: authHeaders(),
+  }),
+  sendTestEmail: () => request("/alerts/preferences/email/test", {
+    method: "POST", headers: authHeaders(),
+  }),
+  getEmailDeliveries: (options = {}) => request("/alerts/email-deliveries?limit=20", {
+    headers: authHeaders(), signal: options.signal,
+  }),
+  getBreakerEvents: (breakerId, options = {}) => request(
+    `/api/breakers/${encodeURIComponent(breakerId)}/events?limit=10`,
+    { headers: authHeaders(), signal: options.signal },
+  ),
+  getProtectionConfig: (breakerId, options = {}) => request(
+    `/api/breakers/${encodeURIComponent(breakerId)}/protection-config`,
+    { headers: authHeaders(), signal: options.signal },
+  ),
 
   addDevice: (device) =>
     request("/api/devices", {

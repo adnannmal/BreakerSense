@@ -1,6 +1,10 @@
 # Fault events, control status, protection config and email — backend contract v0
 
-Status: **implemented locally on branch `backend/fault-events-email-outbox`, not deployed.**
+Status: **PR15 merged; reliability follow-up verified locally, deployment not performed here.**
+See [RELIABILITY_FOLLOWUP.txt](RELIABILITY_FOLLOWUP.txt) for migration 012 and the
+fault-ordering, reset-email, verification, preference, configuration and ML fixes.
+The local backend suite passes 163 tests; the software-only protection rehearsal
+uses synthetic readings and fake emails, not live electrical or inbox validation.
 Shapes marked *v0* are the backend's proposal. They become final only after Adnan (firmware)
 and James (frontend) agree. Everything here is additive: existing V1 telemetry, ON/OFF commands,
 thresholds, alerts read/ack and the legacy `/readings` path keep their shapes.
@@ -14,7 +18,7 @@ fictitious demo values, **not approved hardware trip settings**.
 | Area | Change |
 |---|---|
 | Ingestion integrity | Telemetry and legacy `/readings` run in **one transaction per packet**. A failure on any channel rolls back every channel and the sequence; the device gets 500 and retries. Duplicates are detected durably (`telemetry_receipts`), not only against `last_sequence`. Breaker rows are locked (`FOR UPDATE`) so concurrent packets can't duplicate incidents. |
-| Live-state ordering | A report older (device `recorded_at`) than the last applied report is **history only**: no change to contactor/sensor/fault state, latest value, and it cannot open or resolve an incident. Clock-unknown reports are treated as current (receipt order). |
+| Live-state ordering | Older telemetry is history only. Fault snapshots are additionally ordered against the latest fault event/status. An unordered CLEAR cannot clear a trip, matching identity/state heartbeats preserve event boot/uptime ordering, and receipt time is distinguished from a known device clock. Other clock-unknown telemetry retains receipt-order handling. |
 | ML isolation | Live classification runs in a SAVEPOINT; a classifier/DB error there cannot lose the reading. Per-breaker `ml_inference` (`enabled`/`disabled`/`experimental`) removes labels (live, on-demand, alerts). Emails never contain classifier labels. |
 | Warnings | Current/voltage/temperature now use the same rule as power: 3 consecutive samples to open, 5 % hysteresis to resolve (with `resolved_at`, `resolved_reason`), reopen within 300 s = same incident (`occurrence_count + 1`, no new email). |
 | Fault events | `POST /api/device/v1/events` (v0). Durable, idempotent per controller+`event_id`. FAULT_TRIPPED opens a `metric = 'fault'` incident; FAULT_RESET resolves it. Manual OFF / demo timeout are history only. |
@@ -22,7 +26,7 @@ fictitious demo values, **not approved hardware trip settings**.
 | Protection config | Versioned desired vs applied. Refused (409) for current firmware. |
 | Email | Verified recipient, preferences, persistent outbox, retrying worker, fake/Resend adapters, delivery-status API. Off unless a provider is configured. |
 | ML tooling | Raw-load quality guard (rejects the fan #3 pattern); offline `scripts/ml-candidate.js` (audit, day-held-out split, validation-only Unknown calibration, single test evaluation, comparison with the current model). |
-| Migration | `011_fault_events_email_outbox` (additive). |
+| Migration | `011_fault_events_email_outbox` and `012_fault_ordering_email_generation` (additive). |
 
 ## 2. For Adnan — firmware rules
 
@@ -138,8 +142,8 @@ Fixtures: `breaker-legacy-demo-response.json`, `breaker-tripped-response.json`,
   `RECIPIENT_CHANGED`; incident resolved before the opening email is sent → still sent with
   "Status when this email was sent: resolved at …"; unsent after `EMAIL_MAX_AGE_HOURS` → `EXPIRED_UNSENT`.
 * Delivery is **at-least-once**: after an ambiguous network failure or a worker crash mid-send the
-  row is retried (same provider idempotency key = `delivery_key`). Exactly-once inbox delivery is
-  not promised.
+  row is retried with the same `delivery_key`. Providers supporting idempotency use that key;
+  EmailJS receives it only as a trace reference. Exactly-once inbox delivery is not promised.
 * Bodies: location (panel/breaker/controller/channel), reason, value + unit, limit + unit and
   protection version recorded at occurrence, occurred/received times, reported output and latch.
   Never classifier labels; never a claim about physical contact position.
@@ -158,13 +162,19 @@ without `EMAIL_PROVIDER` the server sends nothing).
 
 ## 6. Environment variable names (values only in the server environment)
 
-`EMAIL_PROVIDER` (`disabled` default | `fake` | `resend`), `EMAIL_FROM`, `RESEND_API_KEY`,
+`EMAIL_PROVIDER` (`disabled` default | `fake` | `emailjs` | `resend`), `EMAIL_FROM`, `RESEND_API_KEY`,
+`EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY` (required by this adapter),
 `EMAIL_WORKER_DISABLED`, `EMAIL_WORKER_POLL_MS`, `EMAIL_WORKER_BATCH`,
 `EMAIL_WORKER_LEASE_SECONDS`, `EMAIL_SEND_TIMEOUT_MS`, `EMAIL_RETRY_BASE_SECONDS`,
 `EMAIL_RETRY_MAX_SECONDS`, `EMAIL_MAX_AGE_HOURS`, `EMAIL_FAKE_LOG` (local only),
 `RATE_LIMIT_EMAIL_MAX`, `RATE_LIMIT_EMAIL_VERIFY_MAX`, `ALERT_MIN_SAMPLES`, `ALERT_HYSTERESIS`,
 `ALERT_COOLDOWN_SECONDS`, `EVENT_DELAY_THRESHOLD_SECONDS`, `TELEMETRY_RECEIPT_RETENTION_HOURS`.
 See `Backend/.env.example`.
+
+EmailJS setup and its server-side account permission, template and pacing requirements
+are in `EMAILJS_SETUP.txt`. `SENT` still means provider acceptance. EmailJS returns no
+message ID and offers no documented idempotency guarantee on its send endpoint;
+the outbox delivery key is included as a trace reference only.
 
 ## 7. Migration and compatibility
 

@@ -52,6 +52,8 @@ function serializePreferences(p) {
     email_status: {
       provider_configured: cfg.configured,
       provider: cfg.configured ? cfg.provider : null,
+      delivery_mode: cfg.configured ? (cfg.provider === "fake" ? "simulation" : "live") : "disabled",
+      worker_enabled: cfg.configured && process.env.EMAIL_WORKER_DISABLED !== "true",
       unavailable_reason: cfg.configured ? null : cfg.reason,
       recipient_verified: verified,
       enabled: Boolean(p?.email_enabled) && verified && cfg.configured,
@@ -74,12 +76,13 @@ function newCode() {
 
 async function issueVerification(db, userId, address) {
   const code = newCode();
+  const hash = codeHash(userId, address, code);
   await db.query(
     `UPDATE notification_preferences
      SET email_verification_hash = $2, email_verification_expires_at = NOW() + make_interval(mins => $3::int),
          email_verification_sent_at = NOW(), email_verification_attempts = 0, updated_at = NOW()
      WHERE user_id = $1`,
-    [userId, codeHash(userId, address, code), CODE_TTL_MINUTES]
+    [userId, hash, CODE_TTL_MINUTES]
   );
   const { subject, text } = verificationEmail(code, CODE_TTL_MINUTES);
   await cancelPending(db, userId, "SUPERSEDED_BY_NEW_CODE", { kinds: ["VERIFY"] });
@@ -87,6 +90,7 @@ async function issueVerification(db, userId, address) {
     userId,
     recipient: address,
     kind: "VERIFY",
+    verificationHash: hash,
     deliveryKey: `u${userId}:verify:${crypto.randomUUID()}`,
     subject,
     text,
@@ -183,6 +187,8 @@ router.put("/preferences", async (req, res) => {
         [req.userId, body.in_app_enabled ?? null, body.email_enabled ?? null, body.email_recovery_enabled ?? null]
       );
       if (body.email_enabled === false) await cancelPending(db, req.userId, "EMAIL_DISABLED", { kinds: ALERT_KINDS });
+      if (body.email_recovery_enabled === false)
+        await cancelPending(db, req.userId, "RECOVERY_DISABLED", { kinds: ["WARNING_RESOLVED", "FAULT_RESET"] });
       return { row: r.rows[0] };
     });
     if (out.error) return fail(res, ...out.error);

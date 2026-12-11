@@ -136,9 +136,13 @@ async function pollPendingForController(pool, controllerId, firmwareVersion) {
   if (!firmwareCapabilities(firmwareVersion).protection_config_remote) return null;
   const r = await pool.query(
     `UPDATE protection_configs p
-     SET status = 'DELIVERED', delivered_at = COALESCE(delivered_at, NOW()), delivery_count = delivery_count + 1
+     SET status = CASE WHEN p.status = 'APPLIED' THEN p.status ELSE 'DELIVERED' END,
+         delivered_at = COALESCE(delivered_at, NOW()), delivery_count = delivery_count + 1
      FROM breakers b
-     WHERE b.breaker_id = p.breaker_id AND b.controller_id = $1 AND p.status IN ('PENDING', 'DELIVERED')
+     WHERE b.breaker_id = p.breaker_id AND b.controller_id = $1
+       AND p.version = (SELECT MAX(newest.version) FROM protection_configs newest WHERE newest.breaker_id = p.breaker_id)
+       AND (p.status IN ('PENDING', 'DELIVERED') OR
+         (p.status = 'APPLIED' AND p.version IS DISTINCT FROM b.protection_applied_version))
      RETURNING p.*, b.channel_number`,
     [controllerId]
   );

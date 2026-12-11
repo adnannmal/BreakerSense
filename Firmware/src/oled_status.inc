@@ -108,9 +108,17 @@ void publishOled() {
     s.telemetryAt = controller.telemetryAt; s.pollAt = controller.pollAt;
     s.telemetry = acceptedTelemetry; s.polls = acceptedPolls; s.errors = apiErrors;
 #if defined(BREAKER_DUAL_OUTPUT_DEMO) && BREAKER_DUAL_OUTPUT_DEMO
+    s.batteryReported=true;s.battery=batteryMonitor.reading();
     s.demoMode=true;s.demoArmed=demo.armed;
     const uint32_t demoAge=uint32_t(millis()-demo.armedAt);
     s.demoRemainingSeconds=demo.armed && demoAge<dual_demo::LEASE_MS ? (dual_demo::LEASE_MS-demoAge)/1000:0;
+#if BREAKER_FAULT_REPORTING
+    s.faultReporting=true;s.secondLatched=controller2.latched;s.secondFault=controller2.fault;
+    s.eventsPending=faultStore.pending();s.eventBlocked=faultStore.blocked();s.faultStoreOk=faultStore.ready;
+#if BREAKER_LOCAL_PROTECTION
+    s.protectionMode=true;s.limitsReady[0]=localProtection[0].settings().valid();s.limitsReady[1]=localProtection[1].settings().valid();
+#endif
+#endif
 #endif
     xQueueOverwrite(oledQueue, &s);
 }

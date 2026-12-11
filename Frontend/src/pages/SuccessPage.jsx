@@ -7,6 +7,9 @@ import { AlertsCenterProvider, AlertsHistory, NotificationBell } from "./AlertsC
 import AIInsightsPanel from "./AIInsightsPanel";
 import ApplianceLearningPanel from "./ApplianceLearningPanel";
 import MeasurementsPanel from "./MeasurementsPanel";
+import BreakerProtectionStatus from "../components/BreakerProtectionStatus";
+import BatteryStatus from "../components/BatteryStatus";
+import { reportedBreakerState, protectionOnBlock, mlAllowed } from "../utils/systemStatus";
 import {
   breakerCommandTarget,
   getControllerControlSupport,
@@ -443,7 +446,8 @@ function SuccessPage() {
   const controlSupport = getControllerControlSupport(
     controllerControlState?.id === selectedDeviceId ? controllerControlState.data : null,
     selectedDeviceId,
-    activeMlBreaker?.channel_number
+    activeMlBreaker?.channel_number,
+    selectedBreakerData?.capabilities
   );
   const controllerChannelSupported = controlSupport.channelSupported;
   const controller = devices.find((item) => item.device_id === selectedDeviceId);
@@ -452,7 +456,7 @@ function SuccessPage() {
         device_id: activeMlBreaker.controller_id,
         nickname: activeMlBreaker.controller_name || controller?.nickname,
         location: controller?.location,
-        status: selectedBreakerData?.reported_contactor_state || activeMlBreaker.reported_contactor_state,
+        status: reportedBreakerState(selectedBreakerData || activeMlBreaker),
         requested_status: pendingCommand?.action || null,
         last_seen_at: selectedBreakerData?.health?.controller_last_seen_at,
       }
@@ -477,7 +481,9 @@ function SuccessPage() {
     name: selectedBreakerData?.name || activeMlBreaker?.name || "No breaker selected",
     location: selectedBreakerData?.location || selectedPanel?.name || "Unassigned panel",
     status: device?.status || "Unknown",
-    detail: sensorFault
+    detail: normalizedStatus === "TRIPPED"
+      ? "Latched controller fault — inspect the circuit before a local reset"
+      : sensorFault
       ? "Meter faulted — readings unavailable"
       : !selectedBreakerLatest
       ? "Waiting for first sensor reading"
@@ -494,6 +500,7 @@ function SuccessPage() {
   };
   const commandPending = Boolean(pendingCommand);
   const commandTarget = breakerCommandTarget(normalizedStatus, pendingCommand?.action);
+  const protectionBlock = protectionOnBlock(selectedBreakerData);
   const controlDisabled = isBreakerControlDisabled({
     isCommanding,
     isDeleting,
@@ -508,9 +515,12 @@ function SuccessPage() {
     deviceConnected,
     sensorFault,
     readingFresh,
+    protectionBlocked: Boolean(protectionBlock),
   });
   const controlDisabledReason = !device
     ? "Select a registered breaker to control it."
+    : commandTarget === "ON" && protectionBlock
+      ? protectionBlock
     : commandTarget === "ON" && (!controllerChannelSupported || !controlSupport.onSupported)
       ? "The controller has not reported compatible control firmware for this channel."
       : isDeleting
@@ -1022,7 +1032,9 @@ function SuccessPage() {
     if (
       targetStatus === "ON" &&
       !window.confirm(
-        "Turn on this breaker? This will energize the connected circuit for up to 30 seconds, followed by a five-second OFF cooldown. Confirm that the circuit and connected equipment are safe to energize."
+        controlSupport.boundedDemo
+          ? "Turn on this breaker? This will energize the connected circuit for up to 30 seconds, followed by a five-second OFF cooldown. Confirm that the circuit and connected equipment are safe to energize."
+          : "Turn on this breaker? Confirm that the circuit and connected equipment are safe to energize."
       )
     ) {
       return;
@@ -1471,6 +1483,7 @@ function SuccessPage() {
             <strong>Unknown</strong>
             <span>Not reported by firmware/backend</span>
           </div>
+          <BatteryStatus battery={controllerControlState?.id === selectedDeviceId ? controllerControlState.data?.battery : null} />
         </div>
       </header>
 
@@ -1718,6 +1731,7 @@ function SuccessPage() {
             is not independently verified. Remote control does not replace the
             mechanical breaker or local disconnect.
           </p>
+          <BreakerProtectionStatus key={activeMlBreakerId} breaker={selectedBreakerData} />
           <section className="command-history" aria-labelledby="command-history-heading">
             <div className="command-history__heading">
               <h3 id="command-history-heading">Recent remote commands</h3>
@@ -1818,7 +1832,7 @@ function SuccessPage() {
             </p>
           )}
           <div className="breaker-summary">
-            <div className="breaker-icon" aria-hidden="true">✓</div>
+            <div className="breaker-icon" aria-hidden="true">{normalizedStatus === "TRIPPED" ? "!" : "✓"}</div>
             <div>
               <strong>{breaker.detail}</strong>
               <p className="muted-text">Last event: {breaker.lastEvent}</p>
@@ -1956,7 +1970,7 @@ function SuccessPage() {
         </section>
 
         <div id="ai-learning" className="dashboard-ai-learning">
-          {selectedDeviceId ? (
+          {selectedDeviceId && mlAllowed(selectedBreakerData) ? (
             <>
               <AIInsightsPanel
                 key={`insights:${selectedDeviceId}:${activeMlBreakerId}`}
@@ -1979,12 +1993,16 @@ function SuccessPage() {
               <h2 id="ai-learning-empty-heading">
                 {breakerListError
                   ? "Live insights are unavailable"
-                  : "Live insights need a selected breaker"}
+                  : selectedDeviceId && !mlAllowed(selectedBreakerData)
+                    ? "Appliance identification is disabled for this circuit"
+                    : "Live insights need a selected breaker"}
               </h2>
               <p>
                 {breakerListError
                   ? "Panel and breaker information could not be loaded. Restore the backend connection and reload before using AI predictions or learning sessions."
-                  : "Connect a controller and select a breaker to view backend predictions or record appliance learning sessions. No sample insights are shown."}
+                  : selectedDeviceId && !mlAllowed(selectedBreakerData)
+                    ? "Transformer input includes its own losses. Use the ordinary appliance circuit for identification and recordings. You can review this circuit's measurement scope in Settings."
+                    : "Connect a controller and select a breaker to view backend predictions or record appliance learning sessions. No sample insights are shown."}
               </p>
             </section>
           )}

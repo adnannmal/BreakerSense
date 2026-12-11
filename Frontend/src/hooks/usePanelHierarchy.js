@@ -2,15 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { resolvePanelSelection } from "../utils/panelSelection";
+import { isPanelHierarchy } from "../utils/panelHierarchy";
 
 function isPanelResponse(result) {
-  return (
-    Array.isArray(result?.panels) &&
-    result.panels.every(
-      (panel) => typeof panel.panel_id === "string" && Array.isArray(panel.breakers)
-    ) &&
-    Array.isArray(result?.unassigned_breakers)
-  );
+  return isPanelHierarchy(result);
 }
 
 export default function usePanelHierarchy() {
